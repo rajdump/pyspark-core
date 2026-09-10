@@ -26,6 +26,10 @@ To complete the hands-on exercises, you need access to an Azure Databricks
 workspace and permission to use suitable compute. Module-specific environment
 and privilege requirements are documented in each module's `README.md`.
 
+This course is authored and maintained in [Cursor](https://cursor.com). You
+still run every notebook in Azure Databricks (Git folder). Cursor is how the
+materials are written; it is not required to finish the labs.
+
 Unfamiliar concepts are explained before they're used.
 
 ## Technical baseline
@@ -43,6 +47,7 @@ Unfamiliar concepts are explained before they're used.
 | Governance | Unity Catalog |
 | Version control | GitHub |
 | Notebook format | Databricks source `.py` notebooks |
+| Course authoring | [Cursor](https://cursor.com) |
 
 Compute is selected per module (classic all-purpose Standard/Dedicated, jobs
 compute, or serverless) based on that module's APIs and learning objectives.
@@ -56,6 +61,13 @@ deployable batch capstone — see the [phase list](COURSE_MODULES.md#phases).
 - **Full roadmap and current status:** [`COURSE_MODULES.md`](COURSE_MODULES.md) — module purposes, topics, prerequisites, and planned progression
 - **Start here (learners):** [`01 - Azure Databricks and Spark Foundations`](01%20-%20Azure%20Databricks%20and%20Spark%20Foundations/)
 - **Before Module 5:** Review the [module-specific environment and privilege requirements](05%20-%20Reading%2C%20Writing%2C%20and%20Schemas/README.md#before-notebook-01).
+
+## License
+
+Copyright (c) 2026 Rajsekhar. All rights reserved. These materials are for
+**personal learning only**. You may clone the repository and run the
+notebooks as a student. You may not use them for production, commercial
+training, or republish them as your own course. See [`LICENSE`](LICENSE).
 
 ## For course authors
 
