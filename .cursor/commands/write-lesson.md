@@ -22,8 +22,7 @@ Guards — stop before proceeding when:
 - the target file is missing, the prior planned file is missing, or the prior
   notebook is unfinished → report which one
 - the target is already a full lesson → stop unless the author explicitly
-  asked to replace it; exercise `# TODO` markers in an otherwise complete
-  lesson do not make it unfinished
+  asked to replace it
 
 Steps:
 1. Match the filename to `## Notebook NN — Title` ([[Notebook contracts]]).

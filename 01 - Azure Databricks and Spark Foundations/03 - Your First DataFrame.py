@@ -104,23 +104,6 @@ trips_df.printSchema()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Exercise
-# MAGIC
-# MAGIC Create a second small DataFrame named `my_trips_df` the same simple way
-# MAGIC (rows + column names — no schema object):
-# MAGIC
-# MAGIC 1. Add at least 3 rows of your own rideshare-style values.
-# MAGIC 2. Run `my_trips_df.show(truncate=False)`.
-# MAGIC 3. Run `display(my_trips_df)`.
-# MAGIC 4. Run `my_trips_df.printSchema()` and note that the types are inferred.
-
-# COMMAND ----------
-
-# Your code here.
-
-# COMMAND ----------
-
-# MAGIC %md
 # MAGIC ## Summary
 # MAGIC
 # MAGIC You created and inspected your first DataFrame by:

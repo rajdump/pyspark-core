@@ -2,8 +2,7 @@
 
 This file is the canonical owner of Databricks notebook source format,
 notebook structure, cell boundaries, output-display conventions, pedagogy,
-explanation style, and exercise-design rules for learner-facing course
-content.
+and explanation style for learner-facing course content.
 
 Direct reader: `docs/standards/notebook-authoring-checklist.md`. Notebook
 commands and `.cursor/rules/learner-notebooks.mdc` receive these rules
@@ -108,7 +107,7 @@ Every learner notebook follows this shape:
 3. **Planned concept sections** — section order follows the module README
    Lesson flow. Split unrelated concept paths into separate planned
    notebooks.
-4. **Examples and exercises** — their teaching order follows
+4. **Worked examples** — their teaching order follows
    [[#Structure patterns]].
 5. **Summary cell** — brief recap of what was covered and a pointer to the
    next notebook.
@@ -187,10 +186,8 @@ rather than assuming prior exposure.
 
 ## Structure patterns
 
-- Worked example first, exercise second — never ask a learner to attempt a
-  pattern that hasn't been demonstrated.
 - Give every newly introduced API a runnable example against the shared
-  rideshare dataset before using it in an exercise.
+  rideshare dataset before using it later in the same notebook.
 - Call out common mistakes and gotchas explicitly (e.g. NULL-handling
   surprises, lazy-evaluation timing) rather than letting learners discover
   them by accident.
@@ -212,15 +209,6 @@ systematic dual-API treatment as its core purpose. See [[#Code cell
 conventions]] for the structural code-cell rules that implement this
 policy.
 
-### Exercise design conventions
-
-- Put optional hints after the exercise cell, progressing from general to
-  specific.
-- Put solutions in a clearly marked cell after the exercise; collapse or
-  comment them out where the platform supports it.
-- State the expected output shape or row count in the prompt for self-checks.
-- Optional assertion cells after exercises are encouraged, not required.
-
 ## Production framing
 
 Every module should connect its concept back to why it matters in a real
@@ -235,7 +223,7 @@ Spark tour. Where relevant, name the production concern a topic addresses
 - Module `README.md` learning-objective **tone and production framing**
   only; structure and concrete facts — see
   `docs/standards/readme-authoring.md`
-- Learner notebooks (markdown cells, comments, exercise framing)
+- Learner notebooks (markdown cells, comments)
 
 Which command applies which manifest and bar is owned by [[At a glance]] and
 the command read manifests in

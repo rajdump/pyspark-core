@@ -43,17 +43,11 @@ all-purpose compute.
 ### Lesson flow
 
 Read Notion 10; attach classic all-purpose; print `type(spark).__name__`,
-`spark.version`, and `spark.app.id`; re-attach and print the same three
-values.
+`spark.version`, and `spark.app.id`.
 
 ### Expected state
 
 Not applicable — no persistent data state.
-
-### Exercise
-
-Disconnect, re-attach classic all-purpose, print the same three values, and
-record the application id.
 
 ### Boundaries
 
@@ -82,18 +76,13 @@ attached compute.
 
 Shared Python state (`base_fare`); `%sql` hello; expected failing
 `%sql SELECT base_fare`; `%sh`; `%fs ls /databricks-datasets`;
-`dbutils.fs.ls` plus a name-filter exercise.
+`dbutils.fs.ls`.
 
 ### Expected state
 
 Not applicable — no persistent data state.
 
 Expected failure: `%sql SELECT base_fare` (`AnalysisException`).
-
-### Exercise
-
-List filesystem entries with `dbutils.fs`, filter names, and print the
-matches — a short hands-on on the attached compute.
 
 ### Next
 
@@ -122,11 +111,6 @@ production.
 
 Not applicable — no persistent data state. Ad-hoc in-notebook rows only; see
 Dataset.
-
-### Exercise
-
-Add rideshare-style rows and inspect with `show`, `display`, and
-`printSchema`.
 
 ### Next
 

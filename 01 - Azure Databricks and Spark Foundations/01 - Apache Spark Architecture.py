@@ -55,27 +55,6 @@ print(f"Spark application id: {spark.conf.get('spark.app.id')}")
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Exercise
-# MAGIC
-# MAGIC 1. Disconnect compute, then attach classic **all-purpose** again and wait
-# MAGIC    until it is ready.
-# MAGIC 2. Run the cell below. It prints the same three values.
-# MAGIC 3. Copy the application id from the output into `app_id_from_output`, then
-# MAGIC    re-run so both the live id and your copy print.
-
-# COMMAND ----------
-
-print(f"spark is a: {type(spark).__name__}")
-print(f"Spark version: {spark.version}")
-print(f"Spark application id: {spark.conf.get('spark.app.id')}")
-
-# Replace with the application id from the output above.
-app_id_from_output = "REPLACE_ME"
-print(f"Application id I recorded: {app_id_from_output}")
-
-# COMMAND ----------
-
-# MAGIC %md
 # MAGIC ## Summary
 # MAGIC
 # MAGIC - `spark` is a **SparkSession**.

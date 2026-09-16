@@ -80,7 +80,6 @@ standard:
 ### Learning objectives
 ### Lesson flow
 ### Expected state
-### Exercise
 ### Boundaries
 ### Next
 ## Minimum privileges required
@@ -105,8 +104,6 @@ em dash). Required subsections:
   rows, Important values, Expected failure. Use
   `Not applicable — no persistent data state` when true. May point at
   Dataset or Shared paths.
-- **Exercise** — the planned task, or an explicit sentence that an
-  exercise does not apply (setup, cleanup, utility, write-only).
 - **Next** — intended learner progression, not table order. Cleanup/reset
   notebooks point back at the workflow that invokes them.
 
@@ -123,7 +120,7 @@ A module README is design-complete when it is **H2-only** and all of these
 pass:
 
 - Every planned notebook has [[#Notebook contracts]] subsections Context,
-  Learning objectives, Lesson flow, Expected state, Exercise, and Next.
+  Learning objectives, Lesson flow, Expected state, and Next.
   Boundaries only when its trigger applies. Shared paths only when it has
   content.
 - Every concrete fact in the README comes from the canonical sources
@@ -137,7 +134,7 @@ pass:
 - Roadmap sequence, production relevance, final-project contribution, or
   module status — see `COURSE_MODULES.md`.
 - How to create the module folder and README — see `/write-module-readme`.
-- Notebook source format, cell structure, pedagogy, and exercises — see
+- Notebook source format, cell structure, and pedagogy — see
   `docs/standards/notebook-content-standard.md`.
 - Code, security, and naming rules — see
   `docs/standards/coding-standards.md` and

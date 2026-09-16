@@ -149,26 +149,6 @@ for f in files[:5]:
 # MAGIC Same listing as the `%fs` cell, now as a list in a variable. Magics are
 # MAGIC handy for a quick look; use `dbutils.fs` when your code must work with
 # MAGIC the result.
-# MAGIC
-# MAGIC Practice that distinction in the exercise below — same path, but filter
-# MAGIC the names so the task is not a copy of the worked example.
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## Exercise
-# MAGIC
-# MAGIC 1. Use `dbutils.fs.ls` on `/databricks-datasets`.
-# MAGIC 2. Keep only entries whose **name** contains the letters `data`
-# MAGIC    (case-insensitive is fine). If nothing matches in your workspace,
-# MAGIC    try another short keyword that appears in the listing (for example
-# MAGIC    `csv` or `taxi`).
-# MAGIC 3. Print how many matched, then print those names.
-
-# COMMAND ----------
-
-# Your code here.
-# Hint: filter with `"data" in e.name.lower()` (or your chosen keyword).
 
 # COMMAND ----------
 

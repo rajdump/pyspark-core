@@ -63,7 +63,7 @@ subsection.
   placeholders and no runnable teaching demonstrations. Teaching cells are
   empty or contain `# TODO`.
 - **Full lesson:** a learner notebook with runnable teaching demonstrations
-  for its planned concepts. Exercise `# TODO` markers are allowed.
+  for its planned concepts.
 
 Use **scaffold**, not *skeleton*. Use **authoring-quality review** for Cursor
 review and **runtime validation** for execution in Azure Databricks.
@@ -160,8 +160,7 @@ comparison.
 - The target `.py` file exists; if not, tell the author to run `/new-lesson`.
 - The target is a **full lesson** per [[#Artifact and content-state
   terminology]]. If it is still a scaffold, tell the author to run
-  `/write-lesson`. Exercise `# TODO` markers in an otherwise complete lesson
-  are expected.
+  `/write-lesson`.
 - Command target selection confirmed that every prior in-module file exists
   and that the immediately prior notebook is a full lesson.
 
@@ -244,10 +243,8 @@ when all checks below pass:
   in Lesson flow.
 - **Placeholders:** The first `%md` cell is a lean [[Opening cell]] (stem
   H1, context, learning objectives only). Setup, summary, and a
-  next-notebook pointer are later cells. Include an exercise placeholder
-  only when Lesson flow / Exercise plans an exercise or
-  hands-on task; for write-only, utility, or no-exercise notebooks, use
-  ordered concept-section placeholders per Lesson flow instead.
+  next-notebook pointer are later cells. For write-only or utility
+  notebooks, use ordered concept-section placeholders per Lesson flow.
 - **Dataset setup:** If the notebook will use the shared dataset, setup
   comments name the correct tables and schema or path from
   `docs/data/dataset-overview.md` without inventing columns.
@@ -269,14 +266,11 @@ conditional reads are followed and all checks below pass:
   `docs/standards/notebook-content-standard.md`.
 - **Planned coverage:** Lesson flow for the target is fully implemented.
   Planned topics, subtopics, comparisons, and gotchas have runnable
-  demonstrations where behavior can be shown. When Lesson flow / Exercise
-  plans an exercise or hands-on task, the exercise matches that scope.
-  Write-only, utility, or no-exercise notebooks implement Lesson flow
-  through ordered concept sections and writes instead of a learner
-  exercise.
-- **Teaching order:** Worked examples come before any exercise section. When
-  an exercise is planned, it applies the demonstrated pattern to slightly
-  different data. Write-only and utility notebooks follow ordered concept
+  demonstrations where behavior can be shown. Write-only and utility
+  notebooks implement Lesson flow through ordered concept sections and
+  writes.
+- **Teaching order:** Worked examples demonstrate each planned pattern.
+  Write-only and utility notebooks follow ordered concept
   sections per Lesson flow.
 - **Required course structure:** The notebook includes objectives, setup,
   incremental teaching cells, a summary, and a next-notebook pointer.
