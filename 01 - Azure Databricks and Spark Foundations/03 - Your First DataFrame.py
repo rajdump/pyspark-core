@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "5"
+# ///
 # MAGIC %md
 # MAGIC # 03 - Your First DataFrame
 # MAGIC
@@ -24,7 +28,7 @@
 # MAGIC %md
 # MAGIC ## Build a small rideshare DataFrame
 # MAGIC
-# MAGIC Python rows and column names — not files. Spark infers the types.
+# MAGIC In practice, DataFrames are usually created from files or tables.
 
 # COMMAND ----------
 
