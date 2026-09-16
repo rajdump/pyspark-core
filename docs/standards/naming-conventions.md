@@ -35,13 +35,14 @@ rules as folders.
 ```
 01 - Azure Databricks and Spark Foundations/
 ├── README.md
-├── 01 - Introduction to Azure Databricks and the Workspace.py
-└── 02 - Apache Spark Architecture and PySpark.py
+├── 01 - Apache Spark Architecture.py
+├── 02 - Databricks Workspace and Notebook.py
+└── 03 - Your First DataFrame.py
 ```
 
 Always identify a notebook by **both** its module and its own title in
 prose and references — never "Notebook 02" alone.
-Example: "`02 - Apache Spark Architecture and PySpark.py` in
+Example: "`01 - Apache Spark Architecture.py` in
 `01 - Azure Databricks and Spark Foundations`".
 
 ## Internal documentation files
