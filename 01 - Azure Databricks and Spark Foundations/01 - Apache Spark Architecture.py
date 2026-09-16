@@ -18,8 +18,7 @@
 # MAGIC
 # MAGIC Before you run any code cells:
 # MAGIC
-# MAGIC 1. Open this notebook in your Azure Databricks workspace (via the Git folder
-# MAGIC    that tracks this course repository).
+# MAGIC 1. Open this notebook in your Azure Databricks workspace.
 # MAGIC 2. In the notebook toolbar, open the **Connect** (compute) dropdown.
 # MAGIC 3. Select classic **all-purpose** compute, or start it if it is stopped.
 # MAGIC 4. Wait until the notebook shows that it is attached (connected).
@@ -52,9 +51,6 @@ print(f"Spark application id: {spark.conf.get('spark.app.id')}")
 # MAGIC - `spark is a: SparkSession`
 # MAGIC - A Spark version string (for DBR 17.3 LTS this is in the Spark 4.0 line)
 # MAGIC - An application id like `app-...` (the exact id varies)
-# MAGIC
-# MAGIC If the cell errors because compute is missing, use **Connect**, attach
-# MAGIC classic all-purpose, wait until it is ready, and run the cell again.
 
 # COMMAND ----------
 
