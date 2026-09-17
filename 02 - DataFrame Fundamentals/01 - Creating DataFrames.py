@@ -7,7 +7,6 @@
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Explain what a Spark DataFrame is
 # MAGIC - Create DataFrames unnamed/inferred, named/inferred, named with DDL, and named
 # MAGIC   with `StructType`
 # MAGIC - Inspect each path and explain inferred vs production risk
