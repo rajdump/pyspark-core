@@ -158,14 +158,19 @@ df.select(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Add or replace columns: `withColumn`
+# MAGIC ## Add columns with `withColumn`
 # MAGIC
-# MAGIC New name → add. Existing name → replace. Reuses `km_expr`.
+# MAGIC New name → add. Reuses `km_expr`.
 
 # COMMAND ----------
 
 df_km = df.withColumn("trip_distance_km", km_expr)
 df_km.select("trip_id", "trip_distance_miles", "trip_distance_km").show()
+
+# COMMAND ----------
+
+print("df columns:    ", df.columns)
+print("df_km columns: ", df_km.columns)
 
 # COMMAND ----------
 
@@ -199,6 +204,8 @@ df.withColumn("is_long_trip", F.col("trip_distance_miles") > 15).select(
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Replace a column with `withColumn`
+# MAGIC
 # MAGIC Existing name → replace. `Shared` becomes `Pool`. `df` is still unchanged.
 
 # COMMAND ----------
