@@ -62,7 +62,7 @@ df.show()
 # MAGIC %md
 # MAGIC ## Filter with `filter` / `where`
 # MAGIC
-# MAGIC Same method. Returns a new DataFrame. Next two cells use the same condition.
+# MAGIC **Business question:** Dispatch planning needs trips longer than ten miles.
 
 # COMMAND ----------
 
@@ -77,8 +77,8 @@ df.where(F.col("trip_distance_miles") > 10).show()
 # MAGIC %md
 # MAGIC ## Combine conditions
 # MAGIC
-# MAGIC SQL `AND` and Column `&` are the same AND. Parentheses around each Column
-# MAGIC comparison. Next three cells: SQL string, `F.expr`, then `&`.
+# MAGIC **Business question:** A service-quality report needs Standard trips longer
+# MAGIC than six miles.
 
 # COMMAND ----------
 
@@ -114,7 +114,8 @@ except Exception as e:
 # MAGIC %md
 # MAGIC ## Filter with `|`
 # MAGIC
-# MAGIC Either side can match. Parentheses on each side.
+# MAGIC **Business question:** Peak-hour analysis needs Premium trips or any trip
+# MAGIC longer than twenty miles.
 
 # COMMAND ----------
 
@@ -125,8 +126,7 @@ df.filter((F.col("service_type") == "Premium") | (F.col("trip_distance_miles") >
 # MAGIC %md
 # MAGIC ## Reverse with `~`
 # MAGIC
-# MAGIC Excludes Shared. `NULL` is also excluded — unknown, not true. Empty string
-# MAGIC stays in.
+# MAGIC **Business question:** A mix report needs every trip except Shared.
 
 # COMMAND ----------
 
@@ -137,7 +137,7 @@ df.filter(~(F.col("service_type") == "Shared")).show()
 # MAGIC %md
 # MAGIC ## Match several values with `isin`
 # MAGIC
-# MAGIC Cleaner than chaining `==` with `|`.
+# MAGIC **Business question:** A fare review needs Standard and Premium trips only.
 
 # COMMAND ----------
 
@@ -148,7 +148,7 @@ df.filter(F.col("service_type").isin("Standard", "Premium")).show()
 # MAGIC %md
 # MAGIC ## Inclusive range with `between`
 # MAGIC
-# MAGIC Values equal to either boundary match.
+# MAGIC **Business question:** A mid-range report needs trips from 3 to 12 miles.
 
 # COMMAND ----------
 
@@ -159,8 +159,8 @@ df.filter(F.col("trip_distance_miles").between(3, 12)).show()
 # MAGIC %md
 # MAGIC ## Pattern match with `like`
 # MAGIC
-# MAGIC SQL `LIKE`. `%` is a wildcard. `LIKE` never matches `NULL`. Empty string can
-# MAGIC match `%` but not `S%`.
+# MAGIC **Business question:** A search needs `service_type` values that match a SQL
+# MAGIC `LIKE` pattern.
 
 # COMMAND ----------
 
@@ -169,7 +169,7 @@ df.filter(F.col("service_type").like("%")).show()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC `S%` means starts with `S`.
+# MAGIC **Business question:** A name check needs service types that start with `S`.
 
 # COMMAND ----------
 
@@ -180,8 +180,8 @@ df.filter(F.col("service_type").like("S%")).show()
 # MAGIC %md
 # MAGIC ## Intro NULL
 # MAGIC
-# MAGIC `== None` and `!= None` do not find NULLs. A filter keeps only true. Next two
-# MAGIC cells print 0.
+# MAGIC **Business question:** A data-quality review needs rows where `service_type`
+# MAGIC was never captured.
 
 # COMMAND ----------
 
@@ -214,8 +214,8 @@ df.filter(F.col("service_type").isNotNull()).show()
 # MAGIC %md
 # MAGIC ## Empty string is not NULL
 # MAGIC
-# MAGIC Trip `1008` is blank, not missing. `isNull()` does not find it. For missing
-# MAGIC values, use `isNull()`, not `== ""`.
+# MAGIC **Business question:** A validation report needs rows where `service_type` was
+# MAGIC submitted as blank — not missing, but empty.
 
 # COMMAND ----------
 
@@ -226,7 +226,8 @@ df.filter(F.col("service_type") == "").show()
 # MAGIC %md
 # MAGIC ## Chain a filter into one output
 # MAGIC
-# MAGIC Name one condition. Filter, add columns, project. Define expressions here.
+# MAGIC **Business question:** A downstream dashboard needs trips with a known,
+# MAGIC non-empty service type and positive distance.
 
 # COMMAND ----------
 
