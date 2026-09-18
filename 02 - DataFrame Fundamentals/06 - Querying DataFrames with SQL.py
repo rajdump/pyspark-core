@@ -16,8 +16,8 @@
 # MAGIC %md
 # MAGIC ## Setup
 # MAGIC
-# MAGIC Spark needs a SQL name for the DataFrame — a temporary view — not just the
-# MAGIC Python variable. One small DataFrame for every example.
+# MAGIC Attach classic **all-purpose** compute, 
+# MAGIC Global temporary views are supported on classic compute, not serverless.
 
 # COMMAND ----------
 
@@ -55,9 +55,7 @@ df.show()
 # MAGIC ## Why `%sql` cannot see a Python DataFrame variable
 # MAGIC
 # MAGIC **`%sql`** and **`spark.sql(...)`** look up table and view names, not Python
-# MAGIC variables. **`df`** is invisible until you register a view.
-# MAGIC
-# MAGIC The next cell queries **`FROM df`** before any view exists. It fails.
+# MAGIC variables.
 
 # COMMAND ----------
 
@@ -76,8 +74,6 @@ except Exception as e:
 # MAGIC
 # MAGIC **Business question:** A SQL dashboard in this notebook needs the trip data
 # MAGIC queryable under the name **`trips`**.
-# MAGIC
-# MAGIC Python stays **`df`**. SQL uses **`trips`**.
 
 # COMMAND ----------
 
@@ -122,12 +118,12 @@ long_trips.filter(F.col("service_type") == "Shared").show()
 # MAGIC %md
 # MAGIC ## Global temporary views (`global_temp`)
 # MAGIC
-# MAGIC **`createOrReplaceGlobalTempView`** registers a name other notebooks on the
-# MAGIC same classic cluster can query as **`global_temp.view_name`**. A session view
-# MAGIC stays in this Spark session.
+# MAGIC `createOrReplaceGlobalTempView` registers a global temporary view that other sessions on the same classic cluster can query.
 # MAGIC
-# MAGIC Prefer session views for new work. Global temp views need **classic**
-# MAGIC compute — not serverless.
+# MAGIC A session temporary view is available only in the current Spark session.
+# MAGIC
+# MAGIC Global temporary views require **classic compute** and are not supported on serverless.
+# MAGIC
 
 # COMMAND ----------
 
