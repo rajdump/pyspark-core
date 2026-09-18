@@ -99,8 +99,9 @@ CASE
 END
 """
 
-labelled = df.withColumn("distance_band", F.expr(distance_band_sql))
-labelled.select("trip_id", "trip_distance_miles", "distance_band").show()
+labelled_with_expr = df.select("trip_id", "trip_distance_miles", F.expr(distance_band_sql).alias("distance_band")) 
+
+labelled_with_expr.show()
 
 # COMMAND ----------
 
@@ -120,20 +121,31 @@ labelled_with_select_expr.show()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Reuse SQL expressions in an operations summary
-# MAGIC
-# MAGIC Reuse `mph_sql` and `distance_band_sql`.
+# MAGIC ## Transforms into one output
 
 # COMMAND ----------
 
-operations_summary = df.withColumn("distance_band", F.expr(distance_band_sql)).selectExpr(
-    "trip_id",
-    "upper(service_type) AS service_type_upper",
-    mph_sql,
-    "distance_band",
+operations_dashboard = df.selectExpr(
+    "cast(trip_id as string) AS trip_id",
+    "CASE WHEN service_type = 'Shared' THEN 'Pool' ELSE service_type END AS service_type",
+    "trip_distance_miles * 1.60934 AS trip_distance_km",
+    distance_band_sql + " AS distance_band",
+    "'mobile_app' AS source_system",
+    "ride_duration_mins AS duration_mins",
 )
 
-operations_summary.show()
+operations_dashboard.show()
+operations_dashboard.printSchema()
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC Confirm `df` is unchanged.
+
+# COMMAND ----------
+
+print("operations_dashboard columns:", operations_dashboard.columns)
+print("original df columns:         ", df.columns)
 
 # COMMAND ----------
 
