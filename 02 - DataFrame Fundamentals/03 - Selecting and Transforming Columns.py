@@ -173,14 +173,14 @@ df.select(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Add columns with `withColumn`
+# MAGIC ## Add column with `withColumn`
 # MAGIC
 # MAGIC New name → add. Reuses `km_expr`.
 
 # COMMAND ----------
 
 df_km = df.withColumn("trip_distance_km", km_expr)
-df_km.select("trip_id", "trip_distance_miles", "trip_distance_km").show()
+df_km.show()
 
 # COMMAND ----------
 
@@ -190,34 +190,24 @@ print("df_km columns: ", df_km.columns)
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Add a column with `select` or `withColumn`
+# MAGIC ## Add a column with `select`
 # MAGIC
-# MAGIC Keep **every** existing column plus one new: `withColumn`, or
-# MAGIC `select("*", expression)`. Same shape.
+# MAGIC To keep all existing columns plus one new column, use withColumn or select("*", expression).
 # MAGIC
-# MAGIC Keep **only some** columns plus one new: list them in `select` with the
-# MAGIC expression. That is the better tool — one output shape, no extra `drop`.
+# MAGIC To keep only certain columns plus one new column, use select with the required columns and the expression.
+# MAGIC
+# MAGIC This avoids the extra step of adding a column first and then dropping unwanted columns.
+# MAGIC
 
 # COMMAND ----------
 
-added_all = df.select("*", km_expr.alias("trip_distance_km"))
-print("all existing + new:", added_all.columns)
-added_all.show()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC Selected columns plus the new one:
-
-# COMMAND ----------
-
-added_some = df.select(
+df_km_sel_cols = df.select(
     "trip_id",
     "trip_distance_miles",
     km_expr.alias("trip_distance_km"),
 )
-print("selected + new:", added_some.columns)
-added_some.show()
+
+df_km_sel_cols.show()
 
 # COMMAND ----------
 
@@ -238,8 +228,12 @@ df.withColumn("is_long_trip", F.col("trip_distance_miles") > 15).select(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Recalculate a column with `withColumn`
-# MAGIC
+# MAGIC ## Recalculate existing column values with `withColumn` to prevent duplicate column names.
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### withColumn
 # MAGIC Existing name → recalculate. `Shared` becomes `Pool`. `df` is still unchanged.
 
 # COMMAND ----------
@@ -253,19 +247,18 @@ df.withColumn("service_type", service_type_expr).show()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Recalculating with `select` can duplicate column names
+# MAGIC ### select
 # MAGIC
-# MAGIC `select("*", expr.alias("service_type"))` keeps the original **and** adds
-# MAGIC a second `service_type`. Look at `printSchema()`.
+# MAGIC Existing name → recalculate. `Shared` becomes `Pool`. `df` is changed.
 
 # COMMAND ----------
 
-df.select("*", service_type_expr.alias("service_type")).printSchema()
+df.select("*", service_type_expr.alias("service_type")).show()
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Use `withColumn` to recalculate by name. Use `select` to list the full output.
+# MAGIC Use `withColumn` to recalculate an existing column values to avoid duplicate column names.
 
 # COMMAND ----------
 
@@ -279,9 +272,10 @@ df.select("*", service_type_expr.alias("service_type")).printSchema()
 df.withColumns(
     {
         "trip_distance_km": km_expr,
-        "is_long_trip": F.col("trip_distance_miles") > 15,
+        "is_long_trip": distance_band_expr,
+        "service_type": service_type_expr
     }
-).select("trip_id", "trip_distance_km", "is_long_trip").show()
+).select("trip_id", "trip_distance_km", "is_long_trip","service_type").show()
 
 # COMMAND ----------
 
@@ -306,20 +300,23 @@ df.withColumnsRenamed(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC **Gotcha:** a wrong old name is a silent no-op. Check `columns`.
-
-# COMMAND ----------
-
-typo_rename = df.withColumnRenamed("ride_duration_min", "duration_mins")
-print("columns after typo rename:", typo_rename.columns)
-print("unchanged from original? ", typo_rename.columns == df.columns)
-
-# COMMAND ----------
-
-# MAGIC %md
 # MAGIC ## Remove columns with `drop`
 # MAGIC
 # MAGIC Missing names do not raise an error.
+
+# COMMAND ----------
+
+df_km = df.withColumns(
+    {
+        "trip_distance_km": km_expr,
+        "is_long_trip": distance_band_expr,
+        "service_type": service_type_expr
+    }
+)
+
+# COMMAND ----------
+
+df_km.show()
 
 # COMMAND ----------
 
