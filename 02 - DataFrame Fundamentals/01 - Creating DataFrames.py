@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "5"
+# ///
 # MAGIC %md
 # MAGIC # 01 - Creating DataFrames
 # MAGIC
@@ -17,7 +21,6 @@
 # MAGIC ## Setup
 # MAGIC
 # MAGIC Attach classic **all-purpose** compute before you run any code cells.
-# MAGIC No data files for this notebook.
 
 # COMMAND ----------
 

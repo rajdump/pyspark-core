@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "5"
+# ///
 # MAGIC %md
 # MAGIC # 03 - Selecting and Transforming Columns
 # MAGIC
@@ -8,6 +12,7 @@
 # MAGIC ## Learning objectives
 # MAGIC
 # MAGIC - Select, add, rename, recalculate, and drop columns
+# MAGIC - Transforms return a **new** DataFrame.
 # MAGIC - Build Column expressions with `F.col`, `alias`, light `cast`, `F.lit`, and
 # MAGIC   `F.when` / `otherwise`
 # MAGIC - Choose `select` vs `withColumn` and chain into a small ops-style output
@@ -15,10 +20,9 @@
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Setup DataFrame for column transforms
+# MAGIC ## Setup
 # MAGIC
-# MAGIC Attach classic **all-purpose** compute. No data files. One DataFrame is
-# MAGIC reused below. Transforms return a **new** DataFrame.
+# MAGIC Attach classic **all-purpose** compute.
 
 # COMMAND ----------
 

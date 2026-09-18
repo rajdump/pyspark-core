@@ -17,8 +17,7 @@
 # MAGIC %md
 # MAGIC ## Setup
 # MAGIC
-# MAGIC Attach classic **all-purpose** compute before you run any code cells.
-# MAGIC No data files. One trip is intentionally bad — look for it as you inspect.
+# MAGIC Attach classic **all-purpose** compute before you run any code cells. One trip is intentionally bad — look for it as you inspect.
 
 # COMMAND ----------
 
