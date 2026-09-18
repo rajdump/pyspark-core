@@ -16,12 +16,8 @@
 # MAGIC %md
 # MAGIC ## Setup
 # MAGIC
-# MAGIC Notebook 05 kept rows with **`filter`** / **`where`**. To query the same
-# MAGIC data with **`%sql`** or **`spark.sql`**, Spark needs a **SQL name** for the
-# MAGIC DataFrame — a temporary view — not just a Python variable.
-# MAGIC
-# MAGIC Create one small DataFrame to reuse across every example. Column names and
-# MAGIC types match the `trip` table; file-based reads begin in Module 5.
+# MAGIC Spark needs a SQL name for the DataFrame — a temporary view — not just the
+# MAGIC Python variable. One small DataFrame for every example.
 
 # COMMAND ----------
 
@@ -58,13 +54,10 @@ df.show()
 # MAGIC %md
 # MAGIC ## Why `%sql` cannot see a Python DataFrame variable
 # MAGIC
-# MAGIC A **`%sql`** cell (and **`spark.sql(...)`**) resolves **SQL table and view
-# MAGIC names** in the Spark catalog — not Python variable names. The Python name
-# MAGIC **`df`** is invisible to SQL until you register a view.
+# MAGIC **`%sql`** and **`spark.sql(...)`** look up table and view names, not Python
+# MAGIC variables. **`df`** is invisible until you register a view.
 # MAGIC
-# MAGIC The next cell runs SQL **`FROM df`** before any view exists. Spark looks for a
-# MAGIC table or view named **`df`** and raises an error — the same name resolution a
-# MAGIC **`%sql`** cell would use.
+# MAGIC The next cell queries **`FROM df`** before any view exists. It fails.
 
 # COMMAND ----------
 
@@ -78,14 +71,13 @@ except Exception as e:
 # MAGIC %md
 # MAGIC ## Register a session temporary view
 # MAGIC
-# MAGIC **`createOrReplaceTempView(name)`** registers the DataFrame under a SQL name
-# MAGIC for this Spark session. It does not copy rows or write a persisted table.
+# MAGIC **`createOrReplaceTempView`** gives the DataFrame a SQL name for this Spark
+# MAGIC session.
 # MAGIC
 # MAGIC **Business question:** A SQL dashboard in this notebook needs the trip data
 # MAGIC queryable under the name **`trips`**.
 # MAGIC
-# MAGIC The Python variable stays **`df`**; the SQL name is **`trips`**. Running the
-# MAGIC cell again replaces the existing **`trips`** view if you rebuild **`df`**.
+# MAGIC Python stays **`df`**. SQL uses **`trips`**.
 
 # COMMAND ----------
 
@@ -111,10 +103,8 @@ df.createOrReplaceTempView("trips")
 # MAGIC %md
 # MAGIC ## Query with `spark.sql(...)`
 # MAGIC
-# MAGIC Use a **`%sql`** cell when the whole cell is SQL. Use **`spark.sql(...)`**
-# MAGIC when a Python cell needs to run SQL and keep working in Python afterward.
-# MAGIC
-# MAGIC **`spark.sql(sql_text)`** returns a **DataFrame**.
+# MAGIC Use **`%sql`** when the whole cell is SQL. Use **`spark.sql(...)`** when
+# MAGIC Python needs a DataFrame back.
 # MAGIC
 # MAGIC **Business question:** Downstream Python code needs long trips from SQL, then
 # MAGIC a further DataFrame filter for Shared service type only.
@@ -129,16 +119,15 @@ long_trips.filter(F.col("service_type") == "Shared").show()
 
 # COMMAND ----------
 
-# DBTITLE 1,Cell 14
 # MAGIC %md
 # MAGIC ## Global temporary views (`global_temp`)
 # MAGIC
 # MAGIC **`createOrReplaceGlobalTempView`** registers a name other notebooks on the
 # MAGIC same classic cluster can query as **`global_temp.view_name`**. A session view
-# MAGIC stays in this Spark session only.
+# MAGIC stays in this Spark session.
 # MAGIC
-# MAGIC Prefer session temp views for new work. Global temp views need **classic**
-# MAGIC all-purpose compute — not serverless.
+# MAGIC Prefer session views for new work. Global temp views need **classic**
+# MAGIC compute — not serverless.
 
 # COMMAND ----------
 
@@ -154,15 +143,9 @@ long_trips.filter(F.col("service_type") == "Shared").show()
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC Recap this notebook's SQL query path:
+# MAGIC - **`%sql`** / **`spark.sql`** — view names, not Python variables like **`df`**
+# MAGIC - **`createOrReplaceTempView`** — session SQL name **`trips`**
+# MAGIC - **`%sql`** — SQL cell; **`spark.sql`** — SQL from Python, DataFrame back
+# MAGIC - **`global_temp`** — classic compute; prefer session views
 # MAGIC
-# MAGIC - **`%sql`** / **`spark.sql`** — resolve **view/table names**, not Python
-# MAGIC   variables like **`df`**
-# MAGIC - **`createOrReplaceTempView`** — register a session SQL name (here,
-# MAGIC   **`trips`**) for the same data as **`df`**
-# MAGIC - **`%sql`** — run a full SQL cell; **`spark.sql`** — run SQL from Python and
-# MAGIC   chain DataFrame methods on the result
-# MAGIC
-# MAGIC Next up: **Module 3 — Data Cleaning, NULL Semantics, and Type Handling** —
-# MAGIC three-valued logic and NULL-safe predicates on hand-built DataFrames,
-# MAGIC then messy values, safe casting, and parsing.
+# MAGIC Next up: **Module 3 — Data Cleaning, NULL Semantics, and Type Handling**.
