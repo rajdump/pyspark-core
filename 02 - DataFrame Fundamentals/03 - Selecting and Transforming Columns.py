@@ -92,8 +92,13 @@ print("original df columns:  ", df.columns)
 # MAGIC %md
 # MAGIC ## Build column expressions with `F.col`
 # MAGIC
-# MAGIC A string keeps a column unchanged. `F.col` builds an expression.
+# MAGIC A column-name string cannot build expressions.
 # MAGIC
+# MAGIC Use `F.col("name")` when you need an expression, such as an alias, arithmetic, cast, or condition.
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ### Alias
 
 # COMMAND ----------
