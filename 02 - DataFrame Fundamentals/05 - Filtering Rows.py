@@ -97,10 +97,10 @@ df.filter((F.col("service_type") == "Standard") & (F.col("trip_distance_miles") 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Do not use Python `and`
+# MAGIC ## Do not use Python `and`, `or`, or `not`
 # MAGIC
-# MAGIC A Column condition is not a boolean. Use `&`, `|`, and `~`. Next cell raises
-# MAGIC an error.
+# MAGIC Python `and`, `or`, and `not` do not work with PySpark Column expressions. Use `&`, `|`, and `~` instead.
+# MAGIC
 
 # COMMAND ----------
 
@@ -158,18 +158,7 @@ df.filter(F.col("trip_distance_miles").between(3, 12)).show()
 
 # MAGIC %md
 # MAGIC ## Pattern match with `like`
-# MAGIC
-# MAGIC **Business question:** A search needs `service_type` values that match a SQL
-# MAGIC `LIKE` pattern.
-
-# COMMAND ----------
-
-df.filter(F.col("service_type").like("%")).show()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC **Business question:** A name check needs service types that start with `S`.
+# MAGIC **Business question:** `service_type` values that start with `S`.
 
 # COMMAND ----------
 
