@@ -6,29 +6,20 @@
 # MAGIC %md
 # MAGIC # 04 - SQL Expressions in DataFrame Code
 # MAGIC
-# MAGIC Express the same column logic as SQL strings inside DataFrame code.
+# MAGIC Read **SQL Expressions in DataFrame Code** in the course Notion hub first.
+# MAGIC Then attach classic all-purpose compute and run the cells below.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
 # MAGIC - Use `F.expr` and `selectExpr`, including SQL `CASE WHEN`
-# MAGIC - Recognize misspelled-column `AnalysisException` across styles
-# MAGIC - Distinguish Python `SyntaxError` from Spark SQL parse errors and choose a
-# MAGIC   consistent style
+# MAGIC - Reuse named SQL strings
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Setup DataFrame for SQL expression examples
+# MAGIC ## Setup
 # MAGIC
-# MAGIC Notebook 03 built derived columns with the Column API — `F.col`,
-# MAGIC `F.when`, `F.lit`, and related helpers. The same calculations can be
-# MAGIC written as **SQL expression strings** inside DataFrame methods (`F.expr`,
-# MAGIC `selectExpr`). For example, a distance band you built with `F.when` can
-# MAGIC be expressed as SQL `CASE WHEN`.
-# MAGIC
-# MAGIC Create one small DataFrame to reuse across every example. SQL strings
-# MAGIC here still start from a Python DataFrame variable — this notebook does
-# MAGIC not use `%sql` cells or temporary views (those come in notebook 06).
+# MAGIC Attach classic **all-purpose** compute. No `%sql` — that is notebook 06.
 
 # COMMAND ----------
 
@@ -54,8 +45,7 @@ df = spark.createDataFrame(rows, schema_ddl)  # pyright: ignore[reportUndefinedV
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Confirm the sample rows before SQL expression examples — the same habit
-# MAGIC as inspection in the previous notebook.
+# MAGIC Confirm the sample rows.
 
 # COMMAND ----------
 
@@ -66,14 +56,7 @@ df.show()
 # MAGIC %md
 # MAGIC ## Build a Column with `F.expr`
 # MAGIC
-# MAGIC **`F.expr(sql_text)`** parses a SQL expression string and returns a
-# MAGIC **Column** — not a DataFrame.
-# MAGIC
-# MAGIC **Business question:** Dispatch review needs average trip speed in miles
-# MAGIC per hour.
-# MAGIC
-# MAGIC Store the SQL in a variable, then reuse that one definition later in this
-# MAGIC notebook — no copies that can drift apart in a pipeline.
+# MAGIC SQL string → Column, not a DataFrame. Reuse `mph_sql` later.
 
 # COMMAND ----------
 
@@ -89,13 +72,7 @@ df.select(
 # MAGIC %md
 # MAGIC ## Apply several SQL strings with `selectExpr`
 # MAGIC
-# MAGIC **`selectExpr(*sql_strings)`** applies one or more SQL expression strings
-# MAGIC and returns a new DataFrame. Each string can pass through an existing
-# MAGIC column or define a calculated column with `AS`.
-# MAGIC
-# MAGIC The next example keeps `trip_id`, uppercases `service_type`, and reuses
-# MAGIC `mph_sql`. The previous section passed `mph_sql` to `F.expr` inside
-# MAGIC `select`; here the same string goes directly to `selectExpr`.
+# MAGIC SQL strings → new DataFrame. Pass `mph_sql` directly. No `F.expr`.
 
 # COMMAND ----------
 
@@ -110,11 +87,7 @@ df.selectExpr(
 # MAGIC %md
 # MAGIC ## Conditional logic with SQL `CASE WHEN`
 # MAGIC
-# MAGIC **Business question:** Trip reporting needs the same distance-band labels
-# MAGIC from notebook 03 — `short`, `medium`, and `long`.
-# MAGIC
-# MAGIC Notebook 03 used `F.when` / `otherwise`. Here, the same thresholds appear
-# MAGIC as SQL `CASE WHEN`. Both forms are common in production pipelines.
+# MAGIC Same bands as notebook 03 `F.when`. New name → add with `F.expr`.
 
 # COMMAND ----------
 
@@ -132,8 +105,7 @@ labelled.select("trip_id", "trip_distance_miles", "distance_band").show()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC **`selectExpr`** can apply the same `CASE` and name the output column in
-# MAGIC one step with `AS distance_band`.
+# MAGIC `selectExpr` names the `CASE` in one step with `AS distance_band`.
 
 # COMMAND ----------
 
@@ -150,11 +122,7 @@ labelled_with_select_expr.show()
 # MAGIC %md
 # MAGIC ## Reuse SQL expressions in an operations summary
 # MAGIC
-# MAGIC **Business question:** A published trip summary needs formatted service
-# MAGIC names, average speed, and a distance band.
-# MAGIC
-# MAGIC Reuse `distance_band_sql` with `F.expr` / `withColumn` and `mph_sql` with
-# MAGIC `selectExpr` in one chain.
+# MAGIC Reuse `mph_sql` and `distance_band_sql`.
 
 # COMMAND ----------
 
@@ -172,15 +140,9 @@ operations_summary.show()
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC Recap this notebook's SQL-in-DataFrame path:
+# MAGIC - `F.expr` — SQL string → Column
+# MAGIC - `selectExpr` — SQL strings → new DataFrame
+# MAGIC - `CASE WHEN` — SQL form of `F.when`
+# MAGIC - Reuse named SQL strings
 # MAGIC
-# MAGIC - **`F.expr`** — SQL string → Column; use inside `select`, `withColumn`, etc.
-# MAGIC - **`selectExpr`** — SQL strings → new DataFrame in one call
-# MAGIC - **`CASE WHEN`** — conditional columns in SQL (parallel to `F.when`)
-# MAGIC - **`AnalysisException`** — unresolved column names in either style
-# MAGIC - **`SyntaxError` vs `ParseException`** — Python cell errors vs bad SQL
-# MAGIC   strings at Spark parse time
-# MAGIC - **Reuse named SQL strings**; choose SQL or Column style for clarity
-# MAGIC
-# MAGIC Next up: `05 - Filtering Rows` — keep only the rows you need with row
-# MAGIC conditions (Column operators and SQL predicate strings).
+# MAGIC Next up: `05 - Filtering Rows`.
