@@ -57,7 +57,7 @@ df.show()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Project and reorder with `select`
+# MAGIC ## Select and reorder columns
 # MAGIC
 # MAGIC Only the columns you name, in that order. Strings are enough here.
 
@@ -77,7 +77,7 @@ df.select("service_type", "trip_id").show()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## `select` returns a new DataFrame
+# MAGIC ### `select` returns a new DataFrame
 # MAGIC
 # MAGIC `df` is unchanged. Assign the result to keep it.
 
@@ -90,9 +90,11 @@ print("original df columns:  ", df.columns)
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Column-name strings vs `F.col`
+# MAGIC ## Build column expressions with `F.col`
 # MAGIC
-# MAGIC String = column unchanged. `F.col` = expression. Next cell needs `alias`.
+# MAGIC A string keeps a column unchanged. `F.col` builds an expression.
+# MAGIC
+# MAGIC ### Alias
 
 # COMMAND ----------
 
@@ -106,6 +108,8 @@ df.select(
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ### Arithmetic
+# MAGIC
 # MAGIC Define the kilometre expression once, then reuse it.
 
 # COMMAND ----------
@@ -123,9 +127,9 @@ df.select(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Light `cast` and constants with `F.lit`
+# MAGIC ### Cast
 # MAGIC
-# MAGIC `cast` changes type. `F.lit` is the same constant on every row.
+# MAGIC `cast` changes type. Cast with intent.
 
 # COMMAND ----------
 
@@ -136,12 +140,19 @@ df.select(
 
 # COMMAND ----------
 
+# MAGIC %md
+# MAGIC ### Constants with `F.lit`
+# MAGIC
+# MAGIC `F.lit` is the same constant on every row. It is not `F.col`.
+
+# COMMAND ----------
+
 df.select("trip_id", F.lit("mobile_app").alias("source_system")).show()
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Conditional columns: `F.when` / `otherwise`
+# MAGIC ### Conditional columns with `F.when`
 # MAGIC
 # MAGIC If/else on a column. Without `otherwise`, unmatched rows are `NULL`.
 
@@ -179,7 +190,7 @@ print("df_km columns: ", df_km.columns)
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Choose `select` vs `withColumn` when adding a column
+# MAGIC ## Add a column with `select` or `withColumn`
 # MAGIC
 # MAGIC Same add with `select("*", expression)`.
 
@@ -208,9 +219,9 @@ df.withColumn("is_long_trip", F.col("trip_distance_miles") > 15).select(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Replace a column with `withColumn`
+# MAGIC ## Recalculate a column with `withColumn`
 # MAGIC
-# MAGIC Existing name → replace. `Shared` becomes `Pool`. `df` is still unchanged.
+# MAGIC Existing name → recalculate. `Shared` becomes `Pool`. `df` is still unchanged.
 
 # COMMAND ----------
 
@@ -235,7 +246,7 @@ df.select("*", service_type_expr.alias("service_type")).printSchema()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Use `withColumn` to replace by name. Use `select` to list the full output.
+# MAGIC Use `withColumn` to recalculate by name. Use `select` to list the full output.
 
 # COMMAND ----------
 
@@ -298,7 +309,7 @@ df_km.drop("trip_distance_miles", "pickup_location_id").show()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Chain transforms into an operations-style output
+# MAGIC ## Chain transforms into one output
 # MAGIC
 # MAGIC Reuse `km_expr`, `distance_band_expr`, and `service_type_expr`.
 
@@ -341,8 +352,8 @@ print("original df columns:         ", df.columns)
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC - `select` projects and reorders. Strings vs `F.col` for expressions.
-# MAGIC - `withColumn` / `withColumns` add or replace. Rename and `drop` shape output.
+# MAGIC - `select` projects and reorders. `F.col` builds expressions.
+# MAGIC - `withColumn` / `withColumns` add or recalculate. Rename and `drop` shape output.
 # MAGIC - Chain into one new DataFrame. Source `df` stays unchanged.
 # MAGIC
 # MAGIC Next up: `04 - SQL Expressions in DataFrame Code`.
