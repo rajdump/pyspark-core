@@ -27,7 +27,7 @@ By the end of this module, you'll be able to:
 - Filter with `filter` / `where` (Column ops and SQL strings); intro NULL
   checks (`isNull` / `isNotNull`); empty string ≠ NULL
 - Register a session temporary view with `createOrReplaceTempView`; query with
-  `%sql` and `spark.sql`; recognize global temporary views on classic compute
+  `%sql` and `spark.sql`
 - Prefer clear chained transforms that leave the original frame unchanged
   until you assign a new one
 
@@ -185,25 +185,28 @@ Not applicable — no persistent data state.
 
 ### Context
 
-Query a DataFrame through temp views and Spark SQL — including when
-side-by-side APIs are the learning objective.
+Query a DataFrame through a session temporary view and Spark SQL.
 
 ### Learning objectives
 
-- Express the same calculated column via `F.when`, `F.expr`, and `selectExpr`
-- Register a session temporary view; query with `%sql` and `spark.sql`
-- Recognize global temporary views on classic compute (not serverless)
+- Explain why `%sql` and `spark.sql` cannot see a Python DataFrame variable
+- Register a session temporary view with `createOrReplaceTempView`
+- Query that view with `%sql` and with `spark.sql`
 
 ### Lesson flow
 
-Same calculated column via `F.when`, `F.expr`, `selectExpr`; why `%sql`
-cannot see a Python variable; session temp views (`createOrReplaceTempView`);
-`%sql` and `spark.sql`; global temp views (`global_temp`) — classic only /
-not serverless; session vs global vs persisted table.
+Why `%sql` / `spark.sql` cannot see a Python variable; session temp views
+(`createOrReplaceTempView`); `%sql`; `spark.sql` returns a DataFrame you can
+keep transforming in Python.
 
 ### Expected state
 
 Not applicable — no persistent data state.
+
+### Boundaries
+
+`F.when` / `F.expr` / `selectExpr` (notebooks 03–04). Side-by-side DataFrame
+remakes of the same SQL query (Module 9). Global temp views. Persisted tables.
 
 ### Next
 
@@ -213,5 +216,3 @@ Module 3 — Data Cleaning, NULL Semantics, and Type Handling.
 
 - Unity Catalog: none — this module does not read or write governed data
 - Workspace: **`CAN ATTACH TO`** (or **`CAN RESTART`**) on the compute used here
-- Global temporary view demo (**`06 - Querying DataFrames with SQL`**): classic
-  all-purpose compute; not available on serverless

@@ -202,8 +202,7 @@ learning objective for that cell or section; the fact that both APIs are
 idiomatic is not enough to require both.
 
 Use side-by-side DataFrame and SQL examples only when comparing the two APIs
-is itself the learning objective, as in
-`06 - Querying DataFrames with SQL.py` in `02 - DataFrame Fundamentals`.
+is itself the learning objective.
 **Module 9 — Spark SQL and DataFrame Interoperability** formalizes
 systematic dual-API treatment as its core purpose. See [[#Code cell
 conventions]] for the structural code-cell rules that implement this
