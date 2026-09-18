@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "5"
+# ///
 # MAGIC %md
 # MAGIC # 05 - Filtering Rows
 # MAGIC
@@ -9,6 +13,7 @@
 # MAGIC - Filter with Column ops and SQL strings; combine with `AND` vs `&`
 # MAGIC - Use `|`, `~`, `isin`, `between`, `like`
 # MAGIC - Apply intro NULL checks (`isNull` / `isNotNull`); empty string ≠ NULL
+
 # COMMAND ----------
 
 # MAGIC %md
@@ -68,9 +73,7 @@ df.show()
 # MAGIC %md
 # MAGIC ## Filter rows with `filter` / `where`
 # MAGIC
-# MAGIC **`filter(condition)`** returns a new DataFrame whose plan includes the row
-# MAGIC condition. It does not change the original DataFrame. **`where`** is an alias
-# MAGIC for **`filter`** — same method, different name.
+# MAGIC **`filter(condition)`** and **`where(condition)`** returns a new DataFrame. It does not change the original DataFrame.
 # MAGIC
 # MAGIC **Business question:** Dispatch planning needs trips longer than ten miles.
 
@@ -80,12 +83,7 @@ df.filter(F.col("trip_distance_miles") > 10).show()
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC The same row condition with **`where`**:
-
-# COMMAND ----------
-
-df.where(F.col("service_type") == "Shared").show()
+df.where(F.col("trip_distance_miles") > 10).show()
 
 # COMMAND ----------
 
@@ -250,7 +248,7 @@ df.filter(F.col("service_type").isNull()).show()
 
 # COMMAND ----------
 
-df.filter(F.col("ride_duration_mins").isNotNull()).show()
+df.filter(F.col("service_type").isNotNull()).show()
 
 # COMMAND ----------
 

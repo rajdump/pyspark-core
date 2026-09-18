@@ -121,7 +121,7 @@ labelled_with_select_expr.show()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Transforms into one output
+# MAGIC ## Build the final output with selectExpr
 
 # COMMAND ----------
 
