@@ -192,18 +192,37 @@ print("df_km columns: ", df_km.columns)
 # MAGIC %md
 # MAGIC ## Add a column with `select` or `withColumn`
 # MAGIC
-# MAGIC Same add with `select("*", expression)`.
+# MAGIC Keep **every** existing column plus one new: `withColumn`, or
+# MAGIC `select("*", expression)`. Same shape.
+# MAGIC
+# MAGIC Keep **only some** columns plus one new: list them in `select` with the
+# MAGIC expression. That is the better tool — one output shape, no extra `drop`.
 
 # COMMAND ----------
 
-df.select("*", km_expr.alias("trip_distance_km")).select(
-    "trip_id", "trip_distance_miles", "trip_distance_km"
-).show()
+added_all = df.select("*", km_expr.alias("trip_distance_km"))
+print("all existing + new:", added_all.columns)
+added_all.show()
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC For one new column, either style is fine.
+# MAGIC Selected columns plus the new one:
+
+# COMMAND ----------
+
+added_some = df.select(
+    "trip_id",
+    "trip_distance_miles",
+    km_expr.alias("trip_distance_km"),
+)
+print("selected + new:", added_some.columns)
+added_some.show()
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC Choose by the output shape you want, not by habit.
 
 # COMMAND ----------
 
