@@ -129,6 +129,28 @@ long_trips.filter(F.col("service_type") == "Shared").show()
 
 # COMMAND ----------
 
+# DBTITLE 1,Cell 14
+# MAGIC %md
+# MAGIC ## Global temporary views (`global_temp`)
+# MAGIC
+# MAGIC **`createOrReplaceGlobalTempView`** registers a name other notebooks on the
+# MAGIC same classic cluster can query as **`global_temp.view_name`**. A session view
+# MAGIC stays in this Spark session only.
+# MAGIC
+# MAGIC Prefer session temp views for new work. Global temp views need **classic**
+# MAGIC all-purpose compute — not serverless.
+
+# COMMAND ----------
+
+ df.createOrReplaceGlobalTempView("trips_global")
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT COUNT(*) AS trip_count FROM global_temp.trips_global
+
+# COMMAND ----------
+
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
