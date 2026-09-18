@@ -13,6 +13,4 @@ the course.
 
 GitHub Pages, MkDocs, or Docusaurus
 
-limitations of Parquet vs Delta Lake
-
-Module 10 notebook: Parquet overwrite vs Delta `UPDATE` 
+limitations of Parquet vs Delta Lake 

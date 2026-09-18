@@ -20,7 +20,7 @@ Compared with ScholarNest *Mastering Azure Databricks* (code notebooks only; the
 - SCIM / account-console metastore setup
 - Azure Access Connector walkthrough
 - DBFS mounts / FileStore
-- `%scala` / `%sh` magics as a lesson
+- `%scala` magic as a lesson (`%sh` is a short Module 1 lab check, not a magics lesson)
 - `dbutils.widgets` dropdowns as a lesson
 - Jobs API 2.1 from notebooks
 - Azure DevOps build / release pipelines
