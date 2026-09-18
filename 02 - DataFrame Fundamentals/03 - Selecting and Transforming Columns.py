@@ -234,7 +234,9 @@ df.withColumn("is_long_trip", F.col("trip_distance_miles") > 15).select(
 
 # MAGIC %md
 # MAGIC ### withColumn
-# MAGIC Existing name → recalculate. `Shared` becomes `Pool`. `df` is still unchanged.
+# MAGIC
+# MAGIC Name already exists → recalculate that column. `Shared` becomes `Pool`.
+# MAGIC One `service_type`. Other columns stay.
 
 # COMMAND ----------
 
@@ -249,16 +251,12 @@ df.withColumn("service_type", service_type_expr).show()
 # MAGIC %md
 # MAGIC ### select
 # MAGIC
-# MAGIC Existing name → recalculate. `Shared` becomes `Pool`. `df` is changed.
+# MAGIC `select("*", expr.alias("service_type"))` keeps the original and adds a second
+# MAGIC `service_type`. Look for two columns with that name.
 
 # COMMAND ----------
 
 df.select("*", service_type_expr.alias("service_type")).show()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC Use `withColumn` to recalculate an existing column values to avoid duplicate column names.
 
 # COMMAND ----------
 
