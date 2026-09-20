@@ -231,7 +231,7 @@ normalized.na.fill("unknown").show()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Replace known values with `replace`
+# MAGIC ## Use `na.replace` to normalize values
 
 # COMMAND ----------
 
@@ -290,7 +290,7 @@ normalized_.show()
 # MAGIC **`df.na.drop()`** / **`df.dropna(...)`** returns a new DataFrame after
 # MAGIC removing rows that contain **`NULL`** or **`NaN`**
 # MAGIC
-# MAGIC **Business question:** Operations needs to drop trips when payment method and pickup wait time where missing
+# MAGIC **Business question:** Operations needs only trips with every column filled in.
 
 # COMMAND ----------
 
@@ -298,11 +298,26 @@ normalized_.na.drop().show()
 
 # COMMAND ----------
 
+# MAGIC %md
+# MAGIC **Business question:** Operations needs only trips that have a payment method.
+
+# COMMAND ----------
+
 normalized_.na.drop(subset=["payment_method"]).show()
 
 # COMMAND ----------
 
+# MAGIC %md
+# MAGIC **Business question:** Operations needs to drop a trip if the tip or pickup wait is missing.
+
+# COMMAND ----------
+
 normalized_.na.drop(how="any", subset=["tip_amount", "request_to_pickup_mins"]).show()
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC **Business question:** Operations needs to drop a trip only when both the tip and the pickup wait are missing
 
 # COMMAND ----------
 
@@ -311,66 +326,28 @@ normalized_.na.drop(how="all", subset=["tip_amount", "request_to_pickup_mins"]).
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Normalize first, then drop or fill
-# MAGIC
-# MAGIC **Business question:** Operations needs every missing-value disguise turned
-# MAGIC into a real **`NULL`** before choosing drop vs fill per column.
-# MAGIC
-# MAGIC This pipeline converts:
-# MAGIC
-# MAGIC - spaces and empty strings to **`NULL`** (`trim` + `nullif`)
-# MAGIC - **`"N/A"`** to **`NULL`**
-# MAGIC - **`-1`** to **`NULL`**
-# MAGIC - **`NaN`** to **`NULL`**
-
-# COMMAND ----------
-
-normalized = (
-    df.withColumn("payment_method", F.expr("nullif(trim(payment_method), '')"))
-    .na.replace("N/A", None, subset=["payment_method"])
-    .withColumn("request_to_pickup_mins", F.expr("nullif(request_to_pickup_mins, -1)"))
-    .withColumn(
-        "tip_amount",
-        F.when(F.isnan(F.col("tip_amount")), F.lit(None).cast("double")).otherwise(
-            F.col("tip_amount")
-        ),
-    )
-)
-
-normalized.show()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC All disguises are now **`NULL`**. From here, **`na.drop`** and **`na.fill`**
-# MAGIC behave as expected.
-# MAGIC
-# MAGIC > **Good to know:** Most pipelines convert missing-value markers to
-# MAGIC > **`NULL`** first, then decide per column: drop the row, keep the
-# MAGIC > **`NULL`**, or replace it with **`na.fill`** or **`F.coalesce`**. Use a
-# MAGIC > label such as **`"unknown"`** only when the column requires a value — it
-# MAGIC > is not suitable for every column.
-
-# COMMAND ----------
-
-# MAGIC %md
 # MAGIC ## Set a fallback with `F.coalesce`
 # MAGIC
-# MAGIC **`F.coalesce(...)`** returns the first non-**`NULL`** value from left to
-# MAGIC right. Here, Spark keeps the cleaned **`payment_method`** when it exists.
-# MAGIC If it is **`NULL`**, Spark uses **`"unknown"`**.
-# MAGIC
-# MAGIC > **Caution:** **`F.coalesce`** returns the first non-**`NULL`** **column
-# MAGIC > value** (for example a payment-method fallback in **`withColumn`**).
-# MAGIC > **`DataFrame.coalesce(n)`** reduces **partition count** — it does not
-# MAGIC > replace missing values. Same name, different API; use **`F.coalesce`**
-# MAGIC > for cleaning here.
+# MAGIC `F.coalesce(...)` returns the first value that is not NULL.
 
 # COMMAND ----------
 
-normalized.withColumn(
-    "payment_method_final",
-    F.coalesce(F.col("payment_method"), F.lit("unknown")),
+payment_sources = spark.createDataFrame(
+    [
+        (1001, "Card", "Cash"),
+        (1002, None, "Cash"),
+        (1003, None, None),
+    ],
+    "trip_id bigint, payment_method string, payment_method_backup string",
+)
+
+payment_sources.select(
+    "trip_id",
+    F.coalesce(
+        F.col("payment_method"),
+        F.col("payment_method_backup"),
+        F.lit("unknown"),
+    ).alias("payment_method"),
 ).show()
 
 # COMMAND ----------
