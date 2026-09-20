@@ -231,6 +231,11 @@ normalized.na.fill("unknown").show()
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Replace known values with na.replace
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## Drop rows with `na.drop`
 # MAGIC
 # MAGIC **`df.na.drop()`** / **`df.dropna(...)`** returns a new DataFrame after
@@ -276,53 +281,6 @@ df.na.drop(how="any", subset=["tip_amount", "request_to_pickup_mins"]).show()
 # COMMAND ----------
 
 df.na.drop(how="all", subset=["tip_amount", "request_to_pickup_mins"]).show()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## Fill missing values with `na.fill`
-# MAGIC
-# MAGIC **`df.na.fill(...)`** / **`df.fillna(...)`** replaces **`NULL`** and
-# MAGIC **`NaN`** with default values. It does not replace blank strings or
-# MAGIC sentinels — normalize those first.
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC Fill every numeric **`NULL`** or **`NaN`** with **`0`**. Spark applies this
-# MAGIC replacement only to numeric columns.
-
-# COMMAND ----------
-
-df.na.fill(0).show()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC Fill every string **`NULL`** with **`"unknown"`**. Spark applies this only
-# MAGIC to string columns.
-
-# COMMAND ----------
-
-df.na.fill("unknown").show()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC Fill **`NULL`** values in **`payment_method`** only.
-
-# COMMAND ----------
-
-df.na.fill("unknown", subset=["payment_method"]).show()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC Pass a dictionary when each column needs its own default.
-
-# COMMAND ----------
-
-df.na.fill({"tip_amount": 0.0, "payment_method": "unknown"}).show()
 
 # COMMAND ----------
 
