@@ -353,64 +353,46 @@ payment_sources.select(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Chain cleaning into an operations-style output
+# MAGIC ## Apply drop and fill per column
 # MAGIC
-# MAGIC **Business question:** Operations needs a reporting-ready payment view with
-# MAGIC standardized missing-value handling for each column.
+# MAGIC **Business question:** Operations needs a pickup-wait report. Drop trips with no wait time. Show missing tip as 0.00. Show missing payment as "unknown."
 # MAGIC
-# MAGIC Start with **`normalized`**, where blanks and sentinels are already
-# MAGIC **`NULL`**. Remove trips without a request-to-pickup time, fill a missing tip
-# MAGIC with **`0.0`**, and use **`"unknown"`** when the payment method is missing.
+# MAGIC * **Pickup wait:** drop the trip if it is missing.
+# MAGIC * **Tip:** fill `NULL` with `0.0`.
+# MAGIC * **Payment method:** fill `NULL` with `"unknown"`.
 
 # COMMAND ----------
 
-payment_ready = (
-    normalized.na.drop(subset=["request_to_pickup_mins"])
-    .na.fill({"tip_amount": 0.0})
-    .withColumn(
-        "payment_method_final",
-        F.coalesce(F.col("payment_method"), F.lit("unknown")),
-    )
-    .select(
-        "trip_id",
-        "payment_method_final",
-        "tip_amount",
-        "request_to_pickup_mins",
-    )
-)
-
-payment_ready.show()
+trips_with_wait = normalized_.na.drop(subset=["request_to_pickup_mins"])
+trips_with_wait.show()
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC Confirm the source DataFrame is unchanged — cleaning built a new output
-# MAGIC without mutating **`df`**.
+tips_as_zero = trips_with_wait.na.fill(0.0, subset=["tip_amount"])
+tips_as_zero.show()
 
 # COMMAND ----------
 
-print("payment_ready row count:", payment_ready.count())
-print("original df row count: ", df.count())
+pickup_wait_report = tips_as_zero.na.fill("unknown", subset=["payment_method"])
+pickup_wait_report.show()
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC Recap this notebook's missing-value path:
+# MAGIC ```
+# MAGIC 1. Inspect the source values.
+# MAGIC         ↓
+# MAGIC 2. Define which values are considered "missing."
+# MAGIC         ↓
+# MAGIC 3. Normalize those values to NULL.
+# MAGIC         ↓
+# MAGIC 4. Decide for each column whether to keep, drop, or fill.
+# MAGIC         ↓
+# MAGIC 5. Validate the cleaned results.
+# MAGIC ```
 # MAGIC
-# MAGIC - **Disguises** — `NULL`, blanks, sentinels, and **`NaN`** are not
-# MAGIC   interchangeable
-# MAGIC - **`na.drop`** — removes rows with **`NULL`** / **`NaN`** in checked
-# MAGIC   columns; **`how="any"`** vs **`how="all"`**; **`subset`**
-# MAGIC - **`na.fill`** — replaces **`NULL`** / **`NaN`**; does not fix disguises
-# MAGIC - **`na.replace`** — swaps known values; does not replace existing
-# MAGIC   **`NULL`**
-# MAGIC - **Normalize first** — then **`na.drop`** / **`na.fill`** behave as
-# MAGIC   expected
-# MAGIC - **`F.coalesce`** — first non-**`NULL`** column fallback; not partition
-# MAGIC   **`DataFrame.coalesce(n)`**
-# MAGIC
-# MAGIC Next up: **`03 - Safe Type Casting`** — convert text to typed columns with
-# MAGIC **`cast`** and **`try_cast`** under Spark 4 / ANSI mode, and detect rows
-# MAGIC rejected by a cast.
+# MAGIC **Next:** `03 - Safe Type Casting` — convert text to typed columns with
+# MAGIC `cast` and `try_cast` under Spark 4 / ANSI mode, and detect rows rejected
+# MAGIC by a cast.
