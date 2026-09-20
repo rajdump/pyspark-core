@@ -2,33 +2,21 @@
 # MAGIC %md
 # MAGIC # 02 - Missing, Blank, and Sentinel Values
 # MAGIC
-# MAGIC Normalize missing shapes to real `NULL` before drop/fill.
+# MAGIC Normalize missing data to actual `NULL` values before dropping or filling them in.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
 # MAGIC - Identify `NULL`, blanks, sentinels, and `NaN`
 # MAGIC - Use `na.drop` / `na.fill` / `na.replace` and `F.coalesce` (not partition
 # MAGIC   coalesce)
+
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Setup DataFrame for missing-value examples
+# MAGIC ## Setup
 # MAGIC
-# MAGIC Notebook 01 explained how **`NULL`** behaves in comparisons and filters.
-# MAGIC Real sources rarely store clean **`NULL`** values — missing information
-# MAGIC often appears as blank strings, spaces, sentinels such as **`"N/A"`** or
-# MAGIC **`-1`**, or **`NaN`** in floating-point columns.
+# MAGIC Attach classic **all-purpose** compute or serverless
 # MAGIC
-# MAGIC Create one small DataFrame with deliberate quality issues:
-# MAGIC
-# MAGIC - **`payment_method`** — `NULL`, empty text, spaces, and **`"N/A"`**
-# MAGIC - **`tip_amount`** — `NULL` and **`NaN`**
-# MAGIC - **`request_to_pickup_mins`** — **`-1`** as a missing sentinel
-# MAGIC - one row with both tip and request-to-pickup time missing
-# MAGIC
-# MAGIC > **Note:** **`tip_amount`** is intentionally **`double`** in this notebook
-# MAGIC > so we can demonstrate **`NaN`** behavior with **`na.drop`** /
-# MAGIC > **`na.fill`**.
 
 # COMMAND ----------
 
@@ -50,12 +38,6 @@ df = spark.createDataFrame(  # pyright: ignore[reportUndefinedVariable]  # noqa:
     rows,
     schema_ddl,
 )
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC Confirm the sample rows before cleaning — the same habit as inspection in
-# MAGIC Notebook 01.
 
 # COMMAND ----------
 
