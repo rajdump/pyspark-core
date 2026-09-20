@@ -353,30 +353,68 @@ payment_sources.select(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Apply drop and fill per column
+# MAGIC ## Normalize, decide, and validate
 # MAGIC
-# MAGIC **Business question:** Operations needs a pickup-wait report. Drop trips with no wait time. Show missing tip as 0.00. Show missing payment as "unknown."
+# MAGIC **Business question:** Operations needs a pickup-wait report from the raw trips. Treat blanks, `"N/A"`, `-1`, and `NaN` as missing. Drop trips with no wait time. Show missing tip as 0.00. Show missing payment as "unknown."
 # MAGIC
-# MAGIC * **Pickup wait:** drop the trip if it is missing.
-# MAGIC * **Tip:** fill `NULL` with `0.0`.
-# MAGIC * **Payment method:** fill `NULL` with `"unknown"`.
+# MAGIC * **Normalize:** trim payment method. Store `"N/A"`, `-1`, `NaN`, and empty payment as `NULL`.
+# MAGIC * **Decide:** drop trips with no pickup wait. Fill missing tip with `0.0`. Fill missing payment with `"unknown"`.
+# MAGIC * **Validate:** confirm pickup wait, tip, and payment method have no `NULL` values.
 
 # COMMAND ----------
 
-trips_with_wait = normalized_.na.drop(subset=["request_to_pickup_mins"])
-trips_with_wait.show()
+# MAGIC %md
+# MAGIC #### Step 1 — normalize missing values to NULL
 
 # COMMAND ----------
 
-tips_as_zero = trips_with_wait.na.fill(0.0, subset=["tip_amount"])
-tips_as_zero.show()
+normalized_trips = (
+    df.select(
+        "trip_id",
+        F.trim(F.col("payment_method")).alias("payment_method"),
+        "tip_amount",
+        "request_to_pickup_mins",
+    )
+    .na.replace("N/A", None, subset=["payment_method"])
+    .na.replace(-1, None, subset=["request_to_pickup_mins"])
+    .na.replace(float("nan"), None, subset=["tip_amount"])
+    .na.replace("", None, subset=["payment_method"])
+)
+
+normalized_trips.show()
 
 # COMMAND ----------
 
-pickup_wait_report = tips_as_zero.na.fill("unknown", subset=["payment_method"])
+# MAGIC %md
+# MAGIC #### Step 2 — drop or fill per column
+
+# COMMAND ----------
+
+pickup_wait_report = (
+    normalized_trips.na.drop(subset=["request_to_pickup_mins"]).na.fill(
+        {"tip_amount": 0.0, "payment_method": "unknown"}
+    )
+)
+
 pickup_wait_report.show()
 
 # COMMAND ----------
+
+# MAGIC %md
+# MAGIC #### Step 3 — validate the cleaned results
+
+# COMMAND ----------
+
+pickup_wait_report.select(
+    "trip_id",
+    "payment_method",
+    "tip_amount",
+    "request_to_pickup_mins",
+    F.col("payment_method").isNull().alias("payment_method_is_null"),
+    F.col("tip_amount").isNull().alias("tip_amount_is_null"),
+    F.col("request_to_pickup_mins").isNull().alias("request_to_pickup_mins_is_null"),
+).show()
+
 
 # MAGIC %md
 # MAGIC ## Summary
