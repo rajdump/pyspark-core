@@ -231,66 +231,11 @@ normalized.na.fill("unknown").show()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Replace known values with na.replace
+# MAGIC ## Replace known values with `replace`
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC ## Drop rows with `na.drop`
-# MAGIC
-# MAGIC **`df.na.drop()`** / **`df.dropna(...)`** returns a new DataFrame after
-# MAGIC removing rows that contain **`NULL`** or **`NaN`** in the columns it checks.
-# MAGIC It does not remove blank strings, spaces, sentinels, or **`-1`** until those
-# MAGIC values are normalized.
-# MAGIC
-# MAGIC **Business question:** Operations needs to drop trips when any checked
-# MAGIC column is missing.
-
-# COMMAND ----------
-
-df.na.drop().show()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC Check only **`payment_method`**. Spark removes rows where this column is
-# MAGIC **`NULL`**. Values in the other columns do not affect this operation.
-
-# COMMAND ----------
-
-df.na.drop(subset=["payment_method"]).show()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC Check **`tip_amount`** and **`request_to_pickup_mins`**. With the default
-# MAGIC **`how="any"`**, Spark removes a row when either checked column contains
-# MAGIC **`NULL`** or **`NaN`**.
-
-# COMMAND ----------
-
-df.na.drop(how="any", subset=["tip_amount", "request_to_pickup_mins"]).show()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC Check the same two columns with **`how="all"`**. Spark removes a row only
-# MAGIC when **both** checked columns contain **`NULL`** or **`NaN`**. Only trip
-# MAGIC **`1007`** meets that condition.
-
-# COMMAND ----------
-
-df.na.drop(how="all", subset=["tip_amount", "request_to_pickup_mins"]).show()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## Replace known values with `na.replace`
-# MAGIC
-# MAGIC **`df.na.replace(...)`** swaps one known value for another. Pass Python
-# MAGIC **`None`** as the replacement to write Spark **`NULL`** (for example,
-# MAGIC replace **`"N/A"`** with **`None`**). It does not replace existing
-# MAGIC **`NULL`** values — use **`na.fill`** for those.
+trim_blank_payments.show()
 
 # COMMAND ----------
 
@@ -299,7 +244,31 @@ df.na.drop(how="all", subset=["tip_amount", "request_to_pickup_mins"]).show()
 
 # COMMAND ----------
 
-df.na.replace("N/A", None, subset=["payment_method"]).show()
+without_na_ = trim_blank_payments.na.replace("N/A", None, subset=["payment_method"])
+
+without_na_.show()
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC Replace a numeric sentinel with `NULL`
+
+# COMMAND ----------
+
+without_sentinels_ = without_na_.na.replace(-1, None, subset=["request_to_pickup_mins"])
+
+without_sentinels_.show()
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC Replace `NaN` tip into `NULL`
+
+# COMMAND ----------
+
+without_NaN_ = without_sentinels_.na.replace(float("nan"), None, subset=["tip_amount"])
+
+without_NaN_.show()
 
 # COMMAND ----------
 
@@ -308,33 +277,36 @@ df.na.replace("N/A", None, subset=["payment_method"]).show()
 
 # COMMAND ----------
 
-df.na.replace("", "unknown", subset=["payment_method"]).show()
+normalized_ = without_NaN_.na.replace("", None, subset=["payment_method"])
+
+normalized_.show()
+
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Trip **`1003`** becomes **`"unknown"`**, but trip **`1004`** still shows
-# MAGIC spaces in **`payment_method`**. **`na.replace`** matches exact values — it
-# MAGIC does not trim whitespace. The normalize pipeline later uses **`trim`** +
-# MAGIC **`nullif`** to handle spaces and empty strings together.
+# MAGIC ## Drop rows with `na.drop`
+# MAGIC
+# MAGIC **`df.na.drop()`** / **`df.dropna(...)`** returns a new DataFrame after
+# MAGIC removing rows that contain **`NULL`** or **`NaN`**
+# MAGIC
+# MAGIC **Business question:** Operations needs to drop trips when payment method and pickup wait time where missing
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC Replace a numeric sentinel.
+normalized_.na.drop().show()
 
 # COMMAND ----------
 
-df.na.replace(-1, 0, subset=["request_to_pickup_mins"]).show()
+normalized_.na.drop(subset=["payment_method"]).show()
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC Replace several values at once.
+normalized_.na.drop(how="any", subset=["tip_amount", "request_to_pickup_mins"]).show()
 
 # COMMAND ----------
 
-df.na.replace(["Card", "Cash"], ["card", "cash"], "payment_method").show()
+normalized_.na.drop(how="all", subset=["tip_amount", "request_to_pickup_mins"]).show()
 
 # COMMAND ----------
 
