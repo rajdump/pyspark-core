@@ -188,7 +188,45 @@ print(
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## `Fill NULL` with default values
+# MAGIC **Business question:** Payment team need each trip in the report must include a payment method. If the payment method is NULL, use "unknown." 
 # MAGIC
+# MAGIC
+
+# COMMAND ----------
+
+filled_payment = normalized.na.fill("unknown", subset=["payment_method"])
+filled_payment.show()
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC **Business question:** Operations needs missing tip shown as 0.00 on the report.
+
+# COMMAND ----------
+
+filled_payment_tip_amount = normalized.na.fill({"payment_method": "unknown", "tip_amount": 0.0})
+filled_payment_tip_amount.show()
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Fill default values by type
+# MAGIC
+
+# COMMAND ----------
+
+normalized.show()
+
+# COMMAND ----------
+
+# Fill every numeric **`NULL`** or **`NaN`** with **`0`**. Spark applies this replacement only to numeric columns.
+normalized.na.fill(0).show()
+
+# COMMAND ----------
+
+# Fill every string **`NULL`** with **`"unknown"`**. Spark applies this only to string columns.
+normalized.na.fill("unknown").show()
 
 # COMMAND ----------
 
