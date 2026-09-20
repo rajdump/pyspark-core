@@ -46,20 +46,9 @@ df.show()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Recognize `NULL`, blanks, sentinels, and `NaN`
+# MAGIC ## `NULL` vs other missing values
 # MAGIC
-# MAGIC **Business question:** Operations needs a quick profile of which values are
-# MAGIC true **`NULL`** values and which are missing-value disguises.
-# MAGIC
-# MAGIC When PySpark creates this DataFrame, each Python **`None`** becomes a Spark
-# MAGIC **`NULL`**. Empty strings, spaces, **`"N/A"`**, and **`-1`** remain regular
-# MAGIC values because Spark does not know they represent missing data. Trip
-# MAGIC **`1006`** uses **`float("nan")`** for **`tip_amount`** — **`NaN`** is not
-# MAGIC **`NULL`**, but **`na.drop`** and **`na.fill`** treat it as missing in
-# MAGIC numeric columns.
-# MAGIC
-# MAGIC Add detection columns so each form of missing data is visible before
-# MAGIC cleaning.
+# MAGIC **Business question:** Operations needs a clear profile of true `NULL` values versus other missing values.
 
 # COMMAND ----------
 
@@ -75,15 +64,131 @@ df.select(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Trip **`1003`** has an empty string in **`payment_method`** — not
-# MAGIC **`NULL`**, so **`payment_method_is_null`** is **`FALSE`**. Trip
-# MAGIC **`1005`** has a real **`NULL`** there.
+# MAGIC Blank strings, strings containing only spaces, sentinel values such as `"N/A"`, and values such as `-1` do not appear as missing in these checks.
 # MAGIC
-# MAGIC Trip **`1006`** shows the **`NaN`** trap: **`tip_amount_is_null`** is
-# MAGIC **`FALSE`** because **`NaN`** is not **`NULL`**, but **`tip_amount_is_nan`**
-# MAGIC is **`TRUE`**. Blank strings, spaces, sentinels, and **`-1`** do not
-# MAGIC appear in these checks at all — they look like regular values until you
-# MAGIC normalize them.
+# MAGIC Spark treats them as regular values until you clean and standardize them.
+# MAGIC
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## `Trim` blank payment methods
+# MAGIC
+# MAGIC **Business question:** Operations wants empty payment strings and strings containing only spaces to be treated as the same missing value.
+
+# COMMAND ----------
+
+trim_blank_payments = df.select(
+    "trip_id",
+    F.trim(F.col("payment_method")).alias("payment_method"),
+    "tip_amount",
+    "request_to_pickup_mins",
+)
+
+trim_blank_payments.show()
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Replace sentinel values
+# MAGIC
+# MAGIC **Business question:** Operations needs `N/A` in payment method and `-1` in pickup wait stored as NULL.
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC #### Step 1 — text sentinel ("N/A"):
+
+# COMMAND ----------
+
+without_na = trim_blank_payments.select(
+    "trip_id",
+    F.when(F.col("payment_method") == "N/A", F.lit(None))
+    .otherwise(F.col("payment_method"))
+    .alias("payment_method"),
+    "tip_amount",
+    "request_to_pickup_mins",
+)
+
+without_na.show()
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC #### Step 2 — numeric sentinel (-1), on without_na:
+
+# COMMAND ----------
+
+without_sentinels = without_na.select(
+    "trip_id",
+    "payment_method",
+    "tip_amount",
+    F.when(F.col("request_to_pickup_mins") == -1, F.lit(None).cast("int"))
+    .otherwise(F.col("request_to_pickup_mins"))
+    .alias("request_to_pickup_mins"),
+)
+
+without_sentinels.show()
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Turn `NaN` tip into `NULL`
+# MAGIC **Business question:** Operations needs tip stored as NaN converted to NULL.
+# MAGIC
+
+# COMMAND ----------
+
+without_NaN = without_sentinels.select(
+    "trip_id",
+    "payment_method",
+    F.when(F.isnan("tip_amount"), F.lit(None).cast("double"))
+    .otherwise(F.col("tip_amount"))
+    .alias("tip_amount"),
+    "request_to_pickup_mins",
+)
+
+without_NaN.show()
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Turn `empty payment` method into `NULL`
+# MAGIC **Business question:** Operations needs a blank payment method stored as NULL.
+# MAGIC
+
+# COMMAND ----------
+
+normalized = without_NaN.select(
+    "trip_id",
+    F.when(F.col("payment_method") == "", F.lit(None))
+    .otherwise(F.col("payment_method"))
+    .alias("payment_method"),
+    "tip_amount",
+    "request_to_pickup_mins",
+)
+
+normalized.show()
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Count missing payment methods
+# MAGIC **Business question:** Operations needs to know how many trips have no payment method
+
+# COMMAND ----------
+
+normalized.filter(F.col("payment_method").isNull()).show()
+
+print(
+    "Missing payment methods:",
+    normalized.filter(F.col("payment_method").isNull()).count(),
+)
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC
 
 # COMMAND ----------
 
