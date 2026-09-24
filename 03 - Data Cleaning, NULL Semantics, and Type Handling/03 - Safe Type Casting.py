@@ -92,10 +92,9 @@ typed.printSchema()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Find rejected rows
+# MAGIC ## Handle failed conversions
 # MAGIC
-# MAGIC **Business question:** Operations needs the trips whose fare could not be
-# MAGIC converted, not trips that were already missing.
+# MAGIC **Business question:** We need to identify trips where a fare value was present, but the conversion failed.
 
 # COMMAND ----------
 
@@ -104,12 +103,6 @@ rejected = typed.filter(
 )
 
 rejected.show()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC Trip `1002` had `"N/A"`. Trip `1004` was already `NULL`. Only `1002` is
-# MAGIC rejected.
 
 # COMMAND ----------
 
