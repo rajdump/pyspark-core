@@ -48,16 +48,16 @@ all-purpose compute.
 
 ### Learning objectives
 
-- See that transformations build a plan and print no rows
-- Use `show` and `count` to run that plan
-- See that `orderBy` and `limit` also wait for an action
+- See that transformations build a plan and return new DataFrames
+- DataFrames are immutable
+- Use the `show` action to run that plan
 
 ### Lesson flow
 
 Hand-built `trip_id`, `pickup_zone`, `base_fare_amount` (one `NULL` fare,
-mixed-case zones); `filter` / `withColumn(upper)` / `select` print nothing;
-source `trips` unchanged; `show` and `count` run the plan; `orderBy` /
-`limit` on the same frame still wait for `show`. No `groupBy`.
+mixed-case zones); `filter` missing fare; `upper(pickup_zone)`; `groupBy` +
+`sum` as `trip_summary`; one `show()`. Immutability of `trips` is shown live
+in class.
 
 ### Expected state
 
@@ -83,10 +83,11 @@ is on this compute.
 
 ### Lesson flow
 
-Rebuild notebook 01's `trips`; write `upper` first and the missing-fare
-`filter` last; no rows until `show()`; the recorded plan is the lineage;
-`.explain(mode="extended")` — parsed order vs optimized filter-first (or
-`LocalRelation` fold on this tiny frame); Spark UI one job. No `groupBy`.
+Rebuild notebook 01's `trips`; same report as 01 with `upper` first and the
+missing-fare `filter` last, then `groupBy` + `sum`; no rows until `show()`;
+the recorded plan is the lineage; `.explain(mode="extended")` — parsed order
+vs optimized filter-first (or `LocalRelation` fold on this tiny frame);
+Spark UI one job.
 
 ### Expected state
 
@@ -116,8 +117,8 @@ Rebuild notebook 01's `trips`; AQE off and `shuffle.partitions = 2`; do not
 `repartition`; print `partition_id` (often one pile); narrow `filter` +
 `upper` — no `Exchange`, one stage; wide `groupBy` + `sum` — `Exchange`, two
 stages; one `show()` each (do not also `collect()`); Spark UI DAG; failed
-task retries from lineage; shuffle triggers (`orderBy` from notebook 01).
-Deep tuning → Module 18.
+task retries from lineage; shuffle triggers (`groupBy` here; `orderBy` /
+`sort`). Deep tuning → Module 18.
 
 ### Expected state
 

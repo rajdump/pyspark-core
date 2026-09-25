@@ -48,47 +48,31 @@ trips = spark.createDataFrame(  # pyright: ignore[reportUndefinedVariable]  # no
 
 # COMMAND ----------
 
-trips.show()
-
-# COMMAND ----------
-
 # MAGIC %md
 # MAGIC ## Why Spark waits for an action
 # MAGIC
 # MAGIC **Lazy evaluation** means Spark records each transformation in a logical
 # MAGIC plan and does not process rows until an action asks for a result.
 # MAGIC
-# MAGIC **Business question:** Operations still needs trips that have a fare, with
-# MAGIC pickup zone names in uppercase. This time write `upper` first and the
-# MAGIC missing-fare filter last.
-# MAGIC
+# MAGIC Notebook 01 built totals by zone: drop missing fare, then `upper`, then
+# MAGIC `groupBy`. This time write `upper` first and the missing-fare filter last.
 # MAGIC Spark waits so it can see the full chain before it chooses how to run it.
 
 # COMMAND ----------
 
-zone_fares = (
-    trips.withColumn("pickup_zone", F.upper(F.col("pickup_zone")))
+trip_summary = (
+    trips.withColumn("pickup_zone", F.upper("pickup_zone"))
     .filter(F.col("base_fare_amount").isNotNull())
-    .select("trip_id", "pickup_zone", "base_fare_amount")
+    .groupBy("pickup_zone")
+    .agg(F.sum("base_fare_amount").alias("total_revenue"))
 )
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC No table. Spark has a plan for `zone_fares`, not a computed table in
-# MAGIC memory. That recorded plan is the **lineage** — the steps Spark can replay
-# MAGIC from the source rows.
-
-# COMMAND ----------
-
-zone_fares.show()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC Five trips have a fare. Trip `1004` is gone. Zone names are uppercase. The
-# MAGIC result matches notebook 01, even though this chain wrote `upper` before
-# MAGIC the filter.
+# MAGIC That cell finished with no table. Spark has a plan for `trip_summary`, not
+# MAGIC a computed table in memory. That recorded plan is the **lineage** — the
+# MAGIC steps Spark can replay from the source rows.
 
 # COMMAND ----------
 
@@ -97,30 +81,41 @@ zone_fares.show()
 # MAGIC
 # MAGIC **`.explain()`** prints how Spark understands the DataFrame. It does not
 # MAGIC return rows the way `show()` does.
-# MAGIC
-# MAGIC **Business question:** What plan did Spark build, and did it keep
-# MAGIC `upper` before the filter?
 
 # COMMAND ----------
 
-zone_fares.explain(mode="extended")
+trip_summary.explain(mode="extended")
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC Read the extended output from the bottom up. You do not need every
-# MAGIC operator name. Look for `upper`, the fare filter, and the local table of
-# MAGIC these six rows.
+# MAGIC operator name. Look for `upper`, the fare filter, and `groupBy`.
 # MAGIC
 # MAGIC * **Parsed / analyzed plan:** your written order is still visible —
-# MAGIC   `upper` first, then the filter.
+# MAGIC   `upper` first, then the filter, then the aggregate.
 # MAGIC * **Optimized logical plan:** Spark may move the filter before `upper`,
 # MAGIC   so trip `1004` never pays for the uppercase. On this tiny in-memory
 # MAGIC   frame it may also fold the chain into a `LocalRelation`.
-# MAGIC * **Physical plan:** how Spark will run that optimized plan (`LocalTableScan`
-# MAGIC   for these rows).
+# MAGIC * **Physical plan:** how Spark will run that optimized plan.
 # MAGIC
-# MAGIC Same result. Cheaper path. That rewrite is why Spark waited.
+# MAGIC Same result as notebook 01. Cheaper path. That rewrite is why Spark
+# MAGIC waited.
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## One action runs the plan
+
+# COMMAND ----------
+
+trip_summary.show()
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC Totals by uppercase zone. Trip `1004` is gone. The result matches notebook
+# MAGIC 01, even though this chain wrote `upper` before the filter.
 
 # COMMAND ----------
 
