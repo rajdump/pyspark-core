@@ -42,8 +42,6 @@ trips = spark.createDataFrame(  # pyright: ignore[reportUndefinedVariable]  # no
 
 # COMMAND ----------
 
-import pyspark.sql.functions as F
-
 # Step 1: Remove rows where fare is missing
 trips_filter = trips.filter(F.col("base_fare_amount").isNotNull())
 
