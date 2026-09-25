@@ -49,17 +49,11 @@ trips = spark.createDataFrame(  # pyright: ignore[reportUndefinedVariable]  # no
 # MAGIC %md
 # MAGIC ## Lazy evaluation
 # MAGIC
-# MAGIC Spark uses **lazy evaluation** for DataFrame transformations.
+# MAGIC Spark records DataFrame transformations in a logical plan.
 # MAGIC
-# MAGIC When we apply transformations, Spark records the operations in a logical
-# MAGIC plan. It does not execute the transformation chain until an action
-# MAGIC requests a result.
+# MAGIC The transformation chain is not executed until an action requests a result.
 # MAGIC
-# MAGIC In the previous notebook, we filtered the missing fare before converting
-# MAGIC the pickup zone to uppercase.
-# MAGIC
-# MAGIC Here, we intentionally write the operations in a different order so we
-# MAGIC can inspect what Spark does with the plan.
+# MAGIC Here, we intentionally write the operations in a different order so we can inspect how Spark handles the plan.
 
 # COMMAND ----------
 
@@ -91,11 +85,6 @@ trip_summary = (
 
 # MAGIC %md
 # MAGIC ## Inspect the query plan
-# MAGIC
-# MAGIC `.explain(mode="extended")` lets us inspect how Spark understands and
-# MAGIC prepares the DataFrame query.
-# MAGIC
-# MAGIC It does not execute the query or return the result rows.
 
 # COMMAND ----------
 
@@ -106,21 +95,13 @@ trip_summary.explain(mode="extended")
 # MAGIC %md
 # MAGIC Read the plan from the bottom up.
 # MAGIC
-# MAGIC Focus on these three parts:
+# MAGIC Focus on:
 # MAGIC
-# MAGIC - **Parsed / Analyzed Logical Plan** — shows the operations we wrote:
-# MAGIC   `upper`, then the fare filter, then the aggregation.
-# MAGIC - **Optimized Logical Plan** — Spark rewrites the logical plan before
-# MAGIC   execution. In this small in-memory example, the `Project` and `Filter`
-# MAGIC   are folded into the `LocalRelation`.
-# MAGIC - **Physical Plan** — shows how Spark plans to execute the optimized
-# MAGIC   query.
+# MAGIC - **Parsed / Analyzed Logical Plan** — the operations we wrote
+# MAGIC - **Optimized Logical Plan** — Spark may rewrite the logical plan
+# MAGIC - **Physical Plan** — how Spark plans to execute the query
 # MAGIC
-# MAGIC Notice that the optimized relation contains only the rows needed for the
-# MAGIC query. The trip with the missing fare has already been removed before
-# MAGIC the physical `LocalTableScan`.
-# MAGIC
-# MAGIC The result has not changed. Spark changed the plan used to produce it.
+# MAGIC In this example, the `Project` and `Filter` are folded into the `LocalRelation`, while the final result stays the same.
 
 # COMMAND ----------
 
@@ -142,12 +123,6 @@ trip_summary.show()
 # MAGIC
 # MAGIC **Spark UI** → **SQL / DataFrame** → **Completed Queries** → the query →
 # MAGIC **Details for Query**
-# MAGIC
-# MAGIC The Spark UI shows the physical plan used to execute the query, along
-# MAGIC with the jobs and stages created during execution.
-# MAGIC
-# MAGIC The physical plan does not have to match the order in which the Python
-# MAGIC transformations were written.
 
 # COMMAND ----------
 
