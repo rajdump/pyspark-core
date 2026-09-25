@@ -107,8 +107,8 @@ trip_summary.explain(mode="extended")
 # MAGIC   frame it may also fold the chain into a `LocalRelation`.
 # MAGIC * **Physical plan:** how Spark will run that optimized plan.
 # MAGIC
-# MAGIC Same result as notebook 01. Cheaper path. That rewrite is why Spark
-# MAGIC waited.
+# MAGIC Same result as notebook 01, but Spark can choose a better execution plan
+# MAGIC because it sees the full chain first.
 
 # COMMAND ----------
 
