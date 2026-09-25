@@ -79,15 +79,16 @@ is on this compute.
 
 - Explain lazy evaluation
 - Inspect the plan with `.explain()`
-- See the optimizer move a late filter, and that the plan is the lineage
+- See the optimizer move a late filter
 
 ### Lesson flow
 
 Rebuild notebook 01's `trips`; same report as 01 in separate cells, with
 `upper` first and the missing-fare `filter` last, then `groupBy` + `sum`;
-no rows until `show()`; the recorded plan is the lineage;
+no rows until `show()`; logical plan is built but not executed;
 `.explain(mode="extended")` — parsed order vs optimized filter-first (or
-`LocalRelation` fold on this tiny frame); Spark UI one job.
+`LocalRelation` fold on this tiny frame); Spark UI jobs and stages for that
+`show()`.
 
 ### Expected state
 

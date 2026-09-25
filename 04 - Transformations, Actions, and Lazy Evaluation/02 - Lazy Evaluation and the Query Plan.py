@@ -9,7 +9,7 @@
 # MAGIC
 # MAGIC - Explain lazy evaluation
 # MAGIC - Inspect the plan with `.explain()`
-# MAGIC - See the optimizer move a late filter, and that the plan is the lineage
+# MAGIC - See the optimizer move a late filter
 
 # COMMAND ----------
 
@@ -79,9 +79,8 @@ trip_summary = (
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Those cells finished with no table. Spark has a plan for `trip_summary`,
-# MAGIC not a computed table in memory. That recorded plan is the **lineage** —
-# MAGIC the steps Spark can replay from the source rows.
+# MAGIC Those cells finished with no table. Spark has built a logical plan for
+# MAGIC `trip_summary`, but has not executed it yet.
 
 # COMMAND ----------
 
@@ -129,15 +128,16 @@ trip_summary.show()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Confirm the job in Spark UI
+# MAGIC ## Confirm the query in Spark UI
 # MAGIC
-# MAGIC After `show()`, open:
+# MAGIC After `show()`, open the completed SQL query in Spark UI and inspect the
+# MAGIC jobs and stages created for its execution.
 # MAGIC
 # MAGIC **Spark UI** → **SQL / DataFrame** → **Completed Queries** → the query →
 # MAGIC **Details for Query**
 # MAGIC
-# MAGIC You should see one job for that action. The plan in the UI is the
-# MAGIC optimized plan, not the order of your Python lines.
+# MAGIC The plan in the UI is the optimized plan, not the order of your Python
+# MAGIC lines.
 
 # COMMAND ----------
 
@@ -146,7 +146,6 @@ trip_summary.show()
 # MAGIC
 # MAGIC * Lazy evaluation — transformations accumulate in a plan; an action runs
 # MAGIC   it.
-# MAGIC * That plan is the lineage Spark keeps from the source rows.
 # MAGIC * `.explain(mode="extended")` prints parsed, optimized, and physical
 # MAGIC   plans.
 # MAGIC * The optimizer may move a late filter earlier. The result stays the same.
