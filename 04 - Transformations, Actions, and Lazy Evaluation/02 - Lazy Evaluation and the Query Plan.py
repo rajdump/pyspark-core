@@ -60,19 +60,28 @@ trips = spark.createDataFrame(  # pyright: ignore[reportUndefinedVariable]  # no
 
 # COMMAND ----------
 
+# Step 1: Normalize pickup zone names to uppercase
+trips_upper = trips.withColumn("pickup_zone", F.upper("pickup_zone"))
+
+# COMMAND ----------
+
+# Step 2: Remove rows where fare is missing
+trips_filter = trips_upper.filter(F.col("base_fare_amount").isNotNull())
+
+# COMMAND ----------
+
+# Step 3: Aggregate total revenue by pickup zone
 trip_summary = (
-    trips.withColumn("pickup_zone", F.upper("pickup_zone"))
-    .filter(F.col("base_fare_amount").isNotNull())
-    .groupBy("pickup_zone")
+    trips_filter.groupBy("pickup_zone")
     .agg(F.sum("base_fare_amount").alias("total_revenue"))
 )
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC That cell finished with no table. Spark has a plan for `trip_summary`, not
-# MAGIC a computed table in memory. That recorded plan is the **lineage** — the
-# MAGIC steps Spark can replay from the source rows.
+# MAGIC Those cells finished with no table. Spark has a plan for `trip_summary`,
+# MAGIC not a computed table in memory. That recorded plan is the **lineage** —
+# MAGIC the steps Spark can replay from the source rows.
 
 # COMMAND ----------
 

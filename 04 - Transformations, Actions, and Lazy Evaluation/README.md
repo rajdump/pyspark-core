@@ -83,11 +83,11 @@ is on this compute.
 
 ### Lesson flow
 
-Rebuild notebook 01's `trips`; same report as 01 with `upper` first and the
-missing-fare `filter` last, then `groupBy` + `sum`; no rows until `show()`;
-the recorded plan is the lineage; `.explain(mode="extended")` — parsed order
-vs optimized filter-first (or `LocalRelation` fold on this tiny frame);
-Spark UI one job.
+Rebuild notebook 01's `trips`; same report as 01 in separate cells, with
+`upper` first and the missing-fare `filter` last, then `groupBy` + `sum`;
+no rows until `show()`; the recorded plan is the lineage;
+`.explain(mode="extended")` — parsed order vs optimized filter-first (or
+`LocalRelation` fold on this tiny frame); Spark UI one job.
 
 ### Expected state
 
