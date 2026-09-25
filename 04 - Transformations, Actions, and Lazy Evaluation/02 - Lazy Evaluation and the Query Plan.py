@@ -2,25 +2,23 @@
 # MAGIC %md
 # MAGIC # 02 - Lazy Evaluation and the Query Plan
 # MAGIC
-# MAGIC Spark waits for an action so it can see the whole chain, then rewrite the
-# MAGIC plan.
+# MAGIC Spark records transformations first and executes them only when an action
+# MAGIC requests a result.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Explain lazy evaluation
-# MAGIC - Inspect the plan with `.explain()`
-# MAGIC - See the optimizer move a late filter
+# MAGIC - Understand lazy evaluation
+# MAGIC - Inspect a query plan with `.explain()`
+# MAGIC - See how Spark optimizes a logical plan before execution
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Setup
 # MAGIC
-# MAGIC Attach classic **all-purpose** compute
+# MAGIC Attach classic **all-purpose** compute.
 # MAGIC
-# MAGIC This notebook rebuilds the same trips as
-# MAGIC `01 - Transformations vs Actions`. Run this setup. Do not depend on
-# MAGIC notebook 01 still being in the session.
+# MAGIC This notebook uses the same trip data as `01 - Transformations vs Actions`.
 
 # COMMAND ----------
 
@@ -49,14 +47,19 @@ trips = spark.createDataFrame(  # pyright: ignore[reportUndefinedVariable]  # no
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Why Spark waits for an action
+# MAGIC ## Lazy evaluation
 # MAGIC
-# MAGIC **Lazy evaluation** means Spark records each transformation in a logical
-# MAGIC plan and does not process rows until an action asks for a result.
+# MAGIC Spark uses **lazy evaluation** for DataFrame transformations.
 # MAGIC
-# MAGIC Notebook 01 built totals by zone: drop missing fare, then `upper`, then
-# MAGIC `groupBy`. This time write `upper` first and the missing-fare filter last.
-# MAGIC Spark waits so it can see the full chain before it chooses how to run it.
+# MAGIC When we apply transformations, Spark records the operations in a logical
+# MAGIC plan. It does not execute the transformation chain until an action
+# MAGIC requests a result.
+# MAGIC
+# MAGIC In the previous notebook, we filtered the missing fare before converting
+# MAGIC the pickup zone to uppercase.
+# MAGIC
+# MAGIC Here, we intentionally write the operations in a different order so we
+# MAGIC can inspect what Spark does with the plan.
 
 # COMMAND ----------
 
@@ -79,16 +82,20 @@ trip_summary = (
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Those cells finished with no table. Spark has built a logical plan for
-# MAGIC `trip_summary`, but has not executed it yet.
+# MAGIC The transformation cells finished without producing the result.
+# MAGIC
+# MAGIC Spark has built a logical plan for `trip_summary`, but has not executed
+# MAGIC it yet.
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Inspect the query plan with `explain`
+# MAGIC ## Inspect the query plan
 # MAGIC
-# MAGIC **`.explain()`** prints how Spark understands the DataFrame. It does not
-# MAGIC return rows the way `show()` does.
+# MAGIC `.explain(mode="extended")` lets us inspect how Spark understands and
+# MAGIC prepares the DataFrame query.
+# MAGIC
+# MAGIC It does not execute the query or return the result rows.
 
 # COMMAND ----------
 
@@ -97,23 +104,30 @@ trip_summary.explain(mode="extended")
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Read the extended output from the bottom up. You do not need every
-# MAGIC operator name. Look for `upper`, the fare filter, and `groupBy`.
+# MAGIC Read the plan from the bottom up.
 # MAGIC
-# MAGIC * **Parsed / analyzed plan:** your written order is still visible —
-# MAGIC   `upper` first, then the filter, then the aggregate.
-# MAGIC * **Optimized logical plan:** Spark may move the filter before `upper`,
-# MAGIC   so trip `1004` never pays for the uppercase. On this tiny in-memory
-# MAGIC   frame it may also fold the chain into a `LocalRelation`.
-# MAGIC * **Physical plan:** how Spark will run that optimized plan.
+# MAGIC Focus on these three parts:
 # MAGIC
-# MAGIC Same result as notebook 01, but Spark can choose a better execution plan
-# MAGIC because it sees the full chain first.
+# MAGIC - **Parsed / Analyzed Logical Plan** — shows the operations we wrote:
+# MAGIC   `upper`, then the fare filter, then the aggregation.
+# MAGIC - **Optimized Logical Plan** — Spark rewrites the logical plan before
+# MAGIC   execution. In this small in-memory example, the `Project` and `Filter`
+# MAGIC   are folded into the `LocalRelation`.
+# MAGIC - **Physical Plan** — shows how Spark plans to execute the optimized
+# MAGIC   query.
+# MAGIC
+# MAGIC Notice that the optimized relation contains only the rows needed for the
+# MAGIC query. The trip with the missing fare has already been removed before
+# MAGIC the physical `LocalTableScan`.
+# MAGIC
+# MAGIC The result has not changed. Spark changed the plan used to produce it.
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## One action runs the plan
+# MAGIC ## Run the plan
+# MAGIC
+# MAGIC `show()` is the action that requests the result.
 
 # COMMAND ----------
 
@@ -122,33 +136,28 @@ trip_summary.show()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Totals by uppercase zone. Trip `1004` is gone. The result matches notebook
-# MAGIC 01, even though this chain wrote `upper` before the filter.
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## Confirm the query in Spark UI
+# MAGIC ## Inspect the query in Spark UI
 # MAGIC
-# MAGIC After `show()`, open the completed SQL query in Spark UI and inspect the
-# MAGIC jobs and stages created for its execution.
+# MAGIC After `show()` completes, open:
 # MAGIC
 # MAGIC **Spark UI** → **SQL / DataFrame** → **Completed Queries** → the query →
 # MAGIC **Details for Query**
 # MAGIC
-# MAGIC The plan in the UI is the optimized plan, not the order of your Python
-# MAGIC lines.
+# MAGIC The Spark UI shows the physical plan used to execute the query, along
+# MAGIC with the jobs and stages created during execution.
+# MAGIC
+# MAGIC The physical plan does not have to match the order in which the Python
+# MAGIC transformations were written.
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC * Lazy evaluation — transformations accumulate in a plan; an action runs
-# MAGIC   it.
-# MAGIC * `.explain(mode="extended")` prints parsed, optimized, and physical
-# MAGIC   plans.
-# MAGIC * The optimizer may move a late filter earlier. The result stays the same.
+# MAGIC - Spark lazily records DataFrame transformations in a logical plan.
+# MAGIC - An action requests the result and triggers execution.
+# MAGIC - `.explain(mode="extended")` shows the logical and physical query plans.
+# MAGIC - Spark can optimize the logical plan before execution while preserving
+# MAGIC   the same result.
 # MAGIC
-# MAGIC **Next:** `03 - Narrow vs Wide Transformations` — shuffle, stages, the
-# MAGIC DAG, and what happens if a task fails.
+# MAGIC **Next:** `03 - Narrow vs Wide Transformations`

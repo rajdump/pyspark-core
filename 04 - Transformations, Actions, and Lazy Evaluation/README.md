@@ -71,24 +71,23 @@ Not applicable — no persistent data state.
 
 ### Context
 
-Spark waits for an action so it can see the whole chain, then rewrite the
-plan. Same six trips as notebook 01. Classic all-purpose compute. Spark UI
-is on this compute.
+Spark records transformations first and executes them only when an action
+requests a result. Same six trips as notebook 01. Classic all-purpose
+compute. Spark UI is on this compute.
 
 ### Learning objectives
 
-- Explain lazy evaluation
-- Inspect the plan with `.explain()`
-- See the optimizer move a late filter
+- Understand lazy evaluation
+- Inspect a query plan with `.explain()`
+- See how Spark optimizes a logical plan before execution
 
 ### Lesson flow
 
 Rebuild notebook 01's `trips`; same report as 01 in separate cells, with
 `upper` first and the missing-fare `filter` last, then `groupBy` + `sum`;
-no rows until `show()`; logical plan is built but not executed;
-`.explain(mode="extended")` — parsed order vs optimized filter-first (or
-`LocalRelation` fold on this tiny frame); Spark UI jobs and stages for that
-`show()`.
+logical plan built but not executed; `.explain(mode="extended")` — parsed
+order vs `Project`/`Filter` folded into `LocalRelation`; `show()` requests
+the result; Spark UI physical plan plus jobs and stages.
 
 ### Expected state
 
