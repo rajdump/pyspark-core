@@ -2,25 +2,20 @@
 # MAGIC %md
 # MAGIC # 01 - Transformations vs Actions
 # MAGIC
-# MAGIC Distinguish transformations from actions on chains learners already write.
+# MAGIC Write a zone fare list. Spark does not run it until you ask for a result.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Distinguish transformations (new DataFrame, build logical plan) from actions
-# MAGIC   (execute the plan)
+# MAGIC - See that transformations build a plan and print no rows
+# MAGIC - Use `show` and `count` to run that plan
+# MAGIC - See that `orderBy` and `limit` also wait for an action
+
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Set up the rideshare example
+# MAGIC ## Setup
 # MAGIC
-# MAGIC Modules 2 and 3 built chains of **`select`**, **`filter`**, and
-# MAGIC **`withColumn`** without asking when Spark ran them. One scenario runs
-# MAGIC through this notebook: a nightly operations review of standard-service trips
-# MAGIC that covered at least five miles.
-# MAGIC
-# MAGIC Build a small DataFrame with four columns from the course **`trip`** schema:
-# MAGIC **`trip_id`**, **`service_type`**, **`trip_distance_miles`**, and
-# MAGIC **`ride_duration_mins`**.
+# MAGIC Attach classic **all-purpose** compute
 
 # COMMAND ----------
 
@@ -28,280 +23,156 @@ from decimal import Decimal
 
 from pyspark.sql import functions as F
 
-trips = spark.createDataFrame(  # pyright: ignore[reportUndefinedVariable]  # noqa: F821
-    [
-        (1001, "standard", Decimal("2.40"), 12),
-        (1002, "premium", Decimal("8.75"), 26),
-        (1003, "standard", Decimal("6.20"), 21),
-        (1004, "shared", Decimal("3.10"), 18),
-        (1005, "standard", Decimal("11.50"), 34),
-        (1006, "premium", Decimal("4.80"), 16),
-    ],
-    """
-    trip_id bigint,
-    service_type string,
-    trip_distance_miles decimal(8,2),
-    ride_duration_mins int
-    """,
+rows = [
+    (1001, "Midtown East", Decimal("12.50")),
+    (1002, "chelsea", Decimal("8.75")),
+    (1003, "Astoria", Decimal("6.20")),
+    (1004, "SoHo", None),
+    (1005, "Williamsburg", Decimal("11.25")),
+    (1006, "midtown west", Decimal("9.10")),
+]
+
+schema_ddl = (
+    "trip_id bigint, pickup_zone string, base_fare_amount decimal(10,2)"
 )
+
+trips = spark.createDataFrame(  # pyright: ignore[reportUndefinedVariable]  # noqa: F821
+    rows,
+    schema_ddl,
+)
+
+# COMMAND ----------
 
 trips.show()
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC The **`show()`** call is what displayed those rows — it is an action, and the
-# MAGIC sections below explain why that distinction matters.
-
-# COMMAND ----------
-
-# MAGIC %md
 # MAGIC ## Building a chain produces no output
 # MAGIC
-# MAGIC **Business question:** The nightly review needs standard-service trips of at
-# MAGIC least five miles, with each distance also expressed in kilometers. What
-# MAGIC happens when you write those steps and run the cell?
+# MAGIC **Business question:** Operations needs trips that have a fare, with pickup
+# MAGIC zone names in uppercase.
+# MAGIC
+# MAGIC `filter`, `withColumn`, and `select` are **transformations**. A
+# MAGIC transformation returns a new DataFrame and adds a step to Spark's
+# MAGIC **logical plan** — the description of the result. It does not process
+# MAGIC rows.
 
 # COMMAND ----------
 
-review_trips = (
-    trips.filter((F.col("service_type") == "standard") & (F.col("trip_distance_miles") >= 5))
-    .withColumn(
-        "trip_distance_km",
-        F.round(F.col("trip_distance_miles") * F.lit(1.60934), 2),
-    )
-    .select(
-        "trip_id",
-        "service_type",
-        "trip_distance_miles",
-        "trip_distance_km",
-        "ride_duration_mins",
-    )
+zone_fares = (
+    trips.filter(F.col("base_fare_amount").isNotNull())
+    .withColumn("pickup_zone", F.upper(F.col("pickup_zone")))
+    .select("trip_id", "pickup_zone", "base_fare_amount")
 )
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC The cell finished without printing a single row. Spark recorded the three
-# MAGIC steps in the DataFrame's **logical plan** — its internal description of the
-# MAGIC requested result — and processed no data.
-# MAGIC
-# MAGIC That is the behavior this notebook explains: **`filter`**, **`withColumn`**,
-# MAGIC and **`select`** are transformations, and transformations on their own never
-# MAGIC produce output.
+# MAGIC That cell finished with no table. Spark recorded the three steps. It did
+# MAGIC not read the fares.
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Transformations return new DataFrames
 # MAGIC
-# MAGIC A **transformation** defines a processing step and returns a new DataFrame.
-# MAGIC Run the first two steps of the review separately to see what each call hands
-# MAGIC back.
-# MAGIC
-# MAGIC **Business question:** The review adds a kilometer column. Does that change
-# MAGIC the shared **`trips`** DataFrame that other reports read?
+# MAGIC **Business question:** Does this review change `trips` for other reports?
 
 # COMMAND ----------
 
-filtered_trips = trips.filter(
-    (F.col("service_type") == "standard") & (F.col("trip_distance_miles") >= 5)
-)
-
-trips_with_km = filtered_trips.withColumn(
-    "trip_distance_km",
-    F.round(F.col("trip_distance_miles") * F.lit(1.60934), 2),
-)
-
-print("filter returned:    ", type(filtered_trips).__name__)
-print("withColumn returned:", type(trips_with_km).__name__)
-
-# COMMAND ----------
-
+print("zone_fares type:    ", type(zone_fares).__name__)
 print("Source columns:     ", trips.columns)
-print("Transformed columns:", trips_with_km.columns)
+print("Transformed columns:", zone_fares.columns)
+
+trips.show()
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Both calls returned a **`DataFrame`**, and neither printed rows. The source
-# MAGIC **`trips`** still has its original four columns — **`trip_distance_km`**
-# MAGIC exists only in the plan held by **`trips_with_km`**.
-# MAGIC
-# MAGIC A transformation never modifies the DataFrame it was called on, so other
-# MAGIC reports reading **`trips`** are unaffected by this review.
+# MAGIC `trips` still has mixed-case zones and the missing fare on trip `1004`.
+# MAGIC `pickup_zone` is uppercase only in `zone_fares`.
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Actions run the plan and produce output
+# MAGIC ## Actions run the plan
 # MAGIC
-# MAGIC An **action** asks Spark to execute a DataFrame's plan. Depending on the
-# MAGIC API, an action displays rows, returns a Python value, or writes data to
-# MAGIC storage.
+# MAGIC An **action** tells Spark to execute the plan. `show()` displays rows.
+# MAGIC `count()` returns a Python `int`.
 # MAGIC
-# MAGIC **Business question:** The nightly review has to list its trips and report
-# MAGIC how many it found. Which calls make that happen?
+# MAGIC **Business question:** Operations needs the list and how many trips have a
+# MAGIC fare.
 
 # COMMAND ----------
 
-show_result = review_trips.show(truncate=False)
+show_result = zone_fares.show()
 
 print("show() returned:", type(show_result).__name__)
 
 # COMMAND ----------
 
-review_count = review_trips.count()
+fare_count = zone_fares.count()
 
-print("count() returned:", type(review_count).__name__)
-print("Number of records:", review_count)
+print("count() returned:", type(fare_count).__name__)
+print("Trips with a fare:", fare_count)
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Trips **`1003`** and **`1005`** are the only standard-service trips of at
-# MAGIC least five miles. **`show()`** displayed them and returned **`None`**;
-# MAGIC **`count()`** returned the row count as a Python **`int`**. Both executed the
-# MAGIC plan that produced no output when it was built.
+# MAGIC Five trips have a fare. Trip `1004` is gone. Zone names are uppercase.
 # MAGIC
-# MAGIC > **Good to know:** Each action executes the plan again. The two cells above
-# MAGIC > ran the same filter, kilometer conversion, and column selection twice —
-# MAGIC > once for **`show()`** and once for **`count()`**. The next notebook looks at
-# MAGIC > the plan itself and at why Spark waits for an action.
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## Let's see more examples
+# MAGIC Each action runs the plan again. `show()` and `count()` each processed the
+# MAGIC same three steps.
 # MAGIC
-# MAGIC Each example below builds its own DataFrame and its own transformation
-# MAGIC chain, then calls one action. Classify every step as you read.
+# MAGIC > **Note:** `groupBy` comes in `03 - Narrow vs Wide Transformations`. Do
+# MAGIC > not add it here.
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Chain transformations before a single action — example 1
+# MAGIC ## `orderBy` and `limit` wait too
 # MAGIC
-# MAGIC **Business question:** Which standard-service trips lasted 20 minutes or
-# MAGIC more, and what is each trip's distance in kilometers?
-
-# COMMAND ----------
-
-ops_review = spark.createDataFrame(  # pyright: ignore[reportUndefinedVariable]  # noqa: F821
-    [
-        (2001, "standard", Decimal("4.10"), 15),
-        (2002, "standard", Decimal("7.80"), 24),
-        (2003, "premium", Decimal("9.20"), 28),
-        (2004, "standard", Decimal("5.50"), 22),
-        (2005, "shared", Decimal("3.40"), 19),
-    ],
-    """
-    trip_id bigint,
-    service_type string,
-    trip_distance_miles decimal(8,2),
-    ride_duration_mins int
-    """,
-)
-
-long_standard = (
-    ops_review.filter((F.col("service_type") == "standard") & (F.col("ride_duration_mins") >= 20))
-    .withColumn(
-        "trip_distance_km",
-        F.round(F.col("trip_distance_miles") * F.lit(1.60934), 2),
-    )
-    .select(
-        "trip_id",
-        "service_type",
-        "ride_duration_mins",
-        "trip_distance_km",
-    )
-)
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC **`filter`**, **`withColumn`**, and **`select`** are transformations — the
-# MAGIC chain built a plan and printed nothing. Call one action to execute it.
-
-# COMMAND ----------
-
-long_standard.show(truncate=False)
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC Trips **`2002`** and **`2004`** meet both conditions. One **`show()`** ran
-# MAGIC the full chain.
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## Chain transformations before a single action — example 2
+# MAGIC **Business question:** Operations wants the two highest fares.
 # MAGIC
-# MAGIC **Business question:** For premium trips, what are the two longest rides by
-# MAGIC distance?
+# MAGIC `orderBy` and `limit` look like they sort and cut immediately. They are
+# MAGIC still transformations.
 
 # COMMAND ----------
 
-premium_trips = spark.createDataFrame(  # pyright: ignore[reportUndefinedVariable]  # noqa: F821
-    [
-        (3001, "premium", Decimal("6.40"), 18),
-        (3002, "standard", Decimal("12.00"), 40),
-        (3003, "premium", Decimal("11.10"), 32),
-        (3004, "premium", Decimal("3.90"), 14),
-        (3005, "premium", Decimal("8.75"), 26),
-    ],
-    """
-    trip_id bigint,
-    service_type string,
-    trip_distance_miles decimal(8,2),
-    ride_duration_mins int
-    """,
-)
-
-top_premium = (
-    premium_trips.filter(F.col("service_type") == "premium")
-    .orderBy(F.col("trip_distance_miles").desc())
+top_fares = (
+    zone_fares.orderBy(F.col("base_fare_amount").desc())
     .limit(2)
-    .select("trip_id", "trip_distance_miles", "ride_duration_mins")
+    .select("trip_id", "pickup_zone", "base_fare_amount")
 )
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC **`filter`**, **`orderBy`**, **`limit`**, and **`select`** are all
-# MAGIC transformations. **`orderBy`** and **`limit`** read as if they sort and
-# MAGIC fetch immediately, but neither processes rows until an action runs.
+# MAGIC No rows yet. Call one action.
 
 # COMMAND ----------
 
-top_premium.show(truncate=False)
+top_fares.show()
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Trips **`3003`** (**`11.10`** miles) and **`3005`** (**`8.75`** miles) are
-# MAGIC the two longest premium rides. Classify by whether a call extends the plan
-# MAGIC or executes it — not by how urgent the method name sounds.
+# MAGIC Trip `1001` (`12.50`) and trip `1005` (`11.25`) are the two highest fares.
+# MAGIC Classify a call by whether it extends the plan or runs it — not by how
+# MAGIC urgent the name sounds.
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC Recap this notebook's path:
+# MAGIC * Transformations return a new DataFrame and extend the plan —
+# MAGIC   `filter`, `withColumn`, `select`, `orderBy`, `limit`.
+# MAGIC * Actions run the plan — `show`, `count`.
+# MAGIC * The source DataFrame does not change.
+# MAGIC * Chain transformations, then call one action. Each action runs the plan
+# MAGIC   again.
 # MAGIC
-# MAGIC - **Transformations** return a new DataFrame and extend its logical plan
-# MAGIC   without processing rows — **`select`**, **`filter`** / **`where`**,
-# MAGIC   **`withColumn`**, **`orderBy`**, **`limit`**
-# MAGIC - **Actions** trigger execution and return a result, display output, or
-# MAGIC   write data — **`show`**, **`count`**
-# MAGIC - **Source DataFrames are never modified** — each transformation builds a
-# MAGIC   new plan
-# MAGIC - **Chain transformations, then call one action** — every action re-executes
-# MAGIC   the plan behind it
-# MAGIC - **Method names can mislead** — **`orderBy`** and **`limit`** are still
-# MAGIC   transformations until an action runs
-# MAGIC
-# MAGIC Next up: **Lazy Evaluation and the Query Plan** — why Spark waits for an
-# MAGIC action and how to inspect the plan it builds.
+# MAGIC **Next:** `02 - Lazy Evaluation and the Query Plan` — why Spark waits, and
+# MAGIC how to inspect the plan.
