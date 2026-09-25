@@ -5,9 +5,9 @@
 # MAGIC Write a zone fare list. Spark does not run it until you ask for a result.
 # MAGIC
 # MAGIC ## Learning objectives
-# MAGIC
-# MAGIC - See that transformations build a plan and return new dataframe
-# MAGIC - Use `show`action to run that plan
+# MAGIC - See that transformations build a plan and return new DataFrames
+# MAGIC - DataFrames are `immutable`
+# MAGIC - Use the `show` action to run that plan
 
 # COMMAND ----------
 
@@ -15,11 +15,6 @@
 # MAGIC ## Setup
 # MAGIC
 # MAGIC Attach classic **all-purpose** compute
-
-# COMMAND ----------
-
-spark.conf.set("spark.sql.adaptive.enabled", "false")
-spark.conf.set("spark.sql.shuffle.partitions", "2")
 
 # COMMAND ----------
 
@@ -78,9 +73,9 @@ trip_summary.show()
 # MAGIC ## Summary
 # MAGIC
 # MAGIC * Transformations return a new DataFrame and extend the plan —
-# MAGIC   `filter`, `withColumn`, `select`, `orderBy`, `limit`.
+# MAGIC   `filter`, `withColumn`, `groupBy`, `agg`. 
 # MAGIC * The source DataFrame does not change.
-# MAGIC * Actions run the plan — `show`, `count`.
+# MAGIC * Actions run the plan — `show`.
 # MAGIC
 # MAGIC **Next:** `02 - Lazy Evaluation and the Query Plan` — why Spark waits, and
 # MAGIC how to inspect the plan.
