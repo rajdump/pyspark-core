@@ -115,5 +115,5 @@ rejected.show()
 # MAGIC   `NULL` is not a rejected row.
 # MAGIC
 # MAGIC **Next:** `04 - Numeric Overflow and Date-Timestamp Parsing` covers
-# MAGIC overflow and unparseable dates with `try_sum`, `try_avg`, `try_to_date`,
-# MAGIC and `try_to_timestamp`.
+# MAGIC overflow and unparseable dates with `try_add`, `try_to_date`, and
+# MAGIC `try_to_timestamp`.
