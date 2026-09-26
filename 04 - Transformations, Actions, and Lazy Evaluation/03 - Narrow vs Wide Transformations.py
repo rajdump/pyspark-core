@@ -2,7 +2,7 @@
 # MAGIC %md
 # MAGIC # 03 - Narrow vs Wide Transformations
 # MAGIC
-# MAGIC filter and upper process data within the `existing partitions`. groupBy requires a `shuffle`.
+# MAGIC `filter` and `upper` process data within the **existing partitions**. `groupBy` requires a **shuffle**.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
@@ -110,7 +110,7 @@ trips_upper.select(
 # MAGIC
 # MAGIC At this point, records for the same pickup zone may exist in different partitions.
 # MAGIC
-# MAGIC To calculate revenue for each pickup zone, Spark must group records with the same key together. 
+# MAGIC To calculate revenue for each pickup zone, Spark must bring records with the same key together
 # MAGIC
 # MAGIC This process requires data movement between partitions. This data movement across the cluster is called a shuffle.
 
