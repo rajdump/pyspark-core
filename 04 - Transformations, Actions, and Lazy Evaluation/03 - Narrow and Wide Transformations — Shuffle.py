@@ -1,6 +1,6 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # 03 - Narrow vs Wide Transformations
+# MAGIC # 03 - Narrow and Wide Transformations — Shuffle
 # MAGIC
 # MAGIC `filter` and `upper` process data within the **existing partitions**. `groupBy` requires a **shuffle**.
 # MAGIC
