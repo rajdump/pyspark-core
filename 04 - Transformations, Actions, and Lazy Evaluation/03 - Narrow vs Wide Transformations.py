@@ -2,7 +2,7 @@
 # MAGIC %md
 # MAGIC # 03 - Narrow vs Wide Transformations
 # MAGIC
-# MAGIC Filter and uppercase stay in one partition. `groupBy` shuffles.
+# MAGIC filter and upper process data within the `existing partitions`. groupBy requires a `shuffle`.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
@@ -87,7 +87,7 @@ trips_filter.select(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC After the filter is complete, the tasks continue with the next operation on the same input partitions.
+# MAGIC The next transformation `upper` continues processing the data within the same partitions.
 # MAGIC
 # MAGIC Both transformations process records within the existing partitions and neither requires data to move between partitions.
 
@@ -140,7 +140,6 @@ trip_summary.select(
 # MAGIC - **Narrow transformations** such as `filter` and `upper` process data within the existing partitions without moving data between partitions.
 # MAGIC - **Wide transformations** such as `groupBy` require related records from different partitions to be brought together.
 # MAGIC - This movement of data between partitions is called a **shuffle**.
-# MAGIC - A shuffle creates a boundary between stages in Spark execution.
 # MAGIC
 # MAGIC **Next:** `04 - Common DataFrame Actions` — `first`, `take`, `toPandas`,
 # MAGIC and driver memory. Writes wait for Module 5.
