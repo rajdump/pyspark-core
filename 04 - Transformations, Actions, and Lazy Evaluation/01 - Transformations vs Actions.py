@@ -5,9 +5,10 @@
 # MAGIC Write a zone fare list. Spark does not run it until you ask for a result.
 # MAGIC
 # MAGIC ## Learning objectives
-# MAGIC - See that transformations build a plan and return new DataFrames
-# MAGIC - DataFrames are `immutable`
-# MAGIC - Use the `show` action to run that plan
+# MAGIC - Understand how transformations define the work Spark should perform and return new DataFrames.
+# MAGIC - Understand that Spark DataFrames are immutable.
+# MAGIC - Understand how actions trigger Spark to execute the required work.
+# MAGIC - Use the show() action to request and display a result.
 
 # COMMAND ----------
 
@@ -77,10 +78,11 @@ trips.show()
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC * Transformations return a new DataFrame and extend the plan —
-# MAGIC   `filter`, `withColumn`, `groupBy(...).agg(...)`. 
-# MAGIC * The source DataFrame does not change.
-# MAGIC * Actions run the plan — `show`.
+# MAGIC - Transformations define the work Spark should perform and return new DataFrames.
+# MAGIC - Spark DataFrames are immutable; the source DataFrame does not change.
+# MAGIC - The Driver Process uses the transformations to build the plan.
+# MAGIC - Actions request a result and trigger Spark to execute the required work.
+# MAGIC - In this lesson, we used filter, withColumn, and groupBy(...).agg(...) as transformations, and show() as the action.
 # MAGIC
 # MAGIC **Next:** `02 - Lazy Evaluation and the Query Plan` — why Spark waits, and
 # MAGIC how to inspect the plan.
