@@ -2,8 +2,8 @@
 # MAGIC %md
 # MAGIC # 02 - Lazy Evaluation and the Query Plan
 # MAGIC
-# MAGIC Spark records transformations first and executes them only when an action
-# MAGIC requests a result.
+# MAGIC Spark builds a logical plan from transformations and executes the
+# MAGIC required work only when an action requests a result.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
@@ -50,7 +50,7 @@ trips = spark.createDataFrame(  # pyright: ignore[reportUndefinedVariable]  # no
 # MAGIC %md
 # MAGIC ## Lazy evaluation
 # MAGIC
-# MAGIC Spark records DataFrame transformations in a logical plan.
+# MAGIC Spark builds a logical plan from DataFrame transformations.
 # MAGIC
 # MAGIC The transformation chain is not executed until an action requests a result.
 # MAGIC
@@ -80,7 +80,7 @@ trip_summary = (
 # MAGIC The transformation cells finished without producing the result.
 # MAGIC
 # MAGIC Spark has built a logical plan for `trip_summary`, but has not executed
-# MAGIC it yet.
+# MAGIC the required work yet.
 
 # COMMAND ----------
 
@@ -98,9 +98,13 @@ trip_summary.explain(mode="extended")
 # MAGIC
 # MAGIC Focus on:
 # MAGIC
-# MAGIC - **Parsed / Analyzed Logical Plan** — the operations we wrote
-# MAGIC - **Optimized Logical Plan** — Spark may rewrite the logical plan
-# MAGIC - **Physical Plan** — how Spark plans to execute the query
+# MAGIC - **Parsed Logical Plan** — Spark's initial representation of the
+# MAGIC   operations
+# MAGIC - **Analyzed Logical Plan** — resolves column references, expressions,
+# MAGIC   and data types
+# MAGIC - **Optimized Logical Plan** — may rewrite the logical plan while
+# MAGIC   preserving the same result
+# MAGIC - **Physical Plan** — shows how Spark plans to execute the work
 
 # COMMAND ----------
 
@@ -128,7 +132,8 @@ trip_summary.show()
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC - Spark lazily records DataFrame transformations in a logical plan.
+# MAGIC - Spark builds a logical plan from DataFrame transformations and delays
+# MAGIC   execution until an action requests a result.
 # MAGIC - An action requests the result and triggers execution.
 # MAGIC - `.explain(mode="extended")` shows the logical and physical query plans.
 # MAGIC - Spark can optimize the logical plan before execution while preserving
