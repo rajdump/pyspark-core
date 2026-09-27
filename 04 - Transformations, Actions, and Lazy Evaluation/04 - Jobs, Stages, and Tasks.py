@@ -10,7 +10,7 @@
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Understand how an action triggers a Spark **Job**
+# MAGIC - Understand how an action starts Spark execution
 # MAGIC - Understand how a shuffle separates execution into **Stages**
 # MAGIC - Understand how **Tasks** process partitions within each stage
 
@@ -147,10 +147,6 @@ trip_summary.show()
 # MAGIC A task processes one partition for that stage.
 # MAGIC
 # MAGIC Because different partitions can be processed independently, multiple tasks can run in parallel.
-# MAGIC
-# MAGIC So the execution hierarchy is:
-# MAGIC
-# MAGIC **Job → Stages → Tasks**
 
 # COMMAND ----------
 
