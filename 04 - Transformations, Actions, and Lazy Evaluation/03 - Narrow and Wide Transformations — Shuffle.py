@@ -74,7 +74,7 @@ trips.select(
 # MAGIC
 # MAGIC Each task processes its input partition by applying this filter condition.
 # MAGIC
-# MAGIC This filter is a narrow transformation because each task can process its partition independently, without moving data to another partition.
+# MAGIC This filter is a narrow transformation because each task can process its partition independently, without Spark redistributing records across partitions.
 
 # COMMAND ----------
 
