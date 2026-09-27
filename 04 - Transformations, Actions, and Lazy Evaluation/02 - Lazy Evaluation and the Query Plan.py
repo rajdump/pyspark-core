@@ -16,7 +16,8 @@
 # MAGIC %md
 # MAGIC ## Setup
 # MAGIC
-# MAGIC Attach classic **all-purpose** compute.
+# MAGIC Attach classic **all-purpose** compute and Access mode
+# MAGIC `Dedicated`
 # MAGIC
 # MAGIC This notebook uses the same trip data as `01 - Transformations vs Actions`.
 
@@ -100,8 +101,6 @@ trip_summary.explain(mode="extended")
 # MAGIC - **Parsed / Analyzed Logical Plan** — the operations we wrote
 # MAGIC - **Optimized Logical Plan** — Spark may rewrite the logical plan
 # MAGIC - **Physical Plan** — how Spark plans to execute the query
-# MAGIC
-# MAGIC In this example, the `Project` and `Filter` are folded into the `LocalRelation`, while the final result stays the same.
 
 # COMMAND ----------
 
@@ -135,4 +134,4 @@ trip_summary.show()
 # MAGIC - Spark can optimize the logical plan before execution while preserving
 # MAGIC   the same result.
 # MAGIC
-# MAGIC **Next:** `03 - Narrow vs Wide Transformations`
+# MAGIC **Next:** `03 - Narrow and Wide Transformations — Shuffle`

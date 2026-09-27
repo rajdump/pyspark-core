@@ -139,7 +139,6 @@ trip_summary.select(
 # MAGIC - Spark divides input data into **partitions**, and each partition can be processed by a **task**.
 # MAGIC - **Narrow transformations** such as `filter` and `upper` process data within the existing partitions without moving data between partitions.
 # MAGIC - **Wide transformations** such as `groupBy` require related records from different partitions to be brought together.
-# MAGIC - This movement of data between partitions is called a **shuffle**.
+# MAGIC - This redistribution of data across partitions is called a shuffle.
 # MAGIC
-# MAGIC **Next:** `04 - Common DataFrame Actions` — `first`, `take`, `toPandas`,
-# MAGIC and driver memory. Writes wait for Module 5.
+# MAGIC **Next:** `04 - Jobs, Stages, and Tasks`.
