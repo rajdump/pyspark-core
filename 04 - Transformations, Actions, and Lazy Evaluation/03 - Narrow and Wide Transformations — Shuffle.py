@@ -28,11 +28,13 @@ from pyspark.sql import functions as F
 
 rows = [
     (1001, "Midtown East", Decimal("12.50")),
-    (1002, "chelsea", Decimal("8.75")),
+    (1002, "midtown east", Decimal("4.90")),
     (1003, "williamsburg", Decimal("6.20")),
-    (1004, "Chelsea", None),
-    (1005, "Williamsburg", Decimal("11.25")),
-    (1006, "midtown East", Decimal("9.10")),
+    (1004, "Williamsburg", Decimal("11.25")),
+    (1005, "chelsea", Decimal("8.75")),
+    (1006, "Chelsea", None),
+    (1007, "midtown East", Decimal("9.10")),
+    (1008, "williamsburg", Decimal("5.00")),
 ]
 
 schema_ddl = (
