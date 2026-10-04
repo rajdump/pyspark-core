@@ -56,8 +56,8 @@ print(f"storage_credential = {storage_credential}")
 # MAGIC ## How Databricks gets access to ADLS
 # MAGIC
 # MAGIC Databricks does not access ADLS as "you" by default. Azure grants
-# MAGIC permission to a **Managed Identity**. Unity Catalog then uses that
-# MAGIC identity when notebooks need storage.
+# MAGIC permission to a **Managed Identity**. Unity Catalog uses that identity
+# MAGIC when accessing ADLS locations configured through the Storage Credential.
 # MAGIC
 # MAGIC ### Azure side
 # MAGIC
@@ -107,11 +107,8 @@ print(f"storage_credential = {storage_credential}")
 # MAGIC - Storage Credential = Unity Catalog object that uses that Azure identity
 # MAGIC - External Location = Unity Catalog object that associates the Storage Credential with a specific ADLS path
 # MAGIC
-# MAGIC > This notebook assumes that the Access Connector, its Managed Identity,
-# MAGIC > the required Azure RBAC role assignments, and the Unity Catalog Storage
-# MAGIC > Credential are already configured. The lab starts by preparing the
-# MAGIC > `rideshare` storage layout and then uses the existing Storage Credential
-# MAGIC > to create the External Location.
+# MAGIC With this setup already in place, the lab can use the existing Storage
+# MAGIC Credential to create the External Location for the `rideshare` ADLS path.
 
 # COMMAND ----------
 
@@ -185,6 +182,10 @@ CREATE EXTERNAL LOCATION IF NOT EXISTS el_rideshare_dev
 # MAGIC Confirm Azure RBAC **role assignments** for the access connector's
 # MAGIC managed identity behind **your** `storage_credential`. Do not look for
 # MAGIC all four assignments on the storage-account IAM page.
+# MAGIC
+# MAGIC File Events configuration can vary by Azure Databricks setup and feature
+# MAGIC version. The checks below reflect the configuration used for this course
+# MAGIC environment.
 # MAGIC
 # MAGIC On the **storage account** (Azure Portal → Storage Account → Access Control
 # MAGIC (IAM)):
