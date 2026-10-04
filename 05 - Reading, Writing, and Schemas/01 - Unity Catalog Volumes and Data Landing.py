@@ -3,14 +3,14 @@
 # MAGIC # 01 - Unity Catalog Volumes and Data Landing
 # MAGIC
 # MAGIC Create the course catalog, volumes, and land repo source files — including
-# MAGIC controlled-bad CSVs for Module 6.
+# MAGIC controlled-bad CSVs for later data-quality lessons.
 # MAGIC
 # MAGIC Repo `data/raw` (open from the Git folder) plus config-cell Azure
 # MAGIC values.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Set Tier 1 lab config and create `rideshare_dev` landing/processed volumes
+# MAGIC - Set the lab configuration and create `rideshare_dev` landing and processed volumes
 # MAGIC - Copy canonical + controlled-bad sources into landing and verify
 # COMMAND ----------
 
@@ -68,32 +68,45 @@ CREATE EXTERNAL LOCATION IF NOT EXISTS el_rideshare_dev
 # MAGIC > 2. Click **Test connection** (top-right)
 # MAGIC > 3. All checks should show green: Read, List, Write, Delete, Path Exists,
 # MAGIC >    Hierarchical Namespace Enabled, **File Events Read**
+# MAGIC >
+# MAGIC > New external locations can have file events enabled by default. File
+# MAGIC > events let features such as Auto Loader and file-arrival triggers detect
+# MAGIC > new or changed files. They are not required for the basic volume setup
+# MAGIC > and file read/write work in this lab.
 # MAGIC
 # MAGIC <details>
 # MAGIC <summary><strong>Troubleshooting: File Events Read Failed (click to expand)</strong></summary>
 # MAGIC
 # MAGIC ---
 # MAGIC
-# MAGIC **Step 1 — Verify the four required Azure roles are assigned**
+# MAGIC **Step 1 — Verify Azure RBAC role assignments for the managed identity**
 # MAGIC
-# MAGIC Go to Azure Portal → Storage Account (**your** `storage_account` from the
-# MAGIC config cell) → Access Control (IAM). Confirm the access connector's
-# MAGIC managed identity behind **your** `storage_credential` has:
+# MAGIC Confirm Azure RBAC **role assignments** for the access connector's
+# MAGIC managed identity behind **your** `storage_credential`. Do not look for
+# MAGIC all four assignments on the storage-account IAM page.
 # MAGIC
-# MAGIC 1. Storage Account Contributor
-# MAGIC 2. Storage Blob Data Contributor
-# MAGIC 3. EventGrid EventSubscription Contributor
-# MAGIC 4. Storage Queue Data Contributor
+# MAGIC On the **storage account** (Azure Portal → Storage Account → Access Control
+# MAGIC (IAM)):
+# MAGIC
+# MAGIC 1. Storage Blob Data Contributor
+# MAGIC 2. Storage Queue Data Contributor
+# MAGIC 3. Storage Account Contributor
+# MAGIC
+# MAGIC On the **resource group that contains the storage account**:
+# MAGIC
+# MAGIC 4. EventGrid Data Contributor
 # MAGIC
 # MAGIC ---
 # MAGIC
 # MAGIC **Step 2 — Check for ABAC conditions on role assignments**
 # MAGIC
 # MAGIC Look at the **Condition** column in the role assignments list.
-# MAGIC If any role shows "Add" (instead of "None"), it has a restricting condition.
+# MAGIC If any role assignment shows "Add" (instead of "None"), it has a restricting
+# MAGIC condition.
 # MAGIC
 # MAGIC **Fix:** Delete the conditioned role assignment, then re-add the same role
-# MAGIC **without** conditions (select "Not constrained" on the Conditions tab).
+# MAGIC assignment **without** conditions (select "Not constrained" on the
+# MAGIC Conditions tab).
 # MAGIC
 # MAGIC *Note: The conditions editor won't let you save with zero conditions —
 # MAGIC you must delete and re-create the assignment.*
@@ -111,11 +124,12 @@ CREATE EXTERNAL LOCATION IF NOT EXISTS el_rideshare_dev
 # MAGIC
 # MAGIC ---
 # MAGIC
-# MAGIC **Step 4 — Wait for role propagation and re-test**
+# MAGIC **Step 4 — Wait for role-assignment propagation and re-test**
 # MAGIC
-# MAGIC Azure role changes can take **5–10 minutes** to propagate.
-# MAGIC After fixing roles, wait a few minutes, then click **Test connection** again.
-# MAGIC The UI shows the cached last result until you explicitly re-run it.
+# MAGIC Azure role-assignment changes can take **5–10 minutes** to propagate.
+# MAGIC After fixing role assignments, wait a few minutes, then click **Test
+# MAGIC connection** again. The UI shows the cached last result until you
+# MAGIC explicitly re-run it.
 # MAGIC
 # MAGIC </details>
 
@@ -290,15 +304,15 @@ except Exception as e:
 # MAGIC |--------|------|--------|
 # MAGIC | External Location | `el_rideshare_dev` | Connects Databricks to your ADLS project folder |
 # MAGIC | Catalog | `rideshare_dev` | Top-level container for all rideshare data |
-# MAGIC | Schema | `rideshare_dev.landing` | Holds raw source files as-is |
-# MAGIC | Schema | `rideshare_dev.processed` | Holds file outputs (and later managed-table previews) |
-# MAGIC | Volume | `landing.source_files` | 5 source datasets + 2 bad-data CSV files |
-# MAGIC | Volume | `processed.output_files` | Outputs under `practice/` (Module 5) and `curated/` (Module 6+) |
+# MAGIC | Schema | `rideshare_dev.landing` | Organizes landing objects for incoming source data |
+# MAGIC | Schema | `rideshare_dev.processed` | Organizes processed-data objects and output locations |
+# MAGIC | Volume | `landing.source_files` | External volume for source files in ADLS |
+# MAGIC | Volume | `processed.output_files` | External volume for processed file outputs in ADLS |
 # MAGIC
-# MAGIC `practice/` and `curated/` appear under `output_files` on **first write** —
+# MAGIC `practice/` and `curated/` are created by later processing/write lessons —
 # MAGIC this notebook does not create those folders.
 # MAGIC
 # MAGIC Reading notebooks (CSV → … → write patterns) use Volume paths only.
-# MAGIC Governance of these objects is Module 11.
+# MAGIC Governance of these objects is covered later in the course.
 # MAGIC
 # MAGIC **Next:** `02 - Reading CSV`
