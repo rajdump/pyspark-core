@@ -53,6 +53,69 @@ print(f"storage_credential = {storage_credential}")
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## How Databricks gets access to ADLS
+# MAGIC
+# MAGIC Databricks does not access ADLS as "you" by default. Azure grants
+# MAGIC permission to a **Managed Identity**. Unity Catalog then uses that
+# MAGIC identity when notebooks need storage.
+# MAGIC
+# MAGIC ### Azure side
+# MAGIC
+# MAGIC `ac_dev_dbx_eus2` is an Azure Databricks **Access Connector**. That
+# MAGIC Access Connector has a **system-assigned Managed Identity**. The
+# MAGIC Managed Identity is the Azure identity that accesses storage. Azure
+# MAGIC **RBAC role assignments** are given to that Managed Identity, and those
+# MAGIC assignments allow it to access resources such as the storage account
+# MAGIC `sadevdbxeus2`.
+# MAGIC
+# MAGIC ```text
+# MAGIC Access Connector
+# MAGIC `ac_dev_dbx_eus2`
+# MAGIC         ↓
+# MAGIC System-assigned Managed Identity
+# MAGIC         ↓
+# MAGIC Azure RBAC role assignments
+# MAGIC         ↓
+# MAGIC Storage Account / ADLS
+# MAGIC `sadevdbxeus2`
+# MAGIC ```
+# MAGIC
+# MAGIC ### Unity Catalog side
+# MAGIC
+# MAGIC A **Storage Credential** is a Unity Catalog object. It uses the Azure
+# MAGIC identity associated with the Access Connector for storage
+# MAGIC authentication. An **External Location** then combines that Storage
+# MAGIC Credential with a specific ADLS path.
+# MAGIC
+# MAGIC ```text
+# MAGIC Storage Credential
+# MAGIC `ac_dev_dbx_eus2`
+# MAGIC         +
+# MAGIC ADLS path
+# MAGIC `.../rideshare`
+# MAGIC         ↓
+# MAGIC External Location
+# MAGIC `el_rideshare_dev`
+# MAGIC ```
+# MAGIC
+# MAGIC The Access Connector and Storage Credential use the same name in this
+# MAGIC lab, `ac_dev_dbx_eus2`, but they are different objects.
+# MAGIC
+# MAGIC - Access Connector = Azure resource
+# MAGIC - Managed Identity = Azure identity associated with that Access Connector
+# MAGIC - Azure RBAC roles = permissions assigned to that Managed Identity
+# MAGIC - Storage Credential = Unity Catalog object that uses that Azure identity
+# MAGIC - External Location = Unity Catalog object that associates the Storage Credential with a specific ADLS path
+# MAGIC
+# MAGIC > This notebook assumes that the Access Connector, its Managed Identity,
+# MAGIC > the required Azure RBAC role assignments, and the Unity Catalog Storage
+# MAGIC > Credential are already configured. The lab starts by preparing the
+# MAGIC > `rideshare` storage layout and then uses the existing Storage Credential
+# MAGIC > to create the External Location.
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC > #### 1. Create the rideshare project folder manually in the Azure Portal
 # MAGIC >
 # MAGIC > ADLS is where the project files physically live. Using the `container`
@@ -76,13 +139,9 @@ print(f"storage_credential = {storage_credential}")
 # MAGIC >
 # MAGIC > The `rideshare` folder now exists in ADLS.
 # MAGIC >
-# MAGIC > To use this path through Unity Catalog, we create an **External
-# MAGIC > Location**. It associates the ADLS path in `abfss_root` with the Storage
-# MAGIC > Credential configured for this lab (`storage_credential`).
+# MAGIC > The next cell creates External Location `el_rideshare_dev` from:
 # MAGIC >
-# MAGIC > The next cell creates:
-# MAGIC >
-# MAGIC > `el_rideshare_dev`
+# MAGIC > `abfss_root` + the configured Storage Credential
 # MAGIC >
 # MAGIC > The cell after that describes the External Location so you can confirm
 # MAGIC > it was created.
