@@ -9,9 +9,7 @@
 # MAGIC %md
 # MAGIC ## Setup
 # MAGIC
-# MAGIC Attach classic **all-purpose** compute. Run this setup. Do not depend on
-# MAGIC an earlier notebook still being in the session.
-# MAGIC
+# MAGIC Attach classic **all-purpose** compute.
 # MAGIC > **Warning:** `collect()`, `toPandas()`, and large values of `head(n)`,
 # MAGIC > `take(n)`, or `tail(n)` can bring many rows to the Driver. Use them
 # MAGIC > only when the result is small enough for Driver memory.
@@ -62,12 +60,12 @@ print("count():", trips.count())
 # COMMAND ----------
 
 first_row = trips.first()
-print(first_row)
+first_row
 
 # COMMAND ----------
 
 head_row = trips.head()
-print(head_row)
+head_row
 
 # COMMAND ----------
 
@@ -79,12 +77,12 @@ print(head_row)
 # COMMAND ----------
 
 head_rows = trips.head(3)
-print(head_rows)
+head_rows
 
 # COMMAND ----------
 
 take_rows = trips.take(3)
-print(take_rows)
+take_rows
 
 # COMMAND ----------
 
@@ -96,7 +94,7 @@ print(take_rows)
 # COMMAND ----------
 
 tail_rows = trips.tail(3)
-print(tail_rows)
+take_rows
 
 # COMMAND ----------
 
@@ -110,6 +108,7 @@ print(tail_rows)
 print("trips.isEmpty():", trips.isEmpty())
 
 empty_df = trips.filter(F.col("base_fare_amount") < F.lit(0))
+
 print("negative-fare isEmpty():", empty_df.isEmpty())
 
 # COMMAND ----------
@@ -123,12 +122,6 @@ print("negative-fare isEmpty():", empty_df.isEmpty())
 
 collected_rows = trips.collect()
 
-print(
-    "collect() returned:",
-    type(collected_rows).__name__,
-    "len =",
-    len(collected_rows),
-)
 collected_rows  # noqa: B018
 
 # COMMAND ----------
