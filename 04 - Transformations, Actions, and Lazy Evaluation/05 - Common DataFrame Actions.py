@@ -82,13 +82,11 @@ print("count():", trips.count())
 # COMMAND ----------
 
 first_row = trips.first()
-print("first() returned:", type(first_row).__name__)
 print(first_row)
 
 # COMMAND ----------
 
 head_row = trips.head()
-print("head() returned:", type(head_row).__name__)
 print(head_row)
 
 # COMMAND ----------
@@ -103,14 +101,12 @@ print(head_row)
 # COMMAND ----------
 
 head_rows = trips.head(3)
-print("head(3) returned:", type(head_rows).__name__, "len =", len(head_rows))
-head_rows  # noqa: B018
+print(head_rows)
 
 # COMMAND ----------
 
 take_rows = trips.take(3)
-print("take(3) returned:", type(take_rows).__name__, "len =", len(take_rows))
-take_rows  # noqa: B018
+print(take_rows)
 
 # COMMAND ----------
 
@@ -123,8 +119,7 @@ take_rows  # noqa: B018
 # COMMAND ----------
 
 tail_rows = trips.tail(3)
-print("tail(3) returned:", type(tail_rows).__name__, "len =", len(tail_rows))
-tail_rows  # noqa: B018
+print(tail_rows)
 
 # COMMAND ----------
 
@@ -173,7 +168,6 @@ collected_rows  # noqa: B018
 # COMMAND ----------
 
 pdf = trips.toPandas()
-print("toPandas() returned:", type(pdf).__name__, "shape =", pdf.shape)
 pdf  # noqa: B018
 
 # COMMAND ----------
