@@ -22,10 +22,6 @@
 # MAGIC
 # MAGIC Attach classic **all-purpose** compute
 # MAGIC
-# MAGIC This notebook rebuilds the same trips as
-# MAGIC `01 - Transformations vs Actions`. Run this setup. Do not depend on an
-# MAGIC earlier notebook still being in the session.
-# MAGIC
 # MAGIC > **Warning:** `collect()`, `toPandas()`, and large values of `head(n)`,
 # MAGIC > `take(n)`, or `tail(n)` can bring many rows to the Driver. Use them
 # MAGIC > only when the result is small enough for Driver memory.
