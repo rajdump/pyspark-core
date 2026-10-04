@@ -6,21 +6,24 @@
 # MAGIC file-reading and file-writing labs.
 # MAGIC
 # MAGIC You will create a project folder in Azure Data Lake Storage (ADLS). Then
-# MAGIC you will register that path with Unity Catalog, organize the project
-# MAGIC objects, and copy the course sample files into a landing area. Later
-# MAGIC notebooks will read and write those files through `/Volumes/...` paths.
+# MAGIC you will register that path with Unity Catalog, create the catalog,
+# MAGIC schemas, and external volumes, and copy the course sample files into
+# MAGIC `/Volumes/rideshare_dev/landing/source_files`. Later notebooks will read
+# MAGIC and write files through `/Volumes/...` paths.
 # MAGIC
 # MAGIC By the end of this lab you will have:
 # MAGIC
-# MAGIC - the project storage area in ADLS
-# MAGIC - a Unity Catalog External Location for that path
+# MAGIC - the `rideshare` project folder in ADLS
+# MAGIC - External Location `el_rideshare_dev`
 # MAGIC - the `rideshare_dev` catalog
 # MAGIC - `landing` and `processed` schemas
 # MAGIC - external volumes for source files and processed outputs
 # MAGIC - the course source files copied into the landing volume
 # MAGIC
-# MAGIC The Storage Credential named in the lab configuration is assumed to
-# MAGIC already exist. You do not create it in this notebook.
+# MAGIC > **Prerequisite**
+# MAGIC >
+# MAGIC > This lab uses an existing Unity Catalog Storage Credential. Set its name
+# MAGIC > in the `storage_credential` variable in the lab configuration.
 # MAGIC
 # MAGIC The next cell holds the Azure values for this lab. Replace the examples
 # MAGIC with your own values, then run the remaining cells in order.
@@ -52,12 +55,12 @@ print(f"storage_credential = {storage_credential}")
 # MAGIC %md
 # MAGIC > #### 1. Create the rideshare project folder manually in the Azure Portal
 # MAGIC >
-# MAGIC > ADLS is where the project files physically live. In the ADLS container
-# MAGIC > configured for this lab, create a project folder named `rideshare`.
+# MAGIC > ADLS is where the project files physically live. Using the `container`
+# MAGIC > and `adls_folder` values defined in the lab configuration, create the
+# MAGIC > project folder in Azure storage. For the default lab values, that
+# MAGIC > project folder is `rideshare`.
 # MAGIC >
-# MAGIC > The landing, processed, and managed-storage areas will later exist under
-# MAGIC > this folder. This step creates only that physical starting folder in
-# MAGIC > Azure storage.
+# MAGIC > Later steps will use subfolders under this project path.
 # MAGIC >
 # MAGIC > Create this structure:
 # MAGIC >
@@ -69,18 +72,20 @@ print(f"storage_credential = {storage_credential}")
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC > #### 2. Create a Unity Catalog External Location for the ADLS project path
+# MAGIC > #### 2. Create an External Location for the `rideshare` ADLS path
 # MAGIC >
-# MAGIC > The `rideshare` folder now exists in ADLS. Unity Catalog still needs a
-# MAGIC > governed way to access that cloud-storage path.
+# MAGIC > The `rideshare` folder now exists in ADLS.
 # MAGIC >
-# MAGIC > The Storage Credential provides the authentication Unity Catalog uses to
-# MAGIC > reach the storage. An External Location associates the ADLS path with
-# MAGIC > that Storage Credential so Unity Catalog can govern access to the path.
+# MAGIC > To use this path through Unity Catalog, we create an **External
+# MAGIC > Location**. It associates the ADLS path in `abfss_root` with the Storage
+# MAGIC > Credential configured for this lab (`storage_credential`).
 # MAGIC >
-# MAGIC > The next cell creates External Location `el_rideshare_dev` for the
-# MAGIC > `rideshare` project path. The cell after that describes the object so you
-# MAGIC > can confirm it was created.
+# MAGIC > The next cell creates:
+# MAGIC >
+# MAGIC > `el_rideshare_dev`
+# MAGIC >
+# MAGIC > The cell after that describes the External Location so you can confirm
+# MAGIC > it was created.
 
 # COMMAND ----------
 
@@ -98,19 +103,18 @@ CREATE EXTERNAL LOCATION IF NOT EXISTS el_rideshare_dev
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC > #### 3. Test the external location
+# MAGIC > #### 3. Test the External Location
 # MAGIC >
-# MAGIC > Before we build Unity Catalog objects that use this storage area, verify
-# MAGIC > that Databricks can access the configured ADLS path successfully.
+# MAGIC > Before creating volumes that use this ADLS path, verify that Databricks
+# MAGIC > can access the `rideshare` location successfully.
 # MAGIC >
 # MAGIC > 1. Open **Catalog Explorer** → **External Locations** → `el_rideshare_dev`
-# MAGIC > 2. Click **Test connection** (top-right)
-# MAGIC > 3. All checks should show green: Read, List, Write, Delete, Path Exists,
-# MAGIC >    Hierarchical Namespace Enabled, **File Events Read**
+# MAGIC > 2. Click **Test connection**
+# MAGIC > 3. Confirm that the storage-access checks succeed
 # MAGIC >
-# MAGIC > File Events can be enabled for new external locations. They support
-# MAGIC > features such as Auto Loader and file-arrival triggers. They are not
-# MAGIC > required for the basic volume and file read/write work in this lab.
+# MAGIC > You may also see a **File Events Read** check. File Events support
+# MAGIC > features such as Auto Loader and file-arrival triggers. Those features
+# MAGIC > are not used by the basic volume and file read/write steps in this lab.
 # MAGIC
 # MAGIC <details>
 # MAGIC <summary><strong>Troubleshooting: File Events Read Failed (click to expand)</strong></summary>
@@ -174,23 +178,30 @@ CREATE EXTERNAL LOCATION IF NOT EXISTS el_rideshare_dev
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC > #### 4. Create the `rideshare_dev` catalog with a dedicated managed storage path
+# MAGIC > #### 4. Create the `rideshare_dev` catalog and `landing` schema
 # MAGIC >
-# MAGIC > The ADLS path is prepared and verified. Next we create the Unity Catalog
-# MAGIC > namespace for the project. This is separate from the External Location:
-# MAGIC > the catalog does not sit under the External Location.
+# MAGIC > The ADLS project path is ready. Now we create the Unity Catalog objects
+# MAGIC > used to organize this project.
 # MAGIC >
-# MAGIC > `rideshare_dev` is the top-level catalog for the rideshare project. The
-# MAGIC > next cells create it with managed storage at `{abfss_root}/uc-managed`,
-# MAGIC > select it, then create the `landing` schema.
+# MAGIC > First, we create the catalog:
 # MAGIC >
-# MAGIC > `{abfss_root}/uc-managed` is reserved for managed Unity Catalog objects
-# MAGIC > created under this catalog when a more specific managed location is not
-# MAGIC > configured. The external volumes created later use their own ADLS paths.
-# MAGIC > They do not store files in `/uc-managed`.
+# MAGIC > `rideshare_dev`
+# MAGIC >
+# MAGIC > Its managed storage path is:
+# MAGIC >
+# MAGIC > `{abfss_root}/uc-managed`
+# MAGIC >
+# MAGIC > Next, we create:
+# MAGIC >
+# MAGIC > `rideshare_dev.landing`
 # MAGIC >
 # MAGIC > The `landing` schema organizes Unity Catalog objects related to incoming
-# MAGIC > source data. It does not physically store those files.
+# MAGIC > source data.
+# MAGIC >
+# MAGIC > The external landing volume created in the next step uses a separate
+# MAGIC > ADLS path:
+# MAGIC >
+# MAGIC > `{abfss_root}/landing`
 
 # COMMAND ----------
 
@@ -229,23 +240,30 @@ COMMENT 'Catalog for the rideshare development project'
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC > #### 5. Create an external volume for the landing area, then create five dataset folders inside it
+# MAGIC > #### 5. Create the landing external volume
 # MAGIC >
-# MAGIC > The `landing` schema organizes objects used for incoming source data. We
-# MAGIC > now create External Volume `rideshare_dev.landing.source_files`. That
-# MAGIC > volume uses the ADLS path `{abfss_root}/landing`.
+# MAGIC > We create:
 # MAGIC >
-# MAGIC > The files still physically live in ADLS. The volume gives Databricks a
-# MAGIC > governed file path:
-# MAGIC > `/Volumes/rideshare_dev/landing/source_files`.
+# MAGIC > `rideshare_dev.landing.source_files`
 # MAGIC >
-# MAGIC > Later notebooks can use that `/Volumes/...` path instead of repeating the
-# MAGIC > raw `abfss://...` storage URL. The volume does not turn these files into
-# MAGIC > tables.
+# MAGIC > It maps to:
 # MAGIC >
-# MAGIC > After the volume is created, the next cells create one folder for each
-# MAGIC > dataset: `trip`, `trip_time`, `zone_lookup`, `payment`, and `drivers`.
-# MAGIC > Then they list the folders and describe the volume.
+# MAGIC > `{abfss_root}/landing`
+# MAGIC >
+# MAGIC > Databricks can then access that same location through:
+# MAGIC >
+# MAGIC > `/Volumes/rideshare_dev/landing/source_files`
+# MAGIC >
+# MAGIC > The files remain physically stored in ADLS. The external volume gives
+# MAGIC > Databricks a Unity Catalog path for accessing that folder.
+# MAGIC >
+# MAGIC > The next cells create these dataset folders:
+# MAGIC >
+# MAGIC > - `trip`
+# MAGIC > - `trip_time`
+# MAGIC > - `zone_lookup`
+# MAGIC > - `payment`
+# MAGIC > - `drivers`
 
 # COMMAND ----------
 
@@ -287,21 +305,23 @@ display(dbutils.fs.ls(volume_path))
 # MAGIC %md
 # MAGIC > #### 6. Copy the course source files into the landing volume
 # MAGIC >
-# MAGIC > The course sample files currently live in the Git repository under
-# MAGIC > `data/raw`. This step copies them into the landing volume so later
-# MAGIC > reading lessons can access them through the Volume path.
+# MAGIC > The course sample files currently live under:
 # MAGIC >
-# MAGIC > This Git-to-volume copy only prepares the course environment. It is not
-# MAGIC > a production ingestion design. In a real system, landing data would
-# MAGIC > usually arrive from applications, APIs, pipelines, scheduled transfers,
-# MAGIC > or partners.
+# MAGIC > `data/raw`
 # MAGIC >
-# MAGIC > The course source data includes CSV, Parquet, JSON, Avro, and XML files.
-# MAGIC > Intentionally invalid test CSV files are included for later data-quality
+# MAGIC > The next cell copies them into:
+# MAGIC >
+# MAGIC > `/Volumes/rideshare_dev/landing/source_files`
+# MAGIC >
+# MAGIC > This copy is only used to prepare the course environment. Later reading
+# MAGIC > notebooks will use the files from the landing volume.
+# MAGIC >
+# MAGIC > The source data includes CSV, Parquet, JSON, Avro, and XML files.
+# MAGIC > Intentionally invalid CSV files are included for later data-quality
 # MAGIC > exercises.
 # MAGIC >
 # MAGIC > Run this notebook from the course **Git folder** so the next cell can
-# MAGIC > locate the `data/raw` directory.
+# MAGIC > locate `data/raw`.
 
 # COMMAND ----------
 
@@ -344,22 +364,30 @@ for dst_rel in file_map.values():
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC > #### 7. Create a separate processed schema and destination external volume
+# MAGIC > #### 7. Create the processed output area
 # MAGIC >
-# MAGIC > `landing` is used for incoming source files. `processed` is used for
-# MAGIC > files produced after Spark processing. Keeping them separate makes the
-# MAGIC > storage layout easier to understand and manage.
+# MAGIC > Source files:
 # MAGIC >
-# MAGIC > Source files → landing → Spark processing → processed outputs
+# MAGIC > `{abfss_root}/landing`
 # MAGIC >
-# MAGIC > The next cells create the `processed` schema, then External Volume
-# MAGIC > `rideshare_dev.processed.output_files`. That volume uses the ADLS path
-# MAGIC > `{abfss_root}/processed`. Later writing labs will save file outputs
-# MAGIC > there.
+# MAGIC > ↓ Spark processing
 # MAGIC >
-# MAGIC > The `processed` schema organizes those Unity Catalog objects. It does not
-# MAGIC > physically store the files. The volume may still be empty. That is
-# MAGIC > expected.
+# MAGIC > Processed outputs:
+# MAGIC >
+# MAGIC > `{abfss_root}/processed`
+# MAGIC >
+# MAGIC > The next cells create:
+# MAGIC >
+# MAGIC > `rideshare_dev.processed`
+# MAGIC >
+# MAGIC > and:
+# MAGIC >
+# MAGIC > `rideshare_dev.processed.output_files`
+# MAGIC >
+# MAGIC > The external volume maps to `{abfss_root}/processed`. Later notebooks can
+# MAGIC > use `/Volumes/rideshare_dev/processed/output_files`.
+# MAGIC >
+# MAGIC > The volume may still be empty. That is expected.
 
 # COMMAND ----------
 
@@ -396,10 +424,6 @@ except Exception as e:
 # MAGIC ---
 # MAGIC ### Setup complete
 # MAGIC
-# MAGIC You built the storage layout used by the rest of this module. The table
-# MAGIC lists the Unity Catalog objects. The diagrams show two views of the same
-# MAGIC setup.
-# MAGIC
 # MAGIC | Object | Name | Purpose |
 # MAGIC |--------|------|--------|
 # MAGIC | External Location | `el_rideshare_dev` | Governs access to the rideshare ADLS path using a storage credential |
@@ -428,16 +452,22 @@ except Exception as e:
 # MAGIC     └── output_files
 # MAGIC ```
 # MAGIC
-# MAGIC ADLS shows where the files physically live. Unity Catalog shows how the
-# MAGIC storage areas are organized and governed for use in Databricks.
+# MAGIC | ADLS path | Unity Catalog object | Databricks path |
+# MAGIC |---|---|---|
+# MAGIC | `rideshare/landing` | `rideshare_dev.landing.source_files` | `/Volumes/rideshare_dev/landing/source_files` |
+# MAGIC | `rideshare/processed` | `rideshare_dev.processed.output_files` | `/Volumes/rideshare_dev/processed/output_files` |
+# MAGIC
+# MAGIC `rideshare/uc-managed` is the catalog managed-storage path. It is not one
+# MAGIC of the external volumes.
+# MAGIC
+# MAGIC ADLS is where the files physically live. The external volumes give those
+# MAGIC ADLS folders Unity Catalog names and `/Volumes/...` paths that later
+# MAGIC notebooks can use.
 # MAGIC
 # MAGIC Folders such as `practice/` and `curated/` are created by later writing
 # MAGIC lessons. This notebook does not create them.
 # MAGIC
-# MAGIC The next lessons will read and write these files through `/Volumes/...`
-# MAGIC paths.
-# MAGIC
 # MAGIC **Next:** `02 - Reading CSV`
 # MAGIC
-# MAGIC In the next notebook, we will read the landed CSV data through the Unity
-# MAGIC Catalog Volume path.
+# MAGIC In the next notebook, we will read the landed CSV data from
+# MAGIC `/Volumes/rideshare_dev/landing/source_files`.
