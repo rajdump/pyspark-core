@@ -2,25 +2,15 @@
 # MAGIC %md
 # MAGIC # 05 - Common DataFrame Actions
 # MAGIC
-# MAGIC Common DataFrame actions return different Python types. Some return one
-# MAGIC value. Others bring rows to the Driver.
-# MAGIC
-# MAGIC ## Learning objectives
-# MAGIC
-# MAGIC - Understand what common DataFrame actions return
-# MAGIC - Retrieve one or a few rows with `first()`, `head()`, `take()`, and
-# MAGIC   `tail()`
-# MAGIC - Check whether a DataFrame contains rows with `isEmpty()`
-# MAGIC - Understand when `collect()` and `toPandas()` bring a complete result to
-# MAGIC   the Driver
-# MAGIC - Reduce a result before bringing it to the Driver
+# MAGIC Hands-on practice for common DataFrame actions.
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Setup
 # MAGIC
-# MAGIC Attach classic **all-purpose** compute
+# MAGIC Attach classic **all-purpose** compute. Run this setup. Do not depend on
+# MAGIC an earlier notebook still being in the session.
 # MAGIC
 # MAGIC > **Warning:** `collect()`, `toPandas()`, and large values of `head(n)`,
 # MAGIC > `take(n)`, or `tail(n)` can bring many rows to the Driver. Use them
@@ -55,10 +45,7 @@ trips = spark.createDataFrame(  # pyright: ignore[reportUndefinedVariable]  # no
 # MAGIC %md
 # MAGIC ## `show()` and `count()`
 # MAGIC
-# MAGIC You already used these earlier. Recap only:
-# MAGIC
-# MAGIC - `show()` displays rows for inspection.
-# MAGIC - `count()` returns the number of rows as an integer.
+# MAGIC Display rows and return the row count.
 
 # COMMAND ----------
 
@@ -68,16 +55,9 @@ print("count():", trips.count())
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Spark DataFrames do not have a guaranteed row order unless an ordering is
-# MAGIC explicitly defined.
-
-# COMMAND ----------
-
-# MAGIC %md
 # MAGIC ## `first()` and `head()`
 # MAGIC
-# MAGIC `first()` returns one `Row` on the Driver. `head()` with no argument also
-# MAGIC returns one `Row` on the Driver.
+# MAGIC Both return a single row.
 
 # COMMAND ----------
 
@@ -94,9 +74,7 @@ print(head_row)
 # MAGIC %md
 # MAGIC ## `head(n)` and `take(n)`
 # MAGIC
-# MAGIC Both return a Python `list` of `Row` objects on the Driver. `n` controls
-# MAGIC how many rows are returned. A large `n` can bring a large result to the
-# MAGIC Driver.
+# MAGIC Both return up to `n` rows.
 
 # COMMAND ----------
 
@@ -113,8 +91,7 @@ print(take_rows)
 # MAGIC %md
 # MAGIC ## `tail(n)`
 # MAGIC
-# MAGIC `tail(n)` returns the last `n` rows as a Python `list` of `Row` objects
-# MAGIC on the Driver. A large `n` can bring a large result to the Driver.
+# MAGIC Returns the last `n` rows.
 
 # COMMAND ----------
 
@@ -126,9 +103,7 @@ print(tail_rows)
 # MAGIC %md
 # MAGIC ## `isEmpty()`
 # MAGIC
-# MAGIC `isEmpty()` returns `True` or `False`. Use it when you only need to know
-# MAGIC whether the DataFrame contains any rows. Use `count()` when you actually
-# MAGIC need the number of rows.
+# MAGIC Returns `True` if the DataFrame has no rows.
 
 # COMMAND ----------
 
@@ -142,8 +117,7 @@ print("negative-fare isEmpty():", empty_df.isEmpty())
 # MAGIC %md
 # MAGIC ## `collect()`
 # MAGIC
-# MAGIC `collect()` returns all rows in the DataFrame result as a Python `list`
-# MAGIC of `Row` objects on the Driver.
+# MAGIC Returns all rows to the Driver.
 
 # COMMAND ----------
 
@@ -162,8 +136,7 @@ collected_rows  # noqa: B018
 # MAGIC %md
 # MAGIC ## `toPandas()`
 # MAGIC
-# MAGIC `toPandas()` returns the complete Spark DataFrame result as a pandas
-# MAGIC DataFrame on the Driver.
+# MAGIC Converts the result to a pandas DataFrame on the Driver.
 
 # COMMAND ----------
 
@@ -173,13 +146,9 @@ pdf  # noqa: B018
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Reduce the result before bringing it to the Driver
+# MAGIC ## Reduce the result before `collect()`
 # MAGIC
-# MAGIC When you only need part of a large DataFrame, reduce the Spark result
-# MAGIC first, then use a Driver-returning action.
-# MAGIC
-# MAGIC `filter`, `select`, and `limit` return DataFrames. `collect()` is the
-# MAGIC action that returns the rows to Python.
+# MAGIC Reduce with `filter`, `select`, and `limit` first.
 
 # COMMAND ----------
 
@@ -194,27 +163,4 @@ small_result.collect()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Summary
-# MAGIC
-# MAGIC | Method | Returns | What comes back to the Driver |
-# MAGIC |---|---|---|
-# MAGIC | `show()` | displayed rows | small displayed result |
-# MAGIC | `count()` | integer | one scalar value |
-# MAGIC | `first()` | `Row` | one row |
-# MAGIC | `head()` | `Row` | one row |
-# MAGIC | `head(n)` | `list[Row]` | up to `n` rows |
-# MAGIC | `take(n)` | `list[Row]` | up to `n` rows |
-# MAGIC | `tail(n)` | `list[Row]` | up to `n` rows |
-# MAGIC | `isEmpty()` | Boolean | one Boolean value |
-# MAGIC | `collect()` | `list[Row]` | all rows in the result |
-# MAGIC | `toPandas()` | pandas DataFrame | all rows in the result |
-# MAGIC
-# MAGIC - Use `first()`, `head()`, `take()`, or `tail()` when only a small
-# MAGIC   number of rows are needed.
-# MAGIC - Use `isEmpty()` when the question is only whether any rows exist.
-# MAGIC - `collect()` and `toPandas()` bring the complete result to the Driver,
-# MAGIC   so keep that result small.
-# MAGIC - Reduce data with DataFrame transformations before using a
-# MAGIC   Driver-returning action when possible.
-# MAGIC
 # MAGIC **Next:** Module 5 — Reading, Writing, and Schemas.
