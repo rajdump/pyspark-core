@@ -302,8 +302,8 @@ except Exception as e:
 # MAGIC
 # MAGIC | Object | Name | Purpose |
 # MAGIC |--------|------|--------|
-# MAGIC | External Location | `el_rideshare_dev` | Connects Databricks to your ADLS project folder |
-# MAGIC | Catalog | `rideshare_dev` | Top-level container for all rideshare data |
+# MAGIC | External Location | `el_rideshare_dev` | Governs access to the rideshare ADLS path using a storage credential |
+# MAGIC | Catalog | `rideshare_dev` | Top-level Unity Catalog namespace for rideshare objects |
 # MAGIC | Schema | `rideshare_dev.landing` | Organizes landing objects for incoming source data |
 # MAGIC | Schema | `rideshare_dev.processed` | Organizes processed-data objects and output locations |
 # MAGIC | Volume | `landing.source_files` | External volume for source files in ADLS |
