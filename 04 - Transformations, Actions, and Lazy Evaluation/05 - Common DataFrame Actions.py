@@ -72,98 +72,63 @@ print("count():", trips.count())
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Sort so row position is predictable
-# MAGIC
 # MAGIC Spark DataFrames do not have a guaranteed row order unless an ordering is
-# MAGIC explicitly defined. We sort here so the examples using `first()`,
-# MAGIC `head()`, `take()`, and `tail()` are predictable.
-
-# COMMAND ----------
-
-ordered = (
-    trips.filter(F.col("base_fare_amount").isNotNull())
-    .orderBy(F.col("base_fare_amount"))
-)
-
-ordered.show()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC Five trips. After this sort, trip `1003` (`6.20`) is first and trip
-# MAGIC `1001` (`12.50`) is last.
+# MAGIC explicitly defined.
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## `first()` and `head()`
 # MAGIC
-# MAGIC `first()` returns one `Row`. `head()` with no argument also returns one
-# MAGIC `Row`.
+# MAGIC `first()` returns one `Row` on the Driver. `head()` with no argument also
+# MAGIC returns one `Row` on the Driver.
 
 # COMMAND ----------
 
-first_row = ordered.first()
+first_row = trips.first()
 print("first() returned:", type(first_row).__name__)
 print(first_row)
 
 # COMMAND ----------
 
-head_row = ordered.head()
+head_row = trips.head()
 print("head() returned:", type(head_row).__name__)
 print(head_row)
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Both are trip `1003`.
-
-# COMMAND ----------
-
-# MAGIC %md
 # MAGIC ## `head(n)` and `take(n)`
 # MAGIC
-# MAGIC Both return a Python `list` of `Row` objects. `n` controls how many rows
-# MAGIC are returned. A large `n` can bring a large result to the Driver.
+# MAGIC Both return a Python `list` of `Row` objects on the Driver. `n` controls
+# MAGIC how many rows are returned. A large `n` can bring a large result to the
+# MAGIC Driver.
 
 # COMMAND ----------
 
-head_rows = ordered.head(3)
+head_rows = trips.head(3)
 print("head(3) returned:", type(head_rows).__name__, "len =", len(head_rows))
 head_rows  # noqa: B018
 
 # COMMAND ----------
 
-take_rows = ordered.take(3)
+take_rows = trips.take(3)
 print("take(3) returned:", type(take_rows).__name__, "len =", len(take_rows))
 take_rows  # noqa: B018
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Trips `1003`, `1002`, and `1006` — the three cheapest fares after the
-# MAGIC sort.
-
-# COMMAND ----------
-
-# MAGIC %md
 # MAGIC ## `tail(n)`
 # MAGIC
-# MAGIC `tail(n)` returns the last `n` rows as a Python `list` of `Row` objects.
-# MAGIC Because this DataFrame was sorted by fare, the returned rows are the
-# MAGIC highest fares. Without that ordering, Spark would not guarantee a
-# MAGIC stable last row. A large `n` can bring a large result to the Driver.
+# MAGIC `tail(n)` returns the last `n` rows as a Python `list` of `Row` objects
+# MAGIC on the Driver. A large `n` can bring a large result to the Driver.
 
 # COMMAND ----------
 
-tail_rows = ordered.tail(3)
+tail_rows = trips.tail(3)
 print("tail(3) returned:", type(tail_rows).__name__, "len =", len(tail_rows))
 tail_rows  # noqa: B018
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC Trips `1006`, `1005`, and `1001`.
 
 # COMMAND ----------
 
@@ -176,9 +141,9 @@ tail_rows  # noqa: B018
 
 # COMMAND ----------
 
-print("ordered.isEmpty():", ordered.isEmpty())
+print("trips.isEmpty():", trips.isEmpty())
 
-empty_df = ordered.filter(F.col("base_fare_amount") < F.lit(0))
+empty_df = trips.filter(F.col("base_fare_amount") < F.lit(0))
 print("negative-fare isEmpty():", empty_df.isEmpty())
 
 # COMMAND ----------
@@ -191,7 +156,7 @@ print("negative-fare isEmpty():", empty_df.isEmpty())
 
 # COMMAND ----------
 
-collected_rows = ordered.collect()
+collected_rows = trips.collect()
 
 print(
     "collect() returned:",
@@ -204,23 +169,14 @@ collected_rows  # noqa: B018
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC > **Warning:** `collect()` should only be used when the complete result is
-# MAGIC > small enough to fit safely in Driver memory.
-
-# COMMAND ----------
-
-# MAGIC %md
 # MAGIC ## `toPandas()`
 # MAGIC
 # MAGIC `toPandas()` returns the complete Spark DataFrame result as a pandas
 # MAGIC DataFrame on the Driver.
-# MAGIC
-# MAGIC Like `collect()`, use `toPandas()` only when the complete result is
-# MAGIC small enough for Driver memory.
 
 # COMMAND ----------
 
-pdf = ordered.toPandas()
+pdf = trips.toPandas()
 print("toPandas() returned:", type(pdf).__name__, "shape =", pdf.shape)
 pdf  # noqa: B018
 
@@ -232,15 +188,14 @@ pdf  # noqa: B018
 # MAGIC When you only need part of a large DataFrame, reduce the Spark result
 # MAGIC first, then use a Driver-returning action.
 # MAGIC
-# MAGIC `filter`, `select`, `orderBy`, and `limit` return DataFrames. `collect()`
-# MAGIC is the action that returns the rows to Python.
+# MAGIC `filter`, `select`, and `limit` return DataFrames. `collect()` is the
+# MAGIC action that returns the rows to Python.
 
 # COMMAND ----------
 
 small_result = (
     trips.filter(F.col("base_fare_amount").isNotNull())
     .select("trip_id", "pickup_zone", "base_fare_amount")
-    .orderBy("base_fare_amount")
     .limit(3)
 )
 
@@ -264,7 +219,6 @@ small_result.collect()
 # MAGIC | `collect()` | `list[Row]` | all rows in the result |
 # MAGIC | `toPandas()` | pandas DataFrame | all rows in the result |
 # MAGIC
-# MAGIC - Sort first when row position matters.
 # MAGIC - Use `first()`, `head()`, `take()`, or `tail()` when only a small
 # MAGIC   number of rows are needed.
 # MAGIC - Use `isEmpty()` when the question is only whether any rows exist.
