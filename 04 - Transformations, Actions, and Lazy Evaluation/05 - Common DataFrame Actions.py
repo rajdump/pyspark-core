@@ -94,7 +94,7 @@ take_rows
 # COMMAND ----------
 
 tail_rows = trips.tail(3)
-take_rows
+tail_rows
 
 # COMMAND ----------
 
