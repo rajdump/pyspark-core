@@ -186,12 +186,22 @@ trip_via_struct.printSchema()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 7. Malformed records
+# MAGIC ## 6. Malformed records
 # MAGIC
-# MAGIC Do **not** edit the landed **`trip.csv`**. Write a tiny demo file under
-# MAGIC **`practice/`** and compare **`FAILFAST`**, **`PERMISSIVE`**, and
-# MAGIC **`DROPMALFORMED`**. Row 2 stores text in the decimal column, so every read
-# MAGIC passes an explicit schema for Spark to parse against.
+# MAGIC A **malformed record** is a row that does not fit the schema — for example,
+# MAGIC text in a number column. The read option **`mode`** decides what Spark does
+# MAGIC with it: **`FAILFAST`**, **`PERMISSIVE`** (default), or **`DROPMALFORMED`**.
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### 6a. Create a demo file
+# MAGIC
+# MAGIC The course **`trip.csv`** is clean, so write a small 3-row file under
+# MAGIC **`practice/`**. Row 2 has **`not_a_distance`** in
+# MAGIC **`trip_distance_miles`**, which the schema declares as **`decimal(8,2)`**.
+# MAGIC Every read below passes this schema — without one, every column is a
+# MAGIC string and nothing would be malformed.
 
 # COMMAND ----------
 
@@ -216,8 +226,10 @@ print(f"Wrote demo file to {malformed_csv_path}")
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC **`not_a_distance`** cannot be parsed as **`decimal(8,2)`**. With
-# MAGIC **`FAILFAST`**, the first action that reads row 2 throws an error.
+# MAGIC ### 6b. `FAILFAST` — stop on the first bad row
+# MAGIC
+# MAGIC The read fails as soon as an action reaches row 2. Use it when bad input
+# MAGIC must stop the pipeline.
 
 # COMMAND ----------
 
@@ -237,9 +249,11 @@ except Exception as exc:
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC **`PERMISSIVE`** is the default. It keeps row 2 and sets
-# MAGIC **`trip_distance_miles`** to null. Add **`_corrupt_record`** to the schema
-# MAGIC to see the original line.
+# MAGIC ### 6c. `PERMISSIVE` — keep the row, null the bad value
+# MAGIC
+# MAGIC The default mode. Row 2 is kept with **`trip_distance_miles`** set to null.
+# MAGIC Add a **`_corrupt_record`** string column to the schema to capture the
+# MAGIC original line for inspection.
 
 # COMMAND ----------
 
@@ -258,7 +272,10 @@ permissive_schema = f"{malformed_schema}, _corrupt_record string"
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC **`DROPMALFORMED`** drops row 2 and returns only the rows that parse.
+# MAGIC ### 6d. `DROPMALFORMED` — drop the bad row
+# MAGIC
+# MAGIC Row 2 is removed; only rows 1 and 3 are returned. The drop is silent — no
+# MAGIC error, no record of what was lost.
 
 # COMMAND ----------
 
@@ -274,7 +291,7 @@ permissive_schema = f"{malformed_schema}, _corrupt_record string"
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 8. Light reshape
+# MAGIC ## 7. Light reshape
 # MAGIC
 # MAGIC Before writing, **`select`** a small column set for a downstream preview.
 # MAGIC This module stops at light reshape — deeper transforms belong in Module 6.
@@ -293,7 +310,7 @@ trip_subset.show(3)
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 9. CSV round trip
+# MAGIC ## 8. CSV round trip
 # MAGIC
 # MAGIC Write the subset to **`practice/trip_csv_roundtrip/`**, then read it back.
 # MAGIC CSV is still text on disk — Spark does **not** remember that
@@ -359,8 +376,6 @@ roundtrip_typed.show(1, vertical=True)
 # MAGIC   fine for exploration, risky for production contracts
 # MAGIC - **Explicit schema (DDL or `StructType`)** — recommended production
 # MAGIC   pattern; types apply at read time
-# MAGIC - **Validation** — check **`printSchema()`**, column names, samples, and
-# MAGIC   row counts before trusting a landing file
 # MAGIC - **Malformed rows** — a value that cannot be parsed into its schema type,
 # MAGIC   or a row with a different number of values than the schema:
 # MAGIC   **`FAILFAST`** fails when an action reaches the row; **`PERMISSIVE`** keeps
