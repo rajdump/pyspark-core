@@ -42,7 +42,7 @@ print(f"practice_output_path = {practice_output_path}")
 # MAGIC %md
 # MAGIC ## 1. Source path
 # MAGIC
-# MAGIC **`trip/trip.csv`** was copied into the landing volume in Notebook 01.
+# MAGIC **`trip/trip.csv` and `bad_trip_data.csv`** dataset's was copied into the landing volume in Notebook 01.
 
 # COMMAND ----------
 
@@ -55,24 +55,21 @@ display(dbutils.fs.ls(f"{landing_root}/trip"))
 # MAGIC
 # MAGIC ### 2a. Without header
 # MAGIC
-# MAGIC Read **`trip.csv`** with no options — the first line of the file (the real
-# MAGIC column names) is ingested as an ordinary data row.
+# MAGIC Read `trip.csv` without any CSV options set. 
+# MAGIC
+# MAGIC Since `header=True` is not specified, Spark considers the first line as a data row rather than using it as column names.
 
 # COMMAND ----------
 
 trip_no_header = spark.read.csv(trip_csv_path)
-
-print("Default read without header (generic column names):")
-trip_no_header.printSchema()
-trip_no_header.show(1, vertical=True)
+trip_no_header.show(3)
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ### 2b. With **`header=True`**
 # MAGIC
-# MAGIC Tell Spark the first row is column names. Still no schema inference — every
-# MAGIC column stays **`string`**.
+# MAGIC Tell Spark to use the first row as column names. But still schema inference is off, every column remains **`string`**.
 
 # COMMAND ----------
 
@@ -81,39 +78,27 @@ trip_strings = (
 )
 
 trip_strings.printSchema()
-trip_strings.show(1, vertical=True)
+trip_strings.show(3)
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 3. Two ways to write the read
-# MAGIC
-# MAGIC **`.csv(path)`** is shorthand for **`format("csv").load(path)`**.
+# MAGIC ## 3. Another way to read CSV
 
 # COMMAND ----------
 
 trip_strings_shorthand = spark.read.option("header", True).csv(trip_csv_path)
 
-print("Shorthand — .option(...).csv(path):")
-trip_strings_shorthand.printSchema()
-
-print("Generic — .format('csv').option(...).load(path):")
-trip_strings.printSchema()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC Both forms read the same CSV. See the **Reading CSV** lesson for the
-# MAGIC **`DataFrameReader`** chain. The remaining format notebooks use
-# MAGIC **`format(...).load(...)`**.
+trip_strings_shorthand.show(3)
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## 4. Schema inference
 # MAGIC
-# MAGIC **`inferSchema=True`** asks Spark to scan the file and guess column types.
-# MAGIC Convenient for exploration; less predictable in production.
+# MAGIC `inferSchema=True` asks Spark to inspect the CSV values and determine the column types.
+# MAGIC
+# MAGIC It is useful for exploration, but when the expected schema is already known, an explicit schema gives you more control.
 
 # COMMAND ----------
 
@@ -124,32 +109,26 @@ trip_inferred = (
     .load(trip_csv_path)
 )
 
-print("Inferred schema:")
 trip_inferred.printSchema()
-trip_inferred.show(1, vertical=True)
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Compare the inferred type of **`trip_distance_miles`** with the contract
-# MAGIC type **`decimal(8,2)`** in the next section.
+# MAGIC Compare Spark's inferred type for **`trip_distance_miles`** with the expected type **`decimal(8,2)`** in the next section.
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## 5. Explicit schema
 # MAGIC
-# MAGIC The production pattern: declare the contract up front and pass it to
-# MAGIC **`.schema(...)`**. Module 2 introduced two equivalent forms — a **DDL
-# MAGIC schema string** and a **`StructType`**. File reads accept either.
+# MAGIC For a known schema, define the column names and types up front and pass the schema to **`.schema(...)`**.
+# MAGIC
+# MAGIC As introduced in Module 2, you can provide the schema as either a **DDL string** or a **StructType**.
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ### 5a. DDL schema string
-# MAGIC
-# MAGIC A comma-separated list of **`column_name type`** pairs — the same style used
-# MAGIC in **`createDataFrame(..., schema_ddl)`** back in Module 2.
 
 # COMMAND ----------
 
@@ -173,15 +152,11 @@ trip = (
 
 print("Read with DDL schema:")
 trip.printSchema()
-trip.show(1, vertical=True)
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ### 5b. `StructType` schema
-# MAGIC
-# MAGIC **`StructType`** is the same contract expressed as Python objects — useful
-# MAGIC when a schema is built or reused programmatically.
 
 # COMMAND ----------
 
@@ -207,33 +182,6 @@ trip_via_struct = (
 
 print("Same file read with StructType (schemas should match):")
 trip_via_struct.printSchema()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC Use **`trip`** (DDL read) for the rest of this notebook.
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## 6. Schema validation
-# MAGIC
-# MAGIC The schema and a sample row were printed above. Also check the column names
-# MAGIC and the row count before downstream steps.
-
-# COMMAND ----------
-
-print(f"Column names ({len(trip.columns)} columns):")
-print(trip.columns)
-
-row_count = trip.count()
-print(f"\nRow count: {row_count} (expect 100 for the course trip file)")
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC **`.columns`** reads metadata only; **`count()`** is an action that scans
-# MAGIC the file.
 
 # COMMAND ----------
 
