@@ -2,8 +2,8 @@
 # MAGIC %md
 # MAGIC # 01 - Unity Catalog Volumes and Data Landing
 # MAGIC
-# MAGIC This lab prepares the storage layout used by the upcoming file-reading and
-# MAGIC file-writing labs, then copies the course sample files into
+# MAGIC This lab prepares the storage layout used throughout the course, then
+# MAGIC copies the course sample files into
 # MAGIC `/Volumes/rideshare_dev/landing/source_files`.
 # MAGIC
 # MAGIC Read the **Unity Catalog objects** and **Unity Catalog Volumes and Data
@@ -20,7 +20,7 @@
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Prepare the Unity Catalog storage structure used throughout this module
+# MAGIC - Prepare the Unity Catalog storage structure used throughout the course
 # MAGIC - Copy the course source files into the landing volume and verify the setup
 
 # COMMAND ----------
