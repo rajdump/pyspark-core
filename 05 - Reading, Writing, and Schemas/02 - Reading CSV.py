@@ -204,14 +204,14 @@ trip.show(1, vertical=True)
 
 trip_schema = StructType(
     [
-        StructField("trip_id", LongType(), False),
-        StructField("service_type", StringType(), False),
-        StructField("pickup_location_id", IntegerType(), False),
-        StructField("dropoff_location_id", IntegerType(), False),
-        StructField("trip_distance_miles", DecimalType(8, 2), False),
-        StructField("request_to_pickup_mins", IntegerType(), False),
-        StructField("ride_duration_mins", IntegerType(), False),
-        StructField("driver_arrival_to_pickup_mins", IntegerType(), False),
+        StructField("trip_id", LongType()),
+        StructField("service_type", StringType()),
+        StructField("pickup_location_id", IntegerType()),
+        StructField("dropoff_location_id", IntegerType()),
+        StructField("trip_distance_miles", DecimalType(8, 2)),
+        StructField("request_to_pickup_mins", IntegerType()),
+        StructField("ride_duration_mins", IntegerType()),
+        StructField("driver_arrival_to_pickup_mins", IntegerType()),
     ]
 )
 
