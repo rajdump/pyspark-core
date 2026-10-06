@@ -102,26 +102,7 @@ CREATE EXTERNAL LOCATION IF NOT EXISTS el_rideshare_dev
 # MAGIC > Events, so that check does not need to succeed.
 # MAGIC
 # MAGIC <details>
-# MAGIC <summary><strong>Troubleshooting: File Events Read Failed (click to expand)</strong></summary>
-# MAGIC
-# MAGIC This check uses the managed identity behind your `storage_credential`.
-# MAGIC For this course environment, that identity needs these role assignments,
-# MAGIC with no conditions on them:
-# MAGIC
-# MAGIC On the **storage account**:
-# MAGIC
-# MAGIC 1. Storage Blob Data Contributor
-# MAGIC 2. Storage Queue Data Contributor
-# MAGIC 3. Storage Account Contributor
-# MAGIC
-# MAGIC On the **resource group** that contains the storage account:
-# MAGIC
-# MAGIC 4. EventGrid Data Contributor
-# MAGIC
-# MAGIC If the storage account firewall is on, allow trusted Azure services.
-# MAGIC Role changes can take 5–10 minutes. Run **Test connection** again after
-# MAGIC waiting.
-# MAGIC
+# MAGIC <summary><strong>Troubleshooting: Refer Step 3 — Test the External Location in notion page Unity Catalog Volumes and Data Landing
 # MAGIC </details>
 
 # COMMAND ----------
