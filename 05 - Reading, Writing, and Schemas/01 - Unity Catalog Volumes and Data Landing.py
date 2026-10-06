@@ -2,25 +2,36 @@
 # MAGIC %md
 # MAGIC # 01 - Unity Catalog Volumes and Data Landing
 # MAGIC
-# MAGIC This lab prepares the ADLS and Unity Catalog storage layout used by later
-# MAGIC course notebooks, then copies the sample source files into the landing
-# MAGIC Volume `/Volumes/rideshare_dev/landing/source_files`.
+# MAGIC This lab creates the storage environment used by the course.
+# MAGIC
+# MAGIC We set up the ADLS storage layer and create the required Unity Catalog
+# MAGIC objects so the later notebooks have a consistent place to read source
+# MAGIC files and write processed outputs.
 # MAGIC
 # MAGIC Read the **Unity Catalog objects** and **Unity Catalog Volumes and Data
-# MAGIC Landing** lessons before running this lab.
+# MAGIC Landing** lessons before running this lab. They explain the concepts used
+# MAGIC in the steps below.
 # MAGIC
 # MAGIC > **Prerequisite**
 # MAGIC >
-# MAGIC > This lab uses an existing Unity Catalog Storage Credential. Set its name
-# MAGIC > in the `storage_credential` variable in the lab configuration.
+# MAGIC > The Azure storage access setup must already exist before running this lab:
+# MAGIC > - an Azure Access Connector with a Managed Identity
+# MAGIC > - the required Azure RBAC permissions on the storage
+# MAGIC > - a Unity Catalog Storage Credential that uses that identity
+# MAGIC >
+# MAGIC > Set the existing Storage Credential name in the `storage_credential`
+# MAGIC > variable in the lab configuration.
 # MAGIC
-# MAGIC In the configuration cell, replace the example Azure values with your own
-# MAGIC before you run the rest of the lab.
+# MAGIC Before running the lab, replace the example Azure values in the
+# MAGIC configuration cell with your own values.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Prepare the course storage layout in ADLS and Unity Catalog
-# MAGIC - Copy the sample source files into the landing Volume
+# MAGIC - Create the project root folder in ADLS
+# MAGIC - Register the ADLS storage path as an External Location in Unity Catalog
+# MAGIC - Create the Catalog, Schemas, and Volumes used by the course
+# MAGIC - Copy the course sample files into the landing Volume
+# MAGIC - Verify that the storage setup is ready for later lessons
 
 # COMMAND ----------
 
