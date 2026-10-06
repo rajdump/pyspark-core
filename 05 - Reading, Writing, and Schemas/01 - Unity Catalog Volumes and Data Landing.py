@@ -2,26 +2,25 @@
 # MAGIC %md
 # MAGIC # 01 - Unity Catalog Volumes and Data Landing
 # MAGIC
-# MAGIC This lab prepares the storage layout used throughout the course, then
-# MAGIC copies the course sample files into
-# MAGIC `/Volumes/rideshare_dev/landing/source_files`.
+# MAGIC This lab prepares the ADLS and Unity Catalog storage layout used by later
+# MAGIC course notebooks, then copies the sample source files into the landing
+# MAGIC Volume `/Volumes/rideshare_dev/landing/source_files`.
 # MAGIC
 # MAGIC Read the **Unity Catalog objects** and **Unity Catalog Volumes and Data
-# MAGIC Landing** lessons before running this lab. They explain why each step
-# MAGIC below exists.
+# MAGIC Landing** lessons before running this lab.
 # MAGIC
 # MAGIC > **Prerequisite**
 # MAGIC >
 # MAGIC > This lab uses an existing Unity Catalog Storage Credential. Set its name
 # MAGIC > in the `storage_credential` variable in the lab configuration.
 # MAGIC
-# MAGIC The next cell holds the Azure values for this lab. Replace the examples
-# MAGIC with your own values, then run the remaining cells in order.
+# MAGIC In the configuration cell, replace the example Azure values with your own
+# MAGIC before you run the rest of the lab.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Prepare the Unity Catalog storage structure used throughout the course
-# MAGIC - Copy the course source files into the landing volume and verify the setup
+# MAGIC - Prepare the course storage layout in ADLS and Unity Catalog
+# MAGIC - Copy the sample source files into the landing Volume
 
 # COMMAND ----------
 
@@ -43,15 +42,15 @@ print(f"storage_credential = {storage_credential}")
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC > #### 1. Create the rideshare project folder manually in the Azure Portal
+# MAGIC > #### 1. Create the rideshare folder in ADLS
 # MAGIC >
-# MAGIC > Using the `container` and `adls_folder` values from the lab
-# MAGIC > configuration, create this structure in Azure storage. For the default
-# MAGIC > lab values, the project folder is `rideshare`.
+# MAGIC > In the Azure Portal, create the `rideshare` folder inside the ADLS
+# MAGIC > container from your lab configuration. This folder is the storage root
+# MAGIC > the lab uses.
 # MAGIC >
 # MAGIC > ```text
 # MAGIC > {container}/
-# MAGIC > └── {adls_folder}/
+# MAGIC > └── rideshare/
 # MAGIC > ```
 
 # COMMAND ----------
@@ -59,14 +58,9 @@ print(f"storage_credential = {storage_credential}")
 # MAGIC %md
 # MAGIC > #### 2. Create an External Location for the `rideshare` ADLS path
 # MAGIC >
-# MAGIC > The `rideshare` folder now exists in ADLS.
-# MAGIC >
-# MAGIC > The next cell creates External Location `el_rideshare_dev` from:
-# MAGIC >
-# MAGIC > `abfss_root` + the configured Storage Credential
-# MAGIC >
-# MAGIC > The cell after that describes the External Location so you can confirm
-# MAGIC > it was created.
+# MAGIC > Register the `rideshare` ADLS path with Unity Catalog as External
+# MAGIC > Location `el_rideshare_dev`. Unity Catalog uses the existing Storage
+# MAGIC > Credential for access to that path.
 
 # COMMAND ----------
 
@@ -86,77 +80,36 @@ CREATE EXTERNAL LOCATION IF NOT EXISTS el_rideshare_dev
 # MAGIC %md
 # MAGIC > #### 3. Test the External Location
 # MAGIC >
-# MAGIC > Before creating volumes that use this ADLS path, verify that Databricks
-# MAGIC > can access the `rideshare` location successfully.
+# MAGIC > Confirm that Databricks can reach the `rideshare` path before the later
+# MAGIC > steps use it.
 # MAGIC >
 # MAGIC > 1. Open **Catalog Explorer** → **External Locations** → `el_rideshare_dev`
 # MAGIC > 2. Click **Test connection**
 # MAGIC > 3. Confirm that the storage-access checks succeed
 # MAGIC >
-# MAGIC > You may also see a **File Events Read** check. File Events support
-# MAGIC > features such as Auto Loader and file-arrival triggers. Those features
-# MAGIC > are not used by the basic volume and file read/write steps in this lab.
+# MAGIC > A **File Events Read** check may also appear. This lab does not use File
+# MAGIC > Events, so that check does not need to succeed.
 # MAGIC
 # MAGIC <details>
 # MAGIC <summary><strong>Troubleshooting: File Events Read Failed (click to expand)</strong></summary>
 # MAGIC
-# MAGIC ---
+# MAGIC This check uses the managed identity behind your `storage_credential`.
+# MAGIC For this course environment, that identity needs these role assignments,
+# MAGIC with no conditions on them:
 # MAGIC
-# MAGIC **Step 1 — Verify Azure RBAC role assignments for the managed identity**
-# MAGIC
-# MAGIC Confirm Azure RBAC **role assignments** for the access connector's
-# MAGIC managed identity behind **your** `storage_credential`. Do not look for
-# MAGIC all four assignments on the storage-account IAM page.
-# MAGIC
-# MAGIC File Events configuration can vary by Azure Databricks setup and feature
-# MAGIC version. The checks below reflect the configuration used for this course
-# MAGIC environment.
-# MAGIC
-# MAGIC On the **storage account** (Azure Portal → Storage Account → Access Control
-# MAGIC (IAM)):
+# MAGIC On the **storage account**:
 # MAGIC
 # MAGIC 1. Storage Blob Data Contributor
 # MAGIC 2. Storage Queue Data Contributor
 # MAGIC 3. Storage Account Contributor
 # MAGIC
-# MAGIC On the **resource group that contains the storage account**:
+# MAGIC On the **resource group** that contains the storage account:
 # MAGIC
 # MAGIC 4. EventGrid Data Contributor
 # MAGIC
-# MAGIC ---
-# MAGIC
-# MAGIC **Step 2 — Check for ABAC conditions on role assignments**
-# MAGIC
-# MAGIC Look at the **Condition** column in the role assignments list.
-# MAGIC If any role assignment shows "Add" (instead of "None"), it has a restricting
-# MAGIC condition.
-# MAGIC
-# MAGIC **Fix:** Delete the conditioned role assignment, then re-add the same role
-# MAGIC assignment **without** conditions (select "Not constrained" on the
-# MAGIC Conditions tab).
-# MAGIC
-# MAGIC *Note: The conditions editor won't let you save with zero conditions —
-# MAGIC you must delete and re-create the assignment.*
-# MAGIC
-# MAGIC ---
-# MAGIC
-# MAGIC **Step 3 — Check storage account networking**
-# MAGIC
-# MAGIC Go to Storage Account → Networking. Confirm:
-# MAGIC - **Public network access** = "Enabled from all networks", OR
-# MAGIC - If firewalled: "Allow Azure services on the trusted services list" is checked
-# MAGIC
-# MAGIC The queue endpoint (`*.queue.core.windows.net`) must be reachable from
-# MAGIC the Databricks control plane.
-# MAGIC
-# MAGIC ---
-# MAGIC
-# MAGIC **Step 4 — Wait for role-assignment propagation and re-test**
-# MAGIC
-# MAGIC Azure role-assignment changes can take **5–10 minutes** to propagate.
-# MAGIC After fixing role assignments, wait a few minutes, then click **Test
-# MAGIC connection** again. The UI shows the cached last result until you
-# MAGIC explicitly re-run it.
+# MAGIC If the storage account firewall is on, allow trusted Azure services.
+# MAGIC Role changes can take 5–10 minutes. Run **Test connection** again after
+# MAGIC waiting.
 # MAGIC
 # MAGIC </details>
 
@@ -165,8 +118,10 @@ CREATE EXTERNAL LOCATION IF NOT EXISTS el_rideshare_dev
 # MAGIC %md
 # MAGIC > #### 4. Create the `rideshare_dev` catalog and `landing` schema
 # MAGIC >
-# MAGIC > The next cells create catalog `rideshare_dev` with managed storage at
-# MAGIC > `{abfss_root}/uc-managed`, then schema `rideshare_dev.landing`.
+# MAGIC > `rideshare_dev` is the Catalog used by the course. Its managed location
+# MAGIC > is `{abfss_root}/uc-managed`.
+# MAGIC >
+# MAGIC > `rideshare_dev.landing` is the Schema for source-data objects.
 
 # COMMAND ----------
 
@@ -207,9 +162,12 @@ COMMENT 'Catalog for the rideshare development project'
 # MAGIC %md
 # MAGIC > #### 5. Create the landing external volume
 # MAGIC >
-# MAGIC > The next cells create external volume
-# MAGIC > `rideshare_dev.landing.source_files` at `{abfss_root}/landing`, then one
-# MAGIC > folder per dataset under `/Volumes/rideshare_dev/landing/source_files`.
+# MAGIC > `rideshare_dev.landing.source_files` represents the `rideshare/landing`
+# MAGIC > ADLS folder. Later notebooks reach the source files at:
+# MAGIC >
+# MAGIC > `/Volumes/rideshare_dev/landing/source_files`
+# MAGIC >
+# MAGIC > This step also creates one folder per dataset under that Volume.
 
 # COMMAND ----------
 
@@ -251,12 +209,11 @@ display(dbutils.fs.ls(volume_path))
 # MAGIC %md
 # MAGIC > #### 6. Copy the course source files into the landing volume
 # MAGIC >
-# MAGIC > The next cell copies the files under `data/raw` into
-# MAGIC > `/Volumes/rideshare_dev/landing/source_files` and prints a check for each
-# MAGIC > file.
+# MAGIC > Copy the sample files under `data/raw` into the matching dataset folders
+# MAGIC > in the landing Volume.
 # MAGIC >
-# MAGIC > Run this notebook from the course **Git folder** so the next cell can
-# MAGIC > locate `data/raw`.
+# MAGIC > Run this notebook from the course **Git folder** so `data/raw` can be
+# MAGIC > found.
 
 # COMMAND ----------
 
@@ -301,10 +258,12 @@ for dst_rel in file_map.values():
 # MAGIC %md
 # MAGIC > #### 7. Create the processed output area
 # MAGIC >
-# MAGIC > The next cells create schema `rideshare_dev.processed` and external
-# MAGIC > volume `rideshare_dev.processed.output_files` at `{abfss_root}/processed`.
+# MAGIC > `rideshare_dev.processed` holds the processed-output objects.
+# MAGIC > `rideshare_dev.processed.output_files` represents the
+# MAGIC > `rideshare/processed` ADLS folder, where later lessons write processed
+# MAGIC > files.
 # MAGIC >
-# MAGIC > The volume may still be empty. That is expected.
+# MAGIC > The Volume may be empty at the end of this lab. That is expected.
 
 # COMMAND ----------
 
@@ -341,21 +300,11 @@ except Exception as e:
 # MAGIC ---
 # MAGIC ### Setup complete
 # MAGIC
-# MAGIC | Object | Name | Purpose |
-# MAGIC |--------|------|--------|
-# MAGIC | External Location | `el_rideshare_dev` | Governs access to the rideshare ADLS path using a storage credential |
-# MAGIC | Catalog | `rideshare_dev` | Top-level Unity Catalog namespace for rideshare objects |
-# MAGIC | Schema | `rideshare_dev.landing` | Organizes Unity Catalog objects related to incoming source data |
-# MAGIC | Schema | `rideshare_dev.processed` | Organizes Unity Catalog objects related to processed outputs |
-# MAGIC | Volume | `landing.source_files` | External volume for source files in ADLS |
-# MAGIC | Volume | `processed.output_files` | External volume for processed file outputs in ADLS |
-# MAGIC
-# MAGIC | ADLS path | Unity Catalog object | Databricks path |
-# MAGIC |---|---|---|
-# MAGIC | `rideshare/landing` | `rideshare_dev.landing.source_files` | `/Volumes/rideshare_dev/landing/source_files` |
-# MAGIC | `rideshare/processed` | `rideshare_dev.processed.output_files` | `/Volumes/rideshare_dev/processed/output_files` |
+# MAGIC | Object | Purpose |
+# MAGIC |---|---|
+# MAGIC | `el_rideshare_dev` | Registers the `rideshare` ADLS path, using the Storage Credential |
+# MAGIC | `rideshare_dev` | Catalog for the course; managed location `{abfss_root}/uc-managed` |
+# MAGIC | `rideshare_dev.landing.source_files` | Landing Volume for the source files |
+# MAGIC | `rideshare_dev.processed.output_files` | Volume where later lessons write processed files |
 # MAGIC
 # MAGIC **Next:** `02 - Reading CSV`
-# MAGIC
-# MAGIC In the next notebook, we will read the landed CSV data from
-# MAGIC `/Volumes/rideshare_dev/landing/source_files`.
