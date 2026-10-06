@@ -2,27 +2,21 @@
 # MAGIC %md
 # MAGIC # 02 - Reading CSV
 # MAGIC
-# MAGIC Read **`trip`** from landing with an explicit schema.
-# MAGIC
-# MAGIC `/Volumes/rideshare_dev/landing/source_files/trip/`.
+# MAGIC Read **`trip`** dataset from `/Volumes/rideshare_dev/landing/source_files/trip/`.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
 # MAGIC - Read CSV with an explicit schema vs **`inferSchema`**
 # MAGIC - Apply light reshape; write a practice output
+
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Setup
 # MAGIC
-# MAGIC Import PySpark helpers and set paths for the **`trip`** dataset.
+# MAGIC Attach **All Purpose or Serverless Cluster**
 # MAGIC
-# MAGIC Course **`trip`** columns (from `docs/data/dataset-overview.md`):
-# MAGIC **`trip_id`** (bigint), **`service_type`** (string),
-# MAGIC **`pickup_location_id`** (int), **`dropoff_location_id`** (int),
-# MAGIC **`trip_distance_miles`** (decimal(8,2)), **`request_to_pickup_mins`**
-# MAGIC (int), **`ride_duration_mins`** (int),
-# MAGIC **`driver_arrival_to_pickup_mins`** (int).
+# MAGIC
 
 # COMMAND ----------
 
@@ -59,23 +53,12 @@ display(dbutils.fs.ls(f"{landing_root}/trip"))
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC You should see **`trip.csv`** and the full-size controlled-bad
-# MAGIC **`bad_trip_data.csv`** variant in that folder. The path variable
-# MAGIC **`trip_csv_path`** points specifically to **`trip.csv`** for the reads below.
-
-# COMMAND ----------
-
-# MAGIC %md
 # MAGIC ## 2. Default CSV read
-# MAGIC
-# MAGIC Spark's CSV default is **`header=False`**: every row is treated as data and
-# MAGIC columns get generic names (**`_c0`**, **`_c1`**, …). Only after you see that
-# MAGIC behavior does **`header=True`** make sense.
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### 2a. Without header
+# MAGIC ### 2. CSV read Without header
 # MAGIC
 # MAGIC Read **`trip.csv`** with no options — the first line of the file (the real
 # MAGIC column names) is ingested as an ordinary data row.
