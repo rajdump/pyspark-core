@@ -42,7 +42,7 @@ print(f"practice_output_path = {practice_output_path}")
 # MAGIC %md
 # MAGIC ## 1. Source path
 # MAGIC
-# MAGIC **`trip/trip.csv` and `bad_trip_data.csv`** dataset's was copied into the landing volume in Notebook 01.
+# MAGIC **`trip.csv`** was copied into the landing volume in Notebook 01.
 
 # COMMAND ----------
 
@@ -55,7 +55,7 @@ display(dbutils.fs.ls(f"{landing_root}/trip"))
 # MAGIC
 # MAGIC ### 2a. Without header
 # MAGIC
-# MAGIC Read `trip.csv` without any CSV options set. 
+# MAGIC Read `trip.csv` without any CSV options set.
 # MAGIC
 # MAGIC Since `header=True` is not specified, Spark considers the first line as a data row rather than using it as column names.
 
@@ -69,7 +69,7 @@ trip_no_header.show(3)
 # MAGIC %md
 # MAGIC ### 2b. With **`header=True`**
 # MAGIC
-# MAGIC Tell Spark to use the first row as column names. But still schema inference is off, every column remains **`string`**.
+# MAGIC Tell Spark to use the first row as column names. Schema inference is still off, so every column stays **`string`**.
 
 # COMMAND ----------
 
@@ -190,7 +190,7 @@ trip_via_struct.printSchema()
 # MAGIC
 # MAGIC A **malformed record** is a row that Spark cannot parse using the schema.
 # MAGIC
-# MAGIC For example, if `trip_distance_miles` is defined as `decimal(8,2)` but the value is `string` type, that row is malformed.
+# MAGIC For example, if **`trip_distance_miles`** is defined as **`decimal(8,2)`** but the value is **`not_a_distance`**, that row is malformed.
 # MAGIC
 # MAGIC The **`mode`** option controls what Spark does with malformed records:
 # MAGIC
@@ -212,7 +212,6 @@ trip_via_struct.printSchema()
 malformed_csv_path = f"{malformed_demo_path}bad_trips.csv"
 malformed_schema = "trip_id int, service_type string, trip_distance_miles decimal(8,2)"
 
-# Ensure the target directory exists before writing
 dbutils.fs.mkdirs(malformed_demo_path)
 
 dbutils.fs.put(
@@ -254,8 +253,6 @@ except Exception as exc:
 
 # MAGIC %md
 # MAGIC ### 6c. `PERMISSIVE` — keep the row, null the bad value
-# MAGIC
-# MAGIC **`PERMISSIVE`** is the default mode.
 # MAGIC
 # MAGIC Spark keeps the malformed row and sets the invalid `trip_distance_miles` value to **`null`**.
 # MAGIC
