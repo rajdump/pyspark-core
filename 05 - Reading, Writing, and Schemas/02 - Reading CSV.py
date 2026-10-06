@@ -14,9 +14,7 @@
 # MAGIC %md
 # MAGIC ## Setup
 # MAGIC
-# MAGIC Attach **All Purpose or Serverless Cluster**
-# MAGIC
-# MAGIC
+# MAGIC Attach **all-purpose compute**.
 
 # COMMAND ----------
 
@@ -53,12 +51,9 @@ display(dbutils.fs.ls(f"{landing_root}/trip"))
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 2. Default CSV read
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ### 2. CSV read Without header
+# MAGIC ## 2. CSV header
+# MAGIC
+# MAGIC ### 2a. Without header
 # MAGIC
 # MAGIC Read **`trip.csv`** with no options — the first line of the file (the real
 # MAGIC column names) is ingested as an ordinary data row.
@@ -74,18 +69,30 @@ trip_no_header.show(1, vertical=True)
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### 2b. With **`header=True`** — two equivalent syntaxes
+# MAGIC ### 2b. With **`header=True`**
 # MAGIC
 # MAGIC Tell Spark the first row is column names. Still no schema inference — every
-# MAGIC column stays **`string`**. Spark exposes two equivalent ways to read CSV:
+# MAGIC column stays **`string`**.
 
 # COMMAND ----------
-
-trip_strings_shorthand = spark.read.option("header", True).csv(trip_csv_path)
 
 trip_strings = (
     spark.read.format("csv").option("header", True).load(trip_csv_path)
 )
+
+trip_strings.printSchema()
+trip_strings.show(1, vertical=True)
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## 3. Two ways to write the read
+# MAGIC
+# MAGIC **`.csv(path)`** is shorthand for **`format("csv").load(path)`**.
+
+# COMMAND ----------
+
+trip_strings_shorthand = spark.read.option("header", True).csv(trip_csv_path)
 
 print("Shorthand — .option(...).csv(path):")
 trip_strings_shorthand.printSchema()
@@ -102,18 +109,11 @@ trip_strings.printSchema()
 
 # COMMAND ----------
 
-print("Sample row from trip_strings:")
-trip_strings.show(1, vertical=True)
-
-# COMMAND ----------
-
 # MAGIC %md
-# MAGIC ## 3. Schema inference
+# MAGIC ## 4. Schema inference
 # MAGIC
 # MAGIC **`inferSchema=True`** asks Spark to scan the file and guess column types.
-# MAGIC Convenient for exploration; less predictable in production. Use
-# MAGIC **`.show(1, vertical=True)`** on wide tables so one sample row is easy to
-# MAGIC read alongside **`printSchema()`**.
+# MAGIC Convenient for exploration; less predictable in production.
 
 # COMMAND ----------
 
@@ -137,7 +137,7 @@ trip_inferred.show(1, vertical=True)
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 4. Explicit schema
+# MAGIC ## 5. Explicit schema
 # MAGIC
 # MAGIC The production pattern: declare the contract up front and pass it to
 # MAGIC **`.schema(...)`**. Module 2 introduced two equivalent forms — a **DDL
@@ -146,7 +146,7 @@ trip_inferred.show(1, vertical=True)
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### 4a. DDL schema string
+# MAGIC ### 5a. DDL schema string
 # MAGIC
 # MAGIC A comma-separated list of **`column_name type`** pairs — the same style used
 # MAGIC in **`createDataFrame(..., schema_ddl)`** back in Module 2.
@@ -178,7 +178,7 @@ trip.show(1, vertical=True)
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### 4b. `StructType` schema
+# MAGIC ### 5b. `StructType` schema
 # MAGIC
 # MAGIC **`StructType`** is the same contract expressed as Python objects — useful
 # MAGIC when a schema is built or reused programmatically.
@@ -216,22 +216,15 @@ trip_via_struct.printSchema()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 5. Schema validation
+# MAGIC ## 6. Schema validation
 # MAGIC
-# MAGIC After any read, confirm three things before downstream steps: Spark's schema,
-# MAGIC column names, and a quick row sample. On small landing files, a row count is
-# MAGIC cheap sanity check too.
+# MAGIC The schema and a sample row were printed above. Also check the column names
+# MAGIC and the row count before downstream steps.
 
 # COMMAND ----------
 
-print("Spark schema:")
-trip.printSchema()
-
-print(f"\nColumn names ({len(trip.columns)} columns):")
+print(f"Column names ({len(trip.columns)} columns):")
 print(trip.columns)
-
-print("\nSample row:")
-trip.show(1, vertical=True)
 
 row_count = trip.count()
 print(f"\nRow count: {row_count} (expect 100 for the course trip file)")
@@ -239,16 +232,13 @@ print(f"\nRow count: {row_count} (expect 100 for the course trip file)")
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC **`printSchema()`** and **`.columns`** inspect metadata on the driver — they
-# MAGIC do not modify data, add steps to the logical plan, or trigger a Spark job.
-# MAGIC **`count()`** is an action — it executes the read plan and scans the file.
-# MAGIC In production jobs, row-count checks often catch empty files or partial loads
-# MAGIC early.
+# MAGIC **`.columns`** reads metadata only; **`count()`** is an action that scans
+# MAGIC the file.
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 6. Malformed records
+# MAGIC ## 7. Malformed records
 # MAGIC
 # MAGIC Do **not** edit the landed **`trip.csv`**. Write a tiny demo file under
 # MAGIC **`practice/`** and compare **`FAILFAST`**, **`PERMISSIVE`**, and
@@ -336,7 +326,7 @@ permissive_schema = f"{malformed_schema}, _corrupt_record string"
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 7. Light reshape
+# MAGIC ## 8. Light reshape
 # MAGIC
 # MAGIC Before writing, **`select`** a small column set for a downstream preview.
 # MAGIC This module stops at light reshape — deeper transforms belong in Module 6.
@@ -355,7 +345,7 @@ trip_subset.show(3)
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 8. CSV round trip
+# MAGIC ## 9. CSV round trip
 # MAGIC
 # MAGIC Write the subset to **`practice/trip_csv_roundtrip/`**, then read it back.
 # MAGIC CSV is still text on disk — Spark does **not** remember that
@@ -406,8 +396,8 @@ roundtrip_typed.show(1, vertical=True)
 # MAGIC %md
 # MAGIC We used **`.mode("overwrite")`** so re-running this cell replaces the prior
 # MAGIC folder. Save modes in depth — append, error, ignore — are covered in
-# MAGIC **07 - Write Patterns and Table Preview**. Parquet (next formats in this
-# MAGIC module) preserves types without this round-trip loss.
+# MAGIC **07 - Write Patterns and Table Preview**. Parquet preserves types without
+# MAGIC this round-trip loss — see **04 - Reading Parquet**.
 
 # COMMAND ----------
 
@@ -429,7 +419,7 @@ roundtrip_typed.show(1, vertical=True)
 # MAGIC   it with null and the original line in **`_corrupt_record`**;
 # MAGIC   **`DROPMALFORMED`** drops it
 # MAGIC - **CSV round trip** — writing CSV loses Spark types; re-apply a schema on
-# MAGIC   read (Parquet avoids this — coming up next)
+# MAGIC   read (Parquet avoids this — see **04 - Reading Parquet**)
 # MAGIC
 # MAGIC **Next:** **03 - Reading JSON** — read **`zone_lookup`** (JSON Lines) from
 # MAGIC the landing volume.
