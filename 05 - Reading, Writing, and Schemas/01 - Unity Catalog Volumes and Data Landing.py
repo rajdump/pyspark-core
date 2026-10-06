@@ -53,15 +53,15 @@ print(f"storage_credential = {storage_credential}")
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC > #### 1. Create the rideshare folder in ADLS
+# MAGIC > #### 1. Create the project folder in ADLS
 # MAGIC >
-# MAGIC > In the Azure Portal, create the `rideshare` folder inside the ADLS
-# MAGIC > container from your lab configuration. This folder is the storage root
-# MAGIC > the lab uses.
+# MAGIC > In the Azure Portal, create the project folder inside the ADLS
+# MAGIC > container from your lab configuration. This folder becomes the storage
+# MAGIC > root used by the lab.
 # MAGIC >
 # MAGIC > ```text
 # MAGIC > {container}/
-# MAGIC > └── rideshare/
+# MAGIC > └── {adls_folder}/
 # MAGIC > ```
 
 # COMMAND ----------
@@ -71,7 +71,7 @@ print(f"storage_credential = {storage_credential}")
 # MAGIC >
 # MAGIC > Register the `rideshare` ADLS path with Unity Catalog as External
 # MAGIC > Location `el_rideshare_dev`. Unity Catalog uses the existing Storage
-# MAGIC > Credential for access to that path.
+# MAGIC > Credential to access this ADLS path.
 
 # COMMAND ----------
 
@@ -127,12 +127,12 @@ CREATE EXTERNAL LOCATION IF NOT EXISTS el_rideshare_dev
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC > #### 4. Create the `rideshare_dev` catalog and `landing` schema
+# MAGIC > #### 4. Create the `rideshare_dev` Catalog and `landing` Schema
 # MAGIC >
-# MAGIC > `rideshare_dev` is the Catalog used by the course. Its managed location
-# MAGIC > is `{abfss_root}/uc-managed`.
+# MAGIC > `rideshare_dev` is the Catalog used by the course. Its managed storage
+# MAGIC > location is `{abfss_root}/uc-managed`.
 # MAGIC >
-# MAGIC > `rideshare_dev.landing` is the Schema for source-data objects.
+# MAGIC > `rideshare_dev.landing` is the Schema used for source-data objects.
 
 # COMMAND ----------
 
@@ -171,14 +171,17 @@ COMMENT 'Catalog for the rideshare development project'
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC > #### 5. Create the landing external volume
+# MAGIC > #### 5. Create the landing external Volume
 # MAGIC >
 # MAGIC > `rideshare_dev.landing.source_files` represents the `rideshare/landing`
-# MAGIC > ADLS folder. Later notebooks reach the source files at:
+# MAGIC > ADLS folder.
+# MAGIC >
+# MAGIC > Later notebooks access the source files through:
 # MAGIC >
 # MAGIC > `/Volumes/rideshare_dev/landing/source_files`
 # MAGIC >
-# MAGIC > This step also creates one folder per dataset under that Volume.
+# MAGIC > This step also creates the dataset folders used to organize the source
+# MAGIC > files under the Volume.
 
 # COMMAND ----------
 
@@ -218,13 +221,13 @@ display(dbutils.fs.ls(volume_path))
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC > #### 6. Copy the course source files into the landing volume
+# MAGIC > #### 6. Copy the course source files into the landing Volume
 # MAGIC >
-# MAGIC > Copy the sample files under `data/raw` into the matching dataset folders
-# MAGIC > in the landing Volume.
+# MAGIC > Copy the sample source files from `data/raw` into their corresponding
+# MAGIC > dataset folders in the landing Volume.
 # MAGIC >
-# MAGIC > Run this notebook from the course **Git folder** so `data/raw` can be
-# MAGIC > found.
+# MAGIC > Run this notebook from the course **Git folder** so the `data/raw`
+# MAGIC > path is available.
 
 # COMMAND ----------
 
@@ -269,9 +272,10 @@ for dst_rel in file_map.values():
 # MAGIC %md
 # MAGIC > #### 7. Create the processed output area
 # MAGIC >
-# MAGIC > `rideshare_dev.processed` holds the processed-output objects.
+# MAGIC > `rideshare_dev.processed` is the Schema used for processed-data objects.
+# MAGIC >
 # MAGIC > `rideshare_dev.processed.output_files` represents the
-# MAGIC > `rideshare/processed` ADLS folder, where later lessons write processed
+# MAGIC > `rideshare/processed` ADLS folder where later lessons write processed
 # MAGIC > files.
 # MAGIC >
 # MAGIC > The Volume may be empty at the end of this lab. That is expected.
@@ -313,9 +317,9 @@ except Exception as e:
 # MAGIC
 # MAGIC | Object | Purpose |
 # MAGIC |---|---|
-# MAGIC | `el_rideshare_dev` | Registers the `rideshare` ADLS path, using the Storage Credential |
-# MAGIC | `rideshare_dev` | Catalog for the course; managed location `{abfss_root}/uc-managed` |
-# MAGIC | `rideshare_dev.landing.source_files` | Landing Volume for the source files |
-# MAGIC | `rideshare_dev.processed.output_files` | Volume where later lessons write processed files |
+# MAGIC | `el_rideshare_dev` | External Location for the `rideshare` ADLS path |
+# MAGIC | `rideshare_dev` | Catalog used by the course, with managed storage at `{abfss_root}/uc-managed` |
+# MAGIC | `rideshare_dev.landing.source_files` | Landing Volume for the course source files |
+# MAGIC | `rideshare_dev.processed.output_files` | Processed Volume for files written by later lessons |
 # MAGIC
 # MAGIC **Next:** `02 - Reading CSV`
