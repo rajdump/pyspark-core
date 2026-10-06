@@ -51,9 +51,6 @@ print(f"practice_output_path = {practice_output_path}")
 # MAGIC ## 1. Source path
 # MAGIC
 # MAGIC **`trip/trip.csv`** was copied into the landing volume in Notebook 01.
-# MAGIC Format notebooks in this module read through **`/Volumes/...`** paths — Unity
-# MAGIC Catalog resolves those paths to your external storage without hardcoding
-# MAGIC **`abfss://`** URLs in every cell.
 
 # COMMAND ----------
 
@@ -94,14 +91,6 @@ trip_no_header.show(1, vertical=True)
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Column names are **`_c0`**, **`_c1`**, … and row 1 contains
-# MAGIC **`trip_id`**, **`service_type`**, … as **values** — not as schema. Legacy
-# MAGIC feeds without a header row look like this on purpose; our file **does** have
-# MAGIC a header, so we fix that next.
-
-# COMMAND ----------
-
-# MAGIC %md
 # MAGIC ### 2b. With **`header=True`** — two equivalent syntaxes
 # MAGIC
 # MAGIC Tell Spark the first row is column names. Still no schema inference — every
@@ -124,29 +113,14 @@ trip_strings.printSchema()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Both builds return the same schema. **`.csv(path)`** is compact shorthand;
-# MAGIC **`format("csv").load(path)`** is the generic DataSource API.
-# MAGIC
-# MAGIC **Recommended in this module:** **`format("csv").load(...)`** and
-# MAGIC **`format("csv").save(...)`** — the same **`format(...).load(...)`** pattern
-# MAGIC works for JSON, Parquet, Avro, and XML in the notebooks ahead, so pipelines
-# MAGIC stay consistent. Shorthand is fine for quick CSV-only exploration.
-# MAGIC
-# MAGIC The cells below use the **`format("csv")`** form. **`trip_strings`** is the
-# MAGIC DataFrame we carry forward.
+# MAGIC Both forms read the same CSV. See the **Reading CSV** lesson for the
+# MAGIC **`DataFrameReader`** chain. The remaining format notebooks use
+# MAGIC **`format(...).load(...)`**.
 
 # COMMAND ----------
 
 print("Sample row from trip_strings:")
 trip_strings.show(1, vertical=True)
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC Column names now match the file header, and every column is still **`string`**.
-# MAGIC That is Spark's safe default for CSV — text files do not embed type metadata.
-# MAGIC If you leave types as strings, numeric columns behave like text in filters and
-# MAGIC aggregations (Module 3 showed why typing matters).
 
 # COMMAND ----------
 
@@ -174,12 +148,8 @@ trip_inferred.show(1, vertical=True)
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Inference usually produces reasonable types on clean data, but it requires an
-# MAGIC **extra pass over the file** to sample values. On large or messy feeds, guesses
-# MAGIC can be wrong (for example, ID columns inferred as numbers when they should
-# MAGIC stay strings). Module 4 also reminded you that anything that forces Spark to
-# MAGIC inspect data — like **`count()`** — is an **action**. Treat inference as a
-# MAGIC trade-off: less upfront work, less control.
+# MAGIC Compare the inferred type of **`trip_distance_miles`** with the contract
+# MAGIC type **`decimal(8,2)`** in the next section.
 
 # COMMAND ----------
 
@@ -258,10 +228,7 @@ trip_via_struct.printSchema()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Use **`trip`** (DDL read) for the rest of this notebook. When the source
-# MAGIC layout is stable, explicit schemas — DDL or **`StructType`** — make pipelines
-# MAGIC repeatable and reviewable. Types apply at read time; no separate cast step
-# MAGIC is needed when the file matches the contract.
+# MAGIC Use **`trip`** (DDL read) for the rest of this notebook.
 
 # COMMAND ----------
 
@@ -300,21 +267,24 @@ print(f"\nRow count: {row_count} (expect 100 for the course trip file)")
 # MAGIC %md
 # MAGIC ## 6. Malformed records
 # MAGIC
-# MAGIC Real feeds arrive with bad rows — missing fields, extra commas, truncated
-# MAGIC lines. Do **not** edit the landed **`trip.csv`** to simulate this. Instead,
-# MAGIC write a tiny demo file under **`practice/`** and compare **`FAILFAST`**,
-# MAGIC **`PERMISSIVE`**, and **`DROPMALFORMED`**.
+# MAGIC Do **not** edit the landed **`trip.csv`**. Write a tiny demo file under
+# MAGIC **`practice/`** and compare **`FAILFAST`**, **`PERMISSIVE`**, and
+# MAGIC **`DROPMALFORMED`**. Row 2 stores text in the decimal column, so every read
+# MAGIC passes an explicit schema for Spark to parse against.
 
 # COMMAND ----------
 
 malformed_csv_path = f"{malformed_demo_path}bad_trips.csv"
+malformed_schema = (
+    "trip_id int, service_type string, trip_distance_miles decimal(8,2)"
+)
 
 dbutils.fs.mkdirs(malformed_demo_path)
 dbutils.fs.put(
     malformed_csv_path,
     """trip_id,service_type,trip_distance_miles
 1,Standard,5.54
-2,Premium
+2,Premium,not_a_distance
 3,Standard,4.44
 """,
     True,
@@ -325,8 +295,8 @@ print(f"Wrote demo file to {malformed_csv_path}")
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Row 2 is missing the distance field. **`FAILFAST`** stops the read at the
-# MAGIC first bad row — useful when bad data should halt the pipeline.
+# MAGIC **`not_a_distance`** cannot be parsed as **`decimal(8,2)`**. With
+# MAGIC **`FAILFAST`**, the first action that reads row 2 throws an error.
 
 # COMMAND ----------
 
@@ -335,6 +305,7 @@ try:
         spark.read.format("csv")
         .option("header", True)
         .option("mode", "FAILFAST")
+        .schema(malformed_schema)
         .load(malformed_csv_path)
         .show()
     )
@@ -345,14 +316,13 @@ except Exception as exc:
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC **`PERMISSIVE`** keeps good rows and parks corrupt lines in a
-# MAGIC **`_corrupt_record`** column so you can inspect or quarantine them later.
-# MAGIC Include **`_corrupt_record`** in your explicit schema — otherwise Spark
-# MAGIC will not surface the corrupt lines in a dedicated column.
+# MAGIC **`PERMISSIVE`** is the default. It keeps row 2 and sets
+# MAGIC **`trip_distance_miles`** to null. Add **`_corrupt_record`** to the schema
+# MAGIC to see the original line.
 
 # COMMAND ----------
 
-permissive_schema = "trip_id int, service_type string, trip_distance_miles decimal(8,2), _corrupt_record string"
+permissive_schema = f"{malformed_schema}, _corrupt_record string"
 
 (
     spark.read.format("csv")
@@ -367,8 +337,7 @@ permissive_schema = "trip_id int, service_type string, trip_distance_miles decim
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC **`DROPMALFORMED`** silently drops corrupt rows and returns only well-formed
-# MAGIC records — useful when bad rows should disappear without failing the job.
+# MAGIC **`DROPMALFORMED`** drops row 2 and returns only the rows that parse.
 
 # COMMAND ----------
 
@@ -376,6 +345,7 @@ permissive_schema = "trip_id int, service_type string, trip_distance_miles decim
     spark.read.format("csv")
     .option("header", True)
     .option("mode", "DROPMALFORMED")
+    .schema(malformed_schema)
     .load(malformed_csv_path)
     .show(truncate=False)
 )
@@ -406,13 +376,10 @@ trip_subset.show(3)
 # MAGIC
 # MAGIC Write the subset to **`practice/trip_csv_roundtrip/`**, then read it back.
 # MAGIC CSV is still text on disk — Spark does **not** remember that
-# MAGIC **`trip_distance_miles`** was a decimal. Reads in section 2b showed both
-# MAGIC syntaxes; the write below uses **`format("csv").save(...)`** (recommended).
-# MAGIC The shorthand **`.csv(...)`** equivalent is shown as a comment only.
+# MAGIC **`trip_distance_miles`** was a decimal.
 
 # COMMAND ----------
 
-# Recommended — consistent with other formats in this module
 trip_subset.write.format("csv").mode("overwrite").option("header", True).save(
     practice_output_path
 )
@@ -464,13 +431,6 @@ roundtrip_typed.show(1, vertical=True)
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC - **CSV syntax** — **`.csv(path)`** / **`.csv(...)`** shorthand and
-# MAGIC   **`format("csv").load(...)`** / **`format("csv").save(...)`** are
-# MAGIC   equivalent; prefer **`format("csv")`** in this module for consistency
-# MAGIC   across file formats
-# MAGIC - **Volume paths** — reads use
-# MAGIC   **`/Volumes/rideshare_dev/landing/source_files/...`**, not raw
-# MAGIC   **`abfss://`** URLs
 # MAGIC - **Default CSV read** — without **`header`**, Spark uses **`_c0`**, **`_c1`**, …
 # MAGIC   and treats every row as data; **`header=True`** uses the first row as
 # MAGIC   column names (still all **`string`** types without a schema)
@@ -480,8 +440,11 @@ roundtrip_typed.show(1, vertical=True)
 # MAGIC   pattern; types apply at read time
 # MAGIC - **Validation** — check **`printSchema()`**, column names, samples, and
 # MAGIC   row counts before trusting a landing file
-# MAGIC - **Malformed rows** — **`FAILFAST`** halts early; **`PERMISSIVE`** +
-# MAGIC   **`_corrupt_record`** quarantines bad lines; **`DROPMALFORMED`** drops them
+# MAGIC - **Malformed rows** — a value that cannot be parsed into its schema type,
+# MAGIC   or a row with a different number of values than the schema:
+# MAGIC   **`FAILFAST`** fails when an action reaches the row; **`PERMISSIVE`** keeps
+# MAGIC   it with null and the original line in **`_corrupt_record`**;
+# MAGIC   **`DROPMALFORMED`** drops it
 # MAGIC - **CSV round trip** — writing CSV loses Spark types; re-apply a schema on
 # MAGIC   read (Parquet avoids this — coming up next)
 # MAGIC
