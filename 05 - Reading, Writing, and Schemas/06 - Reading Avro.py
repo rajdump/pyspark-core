@@ -209,7 +209,8 @@ roundtrip_embedded.show(1, vertical=True)
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Avro keeps the written data types when Spark reads the output again.
+# MAGIC For the data types used in this lesson, the types are available again when
+# MAGIC Spark reads the Avro output.
 # MAGIC **`.mode("overwrite")`** lets the practice output be recreated on each run.
 
 # COMMAND ----------
@@ -222,6 +223,6 @@ roundtrip_embedded.show(1, vertical=True)
 # MAGIC - **No `inferSchema`** — Spark reads the column names and data types from the writer schema.
 # MAGIC - **Explicit schema** — **`.schema(...)`** accepts a DDL string or a **`StructType`**.
 # MAGIC - **Field matching** — Avro fields are matched by name, not by position.
-# MAGIC - **Avro round trip** — Spark writes a folder of Avro part files, and the written data types are available again on read.
+# MAGIC - **Avro round trip** — Spark writes a folder of Avro part files. For the data types used in this lesson, the types are available again on read.
 # MAGIC
 # MAGIC **Next:** **07 - Write Patterns and Table Preview**
