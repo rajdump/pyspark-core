@@ -9,7 +9,6 @@
 # MAGIC - Explain why Parquet does not need **`inferSchema`**
 # MAGIC - Read Parquet without a schema and with an explicit schema
 # MAGIC - Explain how Parquet matches schema columns to file columns
-# MAGIC - Recognize what happens when an explicit schema does not match the file
 # MAGIC - Write Parquet and read it back with its types
 
 # COMMAND ----------
@@ -155,97 +154,7 @@ trip_time_via_struct.printSchema()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 6. When the schema and the file differ
-# MAGIC
-# MAGIC A schema that does not match the file can still produce a DataFrame. The next
-# MAGIC cells read **`trip_time.parquet`** with a wrong schema on purpose.
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ### 6a. File has `int`, schema declares `bigint`
-
-# COMMAND ----------
-
-mismatch_widen = (
-    spark.read.format("parquet")
-    .schema("trip_id bigint, trip_date date, hour_of_day bigint")
-    .load(trip_time_parquet_path)
-)
-
-mismatch_widen.printSchema()
-mismatch_widen.select("hour_of_day").show(2)
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC **`hour_of_day`** is read as **`bigint`** and the values are kept.
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ### 6b. File has `date`, schema declares `int`
-
-# COMMAND ----------
-
-mismatch_bad_type = (
-    spark.read.format("parquet")
-    .schema("trip_id bigint, trip_date int, hour_of_day int")
-    .load(trip_time_parquet_path)
-)
-
-mismatch_bad_type.printSchema()
-mismatch_bad_type.select("trip_date").show(2)
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC The read succeeds, but **`trip_date`** shows the stored day number (days since
-# MAGIC **`1970-01-01`**), so **`20522`** is **`2026-03-10`**, not a date you can use
-# MAGIC as a **`date`**.
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ### 6c. Column in the schema but not in the file
-
-# COMMAND ----------
-
-mismatch_extra = (
-    spark.read.format("parquet")
-    .schema("trip_id bigint, trip_date date, hour_of_day int, city string")
-    .load(trip_time_parquet_path)
-)
-
-mismatch_extra.select("city").show(2)
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ### 6d. Column in the file but not in the schema
-
-# COMMAND ----------
-
-mismatch_omit = (
-    spark.read.format("parquet")
-    .schema("trip_id bigint, trip_date date")
-    .load(trip_time_parquet_path)
-)
-
-mismatch_omit.printSchema()
-mismatch_omit.show(2)
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC **`city`** is **`null`** for every row, and **`hour_of_day`** is not read.
-# MAGIC None of these reads raised an error, so keep the explicit schema aligned with
-# MAGIC the file. The rest of the notebook uses **`trip_time`** from section 5a.
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## 7. Light reshape
+# MAGIC ## 6. Light reshape
 # MAGIC
 # MAGIC Before writing the Parquet output, use **`select()`** and rename **`hour_of_day`** to **`pickup_hour`**.
 
@@ -262,7 +171,7 @@ trip_time_subset.show(3)
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 8. Parquet round trip
+# MAGIC ## 7. Parquet round trip
 # MAGIC
 # MAGIC Write the subset to **`practice/trip_time_parquet_roundtrip/`** using **`mode("overwrite")`**, so each re-run replaces the existing data in that folder. Then read the Parquet output back into Spark.
 # MAGIC
@@ -300,8 +209,7 @@ roundtrip_typed.printSchema()
 # MAGIC
 # MAGIC - **Parquet format** — binary and column-oriented; each file stores its schema in the footer.
 # MAGIC - **Reading without a schema** — Spark reads column names and types from the footer. No **`inferSchema`** is needed.
-# MAGIC - **Explicit schema** — pass either a **DDL string** or a **`StructType`** to **`.schema(...)`** to state the expected contract. Parquet columns are matched **by name**.
-# MAGIC - **Schema mismatch** — a mismatched schema can still produce a DataFrame with changed types, **`null`** columns, or missing columns, so keep the schema aligned with the file.
+# MAGIC - **Explicit schema** — pass either a **DDL string** or a **`StructType`** to **`.schema(...)`**. Parquet columns are matched **by name**.
 # MAGIC - **Parquet round trip** — Spark writes a folder of **`part-`** files. Parquet keeps the Spark data types, unlike CSV and JSON.
 # MAGIC
 # MAGIC **Next:** **05 - Reading XML** — read **`drivers`** from the landing volume.
