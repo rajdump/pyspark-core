@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 06 - Reading Avro
 # MAGIC
@@ -73,10 +77,6 @@ display(dbutils.fs.ls(f"{landing_root}/payment"))
 
 # MAGIC %md
 # MAGIC ## 2. Reading Avro
-# MAGIC
-# MAGIC Avro has no **`spark.read.avro(...)`** shorthand. Use
-# MAGIC **`format("avro").load(...)`**.
-# MAGIC
 # MAGIC Spark gets the column names and data types from the writer schema in the
 # MAGIC file header, so it does not need **`inferSchema`**.
 
@@ -205,13 +205,6 @@ roundtrip_embedded = spark.read.format("avro").load(practice_output_path)
 print("Re-read without explicit schema (types come from Avro metadata):")
 roundtrip_embedded.printSchema()
 roundtrip_embedded.show(1, vertical=True)
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC For the data types used in this lesson, the types are available again when
-# MAGIC Spark reads the Avro output.
-# MAGIC **`.mode("overwrite")`** lets the practice output be recreated on each run.
 
 # COMMAND ----------
 
