@@ -28,7 +28,7 @@ drivers_xml_path = f"{landing_root}/drivers/drivers.xml"
 
 # Writing path
 practice_root = "/Volumes/rideshare_dev/processed/output_files/practice"
-practice_output_path = f"{practice_root}/drivers_xml_roundtrip/"
+practice_output_path = f"{practice_root}/drivers_json_roundtrip/"
 
 print(f"drivers_xml_path = {drivers_xml_path}")
 print(f"practice_output_path = {practice_output_path}")
@@ -163,9 +163,9 @@ drivers_subset.show(5, truncate=False)
 # MAGIC %md
 # MAGIC ## 7. Practice write
 # MAGIC
-# MAGIC Write the flat subset to **`practice/drivers_xml_roundtrip/`** as JSON using **`mode("overwrite")`**, so each re-run replaces the existing data in that folder. Then read the output back.
+# MAGIC The notebook reads XML into a DataFrame, selects a smaller flat subset, and writes that result as JSON. The original **`drivers.xml`** file is unchanged.
 # MAGIC
-# MAGIC The lesson goal is the XML read, so the output is written as JSON, not XML.
+# MAGIC Write the subset to **`practice/drivers_json_roundtrip/`** using **`mode("overwrite")`**, so each re-run replaces the existing data in that folder. Then read the JSON output back.
 
 # COMMAND ----------
 
