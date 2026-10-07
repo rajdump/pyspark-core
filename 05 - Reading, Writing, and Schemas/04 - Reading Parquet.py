@@ -104,9 +104,8 @@ print(f"Row count: {trip_time_embedded.count()} (expect 100 for the course trip_
 # MAGIC %md
 # MAGIC ## 5. Explicit schema
 # MAGIC
-# MAGIC Parquet already stores its types, but an explicit schema states what the
-# MAGIC pipeline expects. Pass it to **`.schema(...)`** as a **DDL string** or a
-# MAGIC **`StructType`**.
+# MAGIC Define the column names and types, then pass them to **`.schema(...)`** as a
+# MAGIC **DDL string** or a **`StructType`**.
 
 # COMMAND ----------
 
