@@ -175,7 +175,7 @@ dbutils.fs.put(
 {"location_id": 2, "borough_name": "Brooklyn", "zone_name": "Williamsburg"}
 {"location_id": 3, "borough_name": "Queens", "zone_name": "Astoria", "service_zone": "Boro Zone", "region": "NYC"}
 """,
-    True,
+    overwrite=True,
 )
 
 schema_demo = spark.read.format("json").schema(zone_schema_ddl).load(schema_demo_path)
@@ -204,7 +204,7 @@ dbutils.fs.put(
   "service_zone": "Demo Zone"
 }
 """,
-    True,
+    overwrite=True,
 )
 
 print(f"Wrote multiline demo to {multiline_json_path}")

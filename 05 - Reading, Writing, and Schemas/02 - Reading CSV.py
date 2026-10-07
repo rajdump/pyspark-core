@@ -224,7 +224,7 @@ dbutils.fs.put(
 2,Premium,not_a_distance
 3,Standard,4.44
 """,
-    True,
+    overwrite=True,
 )
 
 print(f"Wrote demo file to {malformed_csv_path}")
