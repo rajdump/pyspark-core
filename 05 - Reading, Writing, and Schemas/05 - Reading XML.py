@@ -66,7 +66,8 @@ print(dbutils.fs.head(drivers_xml_path, 700))
 # MAGIC %md
 # MAGIC ## 3. Reading XML
 # MAGIC
-# MAGIC Without **`rowTag`**, the read fails.
+# MAGIC Without **`rowTag`**, the read fails. With **`.option("rowTag", "driver")`**,
+# MAGIC every **`<driver>`** element becomes one row.
 
 # COMMAND ----------
 
@@ -74,11 +75,6 @@ try:
     spark.read.format("xml").load(drivers_xml_path).show(1)
 except Exception as exc:
     print(f"{type(exc).__name__}: {str(exc)[:400]}")
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC With **`.option("rowTag", "driver")`**, every **`<driver>`** element becomes one row.
 
 # COMMAND ----------
 
@@ -156,9 +152,7 @@ drivers_subset.show(5, truncate=False)
 # MAGIC %md
 # MAGIC ## 7. Practice write
 # MAGIC
-# MAGIC The notebook reads XML into a DataFrame, selects a smaller flat subset, and writes that result as JSON. The original **`drivers.xml`** file is unchanged.
-# MAGIC
-# MAGIC Write the subset to **`practice/drivers_json_roundtrip/`** using **`mode("overwrite")`**, so each re-run replaces the existing data in that folder. Then read the JSON output back.
+# MAGIC Write the flat subset as JSON to **`practice/drivers_json_roundtrip/`** using **`mode("overwrite")`**, so each re-run replaces the existing data in that folder. Then read the JSON output back. The original **`drivers.xml`** file is unchanged.
 
 # COMMAND ----------
 
@@ -179,8 +173,7 @@ roundtrip.show(3, truncate=False)
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC - **`rowTag`** — tells Spark which XML element becomes one DataFrame row. Without it, the read fails.
-# MAGIC - **XML read** — use **`format("xml").option("rowTag", ...).load(path)`** or the shorthand **`.xml(path, rowTag=...)`**.
+# MAGIC - **XML read** — use **`format("xml").option("rowTag", ...).load(path)`** or **`.xml(path, rowTag=...)`**. **`rowTag`** sets which element becomes one row; without it, the read fails.
 # MAGIC - **Schema inference** — without a schema, Spark infers the column names and types, including nested structures.
 # MAGIC - **Nested columns** — **`vehicle`** is a struct, and **`trips_assigned`** is a struct containing an array of trip IDs.
 # MAGIC - **Nested field selection** — use dot notation such as **`vehicle.make`** to select a field inside a struct.
