@@ -25,8 +25,11 @@
 
 from pyspark.sql import functions as F
 
+# Reading path
 landing_root = "/Volumes/rideshare_dev/landing/source_files"
 drivers_xml_path = f"{landing_root}/drivers/drivers.xml"
+
+# Writing path
 practice_root = "/Volumes/rideshare_dev/processed/output_files/practice"
 practice_output_path = f"{practice_root}/drivers_xml_roundtrip/"
 

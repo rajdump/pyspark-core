@@ -24,8 +24,11 @@
 from pyspark.sql import functions as F
 from pyspark.sql.types import DateType, IntegerType, LongType, StructField, StructType
 
+# Reading path
 landing_root = "/Volumes/rideshare_dev/landing/source_files"
 trip_time_parquet_path = f"{landing_root}/trip_time/trip_time.parquet"
+
+# Writing path
 practice_root = "/Volumes/rideshare_dev/processed/output_files/practice"
 practice_output_path = f"{practice_root}/trip_time_parquet_roundtrip/"
 

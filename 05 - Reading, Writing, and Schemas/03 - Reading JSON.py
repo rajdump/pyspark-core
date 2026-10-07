@@ -24,8 +24,11 @@
 from pyspark.sql import functions as F
 from pyspark.sql.types import IntegerType, StringType, StructField, StructType
 
+# Reading path
 landing_root = "/Volumes/rideshare_dev/landing/source_files"
 zone_json_path = f"{landing_root}/zone_lookup/zone_lookup.json"
+
+# Writing paths
 practice_root = "/Volumes/rideshare_dev/processed/output_files/practice"
 practice_output_path = f"{practice_root}/zone_lookup_json_roundtrip/"
 schema_demo_dir = f"{practice_root}/zone_lookup_schema_demo/"

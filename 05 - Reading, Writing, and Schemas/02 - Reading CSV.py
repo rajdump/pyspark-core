@@ -28,8 +28,11 @@ from pyspark.sql.types import (
     StructType,
 )
 
+# Reading path
 landing_root = "/Volumes/rideshare_dev/landing/source_files"
 trip_csv_path = f"{landing_root}/trip/trip.csv"
+
+# Writing paths
 practice_root = "/Volumes/rideshare_dev/processed/output_files/practice"
 practice_output_path = f"{practice_root}/trip_csv_roundtrip/"
 malformed_demo_path = f"{practice_root}/malformed_csv_demo/"
