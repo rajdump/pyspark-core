@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 05 - Reading XML
 # MAGIC
@@ -125,17 +129,6 @@ drivers.select(
     F.col("vehicle"),
     F.col("trips_assigned"),
 ).show(2, truncate=False)
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC | Column | Type | What it holds |
-# MAGIC |--------|------|---------------|
-# MAGIC | **`vehicle`** | struct | One object with the fields `make`, `model`, `year`, and `body_type` |
-# MAGIC | **`trips_assigned`** | struct containing an array | A `trip_id` field holding a list of trip IDs |
-# MAGIC
-# MAGIC **`trips_assigned`** stays nested in this lesson. Repeated values are flattened
-# MAGIC in Module 6.
 
 # COMMAND ----------
 
