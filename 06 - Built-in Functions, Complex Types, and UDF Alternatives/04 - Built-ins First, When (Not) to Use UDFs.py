@@ -34,6 +34,7 @@
 from pyspark.sql import functions as F
 from pyspark.sql.types import StringType
 
+# Reading path
 curated_root = "/Volumes/rideshare_dev/processed/output_files/curated"
 curated_trip_path = f"{curated_root}/trip"
 curated_payment_path = f"{curated_root}/payment"

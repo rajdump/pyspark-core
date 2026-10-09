@@ -35,12 +35,13 @@
 
 from pyspark.sql import functions as F
 
+# Reading path
 landing_root = "/Volumes/rideshare_dev/landing/source_files"
-curated_root = "/Volumes/rideshare_dev/processed/output_files/curated"
-
 trip_source_path = f"{landing_root}/trip/bad_trip_data.csv"
 payment_source_path = f"{landing_root}/payment/bad_payment_data.csv"
 
+# Writing path
+curated_root = "/Volumes/rideshare_dev/processed/output_files/curated"
 curated_trip_path = f"{curated_root}/trip"
 curated_payment_path = f"{curated_root}/payment"
 
