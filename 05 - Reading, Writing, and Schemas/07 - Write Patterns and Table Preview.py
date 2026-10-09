@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 07 - Write Patterns and Table Preview
 # MAGIC
@@ -18,8 +22,7 @@
 # MAGIC %md
 # MAGIC ## Setup
 # MAGIC
-# MAGIC Attach **all-purpose compute**. The next cell sets the source path, the
-# MAGIC practice output paths, and the managed table name.
+# MAGIC Attach **all-purpose compute**.
 
 # COMMAND ----------
 
