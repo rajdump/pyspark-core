@@ -4,12 +4,20 @@
 # MAGIC
 # MAGIC In this notebook, we read nested `drivers` XML, work with struct and array
 # MAGIC fields, and write a flattened `drivers_flat` dataset as Parquet.
+# MAGIC
+# MAGIC ## Learning objectives
+# MAGIC
+# MAGIC - Access fields inside a struct
+# MAGIC - Count array elements with `F.size()`
+# MAGIC - Flatten an array with `F.explode()` and compare it with `F.explode_outer()`
+# MAGIC - Write a flattened dataset as Parquet
+
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Setup
 # MAGIC
-# MAGIC Import Spark's built-in functions and define the source and output paths.
+# MAGIC Attach **all-purpose compute**.
 
 # COMMAND ----------
 
