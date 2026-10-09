@@ -101,7 +101,7 @@ else:
 #   - Does NOT touch practice/ or managed tables
 # -------------------------------------------------------
 
-RESET_CURATED_OUTPUTS = True  # ← Change to True, then run this cell
+RESET_CURATED_OUTPUTS = False  # ← Change to True, then run this cell
 
 if RESET_CURATED_OUTPUTS:
     clear_volume_contents(curated_path)
