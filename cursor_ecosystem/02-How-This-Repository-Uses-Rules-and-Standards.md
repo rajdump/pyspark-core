@@ -2,7 +2,7 @@
 
 [Agents and Cursor Rules](01-Agents-and-Cursor-Rules.md) explains the general mechanism behind `AGENTS.md`, Cursor rules, canonical documents, and commands.
 
-This file is the living routing model for **this repository**. Declared line-count measurements and test logs live in [Markdown Context Routing Optimization](04-Markdown-Context-Routing-Optimization.md).
+This file is the living routing model for **this repository**.
 
 ---
 
@@ -53,7 +53,7 @@ It has five sections, ordered by what an agent needs first:
 | Section | Role |
 | --- | --- |
 | **Hard constraints** | Batch-only scope, Databricks source `.py` notebooks and never `.ipynb`, no local Spark execution, and no invented facts |
-| **Author-only writes** | The three writes an agent must not perform unsolicited |
+| **Author-only writes** | The two writes an agent must not perform unsolicited |
 | **Read for facts** | The numbered source-precedence chain |
 | **Authoring workflows** | The five slash commands, plus the rules to load standards on demand and to never let prior chat replace a required read |
 | **Local checks** | `uv`, `ruff`, and `mypy` commands, and which pre-existing findings to leave alone |
@@ -68,7 +68,7 @@ It has five sections, ordered by what an agent needs first:
 | Detailed authoring and engineering rules | `docs/standards/` |
 | Learner overview and technical baseline | root `README.md` |
 
-Deeper facts are not copied into `AGENTS.md`. It names the dataset document rather than listing tables, and names the root `README.md` rather than restating the runtime baseline or the Git-to-Databricks workflow.
+Deeper facts are not copied into `AGENTS.md`. It names the dataset document rather than listing tables, and names the root `README.md` rather than restating the runtime baseline. Its opening paragraph summarizes the Git-to-Databricks workflow in one sentence; the steps live in the root `README.md`.
 
 **Read for facts** is the canonical home of source precedence. `vault/decisions.md` points to it instead of keeping a second copy, since `vault/` is itself context-only in that chain.
 
@@ -111,6 +111,8 @@ Detailed project rules live in `docs/standards/` and `docs/data/`.
 | `docs/standards/compute-validation-policy.md` | Compute selection and validation order |
 | `docs/standards/permissions-and-governance.md` | Azure RBAC, workspace permissions, Unity Catalog privileges, and minimum-privilege guidance |
 | `docs/standards/standards-authoring.md` | Meta-rules for writing standards; no lesson consumers |
+| `docs/standards/command-authoring.md` | Structure of slash-command files in `.cursor/commands/` |
+| `docs/standards/rule-authoring.md` | Structure of Cursor project rules in `.cursor/rules/*.mdc` |
 | `docs/data/dataset-overview.md` | Schemas, join keys, and physical layout |
 
 The Cursor rules and commands point to these documents instead of copying their detailed content.
@@ -374,6 +376,6 @@ README command (Path B)
 
 This repository has no `alwaysApply: true` project rule and no Apply Manually project rule.
 
-It uses two Apply to Specific Files rules and one Apply Intelligently rule.
+It uses three Apply to Specific Files rules and one Apply Intelligently rule.
 
 Standalone Codex can use `AGENTS.md`, but it does not interpret Cursor `.mdc` rules or Cursor commands. A repository-wide constraint that must also apply outside Cursor should therefore live in `AGENTS.md`, not only in a Cursor-specific rule.

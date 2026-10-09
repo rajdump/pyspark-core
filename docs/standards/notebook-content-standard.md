@@ -4,9 +4,11 @@ This file is the canonical owner of Databricks notebook source format,
 notebook structure, cell boundaries, output-display conventions, pedagogy,
 and explanation style for learner-facing course content.
 
-Direct reader: `docs/standards/notebook-authoring-checklist.md`. Notebook
-commands and `.cursor/rules/learner-notebooks.mdc` receive these rules
-through the checklist. `.cursor/rules/course-authoring.mdc` receives
+Direct readers: `docs/standards/notebook-authoring-checklist.md`, and
+`/write-module-readme` ([[#Audience assumptions]] and [[#Production
+framing]] only). Notebook commands and
+`.cursor/rules/learner-notebooks.mdc` receive these rules through the
+checklist. `.cursor/rules/course-authoring.mdc` receives
 [[#Audience assumptions]] and [[#Production framing]] when editing module
 README learning objectives.
 
@@ -64,9 +66,9 @@ cell]] — not a prerequisites block:
 
 The first `%md` cell is the opening. It contains only:
 
-1. An H1 that exactly matches the notebook filename stem:
-   `# NN - Descriptive Title` (ASCII hyphen, zero-padded number, no
-   `Notebook ` prefix).
+1. An H1 that exactly matches the notebook filename stem,
+   `# NN - Descriptive Title` (filename rules: [[Notebook files]] in
+   `docs/standards/naming-conventions.md`).
 2. A short business or lesson-context introduction.
 3. One Markdown H2 whose heading text is Learning objectives, then 3–6
    observable bullets for teaching notebooks. Utility, setup, and cleanup
@@ -92,9 +94,8 @@ Compute, access-mode, source-path, cleanup-level, output-grain, and catalog
 notes belong on a post-opening setup or before-you-run `%md` cell, even
 when they only weaken a demonstration rather than hard-fail it.
 
-README Expected state never authorizes generated `.count()`, assertion,
-read-back, or verification cells. That rule is owned by
-`docs/standards/readme-authoring.md`.
+What README Expected state does and does not authorize in a notebook is
+owned by [[Notebook contracts]] in `docs/standards/readme-authoring.md`.
 
 ## Notebook-level structure
 

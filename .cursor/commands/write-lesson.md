@@ -6,7 +6,6 @@ Reads:
 - `docs/standards/notebook-authoring-checklist.md`
   - [[Full-lesson manifest]], [[Command target selection]],
     [[Full-lesson bar]], [[Validation gate checks]]
-  - [[Command boundaries]], which this command must follow
   - [[Conditional reads]], only those that apply to the target
 - `docs/standards/readme-authoring.md`
   - [[Notebook contracts]]
@@ -25,9 +24,8 @@ Guards — stop before proceeding when:
   asked to replace it
 
 Steps:
-1. Match the filename to `## Notebook NN — Title` ([[Notebook contracts]]).
-   Take number and title, then apply [[Notebook files]]. Lesson flow is the
-   topic source of truth.
+1. Resolve the target's filename and topic source through
+   [[Command target selection]].
 2. Read the sources selected by the [[Full-lesson manifest]] and any
    applicable [[Conditional reads]], including the completed sibling from
    manifest item 7.
@@ -39,7 +37,6 @@ Verify: the lesson satisfies the [[Full-lesson bar]] and
 
 Boundaries:
 - Automatic-write restrictions: `AGENTS.md`, [[Author-only writes]].
-- This command does not perform the authoring-quality review or runtime
-  validation.
+- Scope limits: [[Command boundaries]].
 
 Next: `/validate-notebook`.

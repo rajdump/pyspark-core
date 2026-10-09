@@ -59,15 +59,9 @@ Sources: [README — Development workflow](../README.md#development-workflow),
 
 ### D-005 — Documentation owners
 
-| Artifact | Owns |
-|---|---|
-| `COURSE_MODULES.md` | Roadmap, prerequisites, production relevance, status |
-| Module `README.md` | Lesson design, outputs, minimum privileges |
-| `docs/data/dataset-overview.md` | Schemas, keys, paths, pipeline contracts |
-| `docs/standards/` | Shared authoring and policy |
-| `AGENTS.md` | Agent constraints and source precedence |
-
-Agents do not auto-update roadmap status.
+Each fact has one owning document; the owner list and precedence live in
+[AGENTS — Read for facts](../AGENTS.md#read-for-facts). Agents do not
+auto-update roadmap status.
 
 ## Data and pipeline
 
@@ -81,16 +75,11 @@ Source: [dataset overview](../docs/data/dataset-overview.md)
 
 ### D-007 — Phase II pipeline progression
 
-```mermaid
-flowchart LR
-    M5[Module 05 landing] --> M6[Module 06 curated]
-    M6 --> M7[Module 07 managed Delta]
-    M7 --> M8[Module 08 KPI Delta]
-    M8 --> M9[Module 09 SQL synthesis]
-```
+Modules 05–09 build one pipeline: landing → curated → managed Delta → KPI
+Delta → SQL synthesis (diagram: [[home#Teaching pipeline (Modules 05–09)]]).
 
-Modules after 05 do not read `practice/`. Module 10 teaches Delta on isolated
-lab objects and does not mutate teaching tables.
+Modules 06–09 do not read `practice/`. Module 10 uses isolated lab folders
+under `practice/` and lab tables; it does not mutate teaching tables.
 
 Source: [dataset overview — Module pipeline](../docs/data/dataset-overview.md#module-pipeline)
 
@@ -159,22 +148,18 @@ Sources: [Module 03 README](../03%20-%20Data%20Cleaning,%20NULL%20Semantics,%20a
 
 ### D-015 — Module 05 primary source formats
 
-| Dataset | Format |
-|---|---|
-| `trip` | CSV |
-| `trip_time` | Parquet |
-| `payment` | Avro |
-| `zone_lookup` | JSON Lines (22 rows — not the 20-row Parquet alternate) |
-| `drivers` | XML |
+Module 05 lands **one** primary format per dataset; formats per dataset are in
+[dataset overview — Source files](../docs/data/dataset-overview.md#source-files).
 
 Source: [Module 05 README](../05%20-%20Reading,%20Writing,%20and%20Schemas/README.md)
 
 ### D-016 — Module 06 curated outputs
 
-`curated/trip/` (106 rows), `curated/payment/` (105 rows),
-`curated/drivers_flat/`; `service_type` uppercase; `payment_method` lowercase;
-`UNKNOWN` / `unknown` are string sentinels. Derived enrichments stay in curated
-sources — they do not auto-flow to Module 07 targets.
+Module 06 writes curated Parquet `trip`, `payment`, and `drivers_flat`;
+`UNKNOWN` / `unknown` are string sentinels, not NULL. Derived enrichments stay
+in curated sources — they do not auto-flow to Module 07 targets. Grain, row
+counts, and schemas:
+[dataset overview — Module 6](../docs/data/dataset-overview.md#module-6--built-in-functions-complex-types-and-udf-alternatives).
 
 Source: [Module 06 README](../06%20-%20Built-in%20Functions,%20Complex%20Types,%20and%20UDF%20Alternatives/README.md)
 
@@ -190,11 +175,9 @@ Source: [Module 07 README](../07%20-%20Joins%20and%20Set%20Operations/README.md)
 
 Approved 2026-08-05; runtime-verified.
 
-| Table | Grain | Rows × cols |
-|---|---|---|
-| `trip_enriched` | one row per `trip_id` | 106 × 16 |
-| `trip_driver_assignment` | one row per (`driver_id`, `trip_id`) | 100 × 13 |
-
+Module 07 writes managed Delta `trip_enriched` and `trip_driver_assignment`.
+Grain, row counts, and columns:
+[dataset overview — Module 7](../docs/data/dataset-overview.md#module-7--joins-and-set-operations).
 Excludes operational timing, full payment breakdown, and derived curated
 enrichments. Production medallion tables are built in Module **14**.
 
@@ -212,38 +195,16 @@ Source: [Module 08 README](../08%20-%20Aggregations%20and%20Window%20Functions/R
 
 ### D-020 — Module 08 KPI managed Delta tables
 
-| Table | Grain | Rows |
-|---|---|---|
-| `kpi_daily_trip_summary` | non-NULL `trip_date` | 14 |
-| `kpi_zone_performance` | pickup borough + zone | 20 |
-| `kpi_driver_productivity` | `driver_id` | 12 |
-
-Managed Delta via `saveAsTable`; cleanup via Module 05 **99** Level 4.
+Three `kpi_*` managed Delta tables via `saveAsTable`; cleanup via Module 05
+**99** Level 4. Grain and row counts:
+[dataset overview — Module 8](../docs/data/dataset-overview.md#module-8--aggregations-and-window-functions).
 
 Source: [Module 08 README](../08%20-%20Aggregations%20and%20Window%20Functions/README.md)
 
 ### D-021 — 21-module roadmap (Phase III–V)
 
 **Accepted 2026-08-13; extended to 21 modules.** [COURSE_MODULES](../COURSE_MODULES.md)
-is the live owner of titles and status. Module numbers below are the current
-ownership map — they supersede older references in D-008 and D-018.
-
-| Module | Ownership |
-|---:|---|
-| 10 | Delta foundations on lab objects (complete) |
-| 11 | Delta transactions, schema, maintenance, introductory `MERGE` |
-| 12 | Govern existing `landing` / `processed` assets |
-| 13 | Paper-design medallion — no objects created |
-| 14 | Full-refresh `bronze` / `silver` / `gold`; new landing volume; `src/` |
-| 15 | Production incremental `MERGE` |
-| 16 | Required batch Lakeflow Pipelines |
-| 17 | Testing and data quality |
-| 18 | Performance and Spark internals |
-| 19 | Lakeflow Jobs; `databricks.yml` from scratch |
-| 20 | Observability and operations |
-| 21 | Deployable capstone |
-
-Direct prerequisites: `9 → 10 → … → 21`.
+is the live owner of titles, per-module ownership, prerequisites, and status.
 
 ### D-022 — Security and portability
 
@@ -258,9 +219,10 @@ Source: [coding standards](../docs/standards/coding-standards.md)
 Tracked in [[progress#Backlog]] unless a new decision is needed:
 
 - Optional serverless compatibility check for Modules 07–08
-- Column- vs row-oriented files; warehouse vs lake vs lakehouse placement
-- Avro vs Parquet vs Delta positioning in later modules
 - Testing strategy detail (Module 17)
+
+Course-content topics awaiting placement are in
+[to_dos](../to_dos/to_dos.md).
 
 ## Known conflicts
 

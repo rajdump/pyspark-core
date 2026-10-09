@@ -115,7 +115,7 @@ uv sync
 ```
 
 `pyproject.toml` declares `ruff` and `mypy`, which are usable now, plus
-`pytest` for the test suite Module 16 introduces — no `tests/` directory
+`pytest` for the test suite Module 17 introduces — no `tests/` directory
 exists yet. `uv.lock` records the resolved versions.
 
 ```bash

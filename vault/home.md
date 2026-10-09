@@ -29,25 +29,9 @@ tags:
 See [[progress#At a glance]] for counts and [[progress#Current focus]] for the
 active module.
 
-| | |
-|---|---|
-| **Working on** | Module 11 — Delta Lake Transactions, Schema, and Maintenance |
-| **Last completed** | [Module 10 — Delta Lake Foundations](../10%20-%20Delta%20Lake%20Foundations/README.md) |
-| **Roadmap** | 10 complete · 11 started (Modules 12–21 not started) |
-| **Runtime baseline** | Databricks Runtime 17.3 LTS · Spark 4.0.0 · Python 3.12 |
-| **Status authority** | [COURSE_MODULES](../COURSE_MODULES.md) |
-
 ## Course phases
 
-Full module tables and status live in [COURSE_MODULES](../COURSE_MODULES.md).
-
-| Phase | Modules | State |
-|---|---:|---|
-| I — Language and engine foundations | 01–04 | Complete |
-| II — Core data engineering | 05–09 | Complete |
-| III — Lakehouse design and implementation | 10–14 | 10 complete; 11 started |
-| IV — Reliable batch pipelines | 15–16 | Not started |
-| V — Quality, delivery, and operations | 17–21 | Not started |
+Phases, module tables, and status live in [COURSE_MODULES](../COURSE_MODULES.md#phases).
 
 ## Teaching pipeline (Modules 05–09)
 
@@ -65,20 +49,7 @@ mutate the teaching tables above. Row counts, column contracts, and paths:
 
 ## Authoring workflow
 
-```mermaid
-flowchart LR
-    C[Cursor authoring] --> G[GitHub]
-    G --> D[Databricks Git folder]
-    D --> V[Azure Databricks run]
-```
-
-1. `/write-module-readme` or `/new-lesson` → `/write-lesson` → `/validate-notebook`
-2. `/review-module` when every notebook in the module is ready
-3. Run notebooks in Azure Databricks
-4. Update [[progress]] and [COURSE_MODULES](../COURSE_MODULES.md) when status changes
-
-Local `uv`, `ruff`, and `mypy` do not execute Spark. Spark, Delta, and Unity
-Catalog behavior is validated only in Azure Databricks.
+Slash commands and local checks: [AGENTS — Authoring workflows](../AGENTS.md#authoring-workflows).
 
 ## Quick links
 
@@ -91,9 +62,8 @@ Catalog behavior is validated only in Azure Databricks.
 
 ## Scope
 
-Batch data engineering only. Structured Streaming, Auto Loader, streaming
-tables, machine learning, and general Azure infrastructure administration are
-out of scope.
+Batch data engineering only — see [AGENTS — Hard constraints](../AGENTS.md#hard-constraints)
+and [[decisions#D-001 — Batch data engineering only|D-001]].
 
 ## Maintaining this vault
 

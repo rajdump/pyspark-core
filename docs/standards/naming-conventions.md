@@ -5,10 +5,11 @@ Catalog object naming rules for this repository.
 
 Direct readers: `docs/standards/notebook-authoring-checklist.md`,
 `docs/standards/coding-standards.md`, `.cursor/rules/course-authoring.mdc`
-([[#Module folders]] and [[#Notebook files]] only), and `/write-module-readme`.
-Notebook commands other than
-`/write-module-readme`, plus `.cursor/rules/learner-notebooks.mdc`, receive
-these rules through the checklist.
+and `/write-module-readme` ([[#Module folders]] and [[#Notebook files]]
+only), and `/new-lesson`, `/write-lesson`, and `/validate-notebook`
+([[#Notebook files]] only). `/review-module` and
+`.cursor/rules/learner-notebooks.mdc` receive these rules through the
+checklist.
 
 ## Module folders
 

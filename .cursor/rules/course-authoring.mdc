@@ -1,6 +1,6 @@
 ---
 description: Standards for course roadmap and README authoring
-globs: ["README.md", "COURSE_MODULES.md", "[0-9][0-9] - */README.md"]
+globs: ["COURSE_MODULES.md", "[0-9][0-9] - */README.md"]
 alwaysApply: false
 ---
 
@@ -27,8 +27,8 @@ For ad-hoc edits with no active command:
   names, then apply [[Required structure]] and the
   [[Design-complete definition]]. For folder or notebook naming, read
   [[Module folders]] and [[Notebook files]] in
-  `docs/standards/naming-conventions.md`. When editing
-  [[readme-authoring#Learning objectives|Learning objectives]], also read
+  `docs/standards/naming-conventions.md`. When editing the README's
+  Learning objectives, also read
   [[Audience assumptions]] and [[Production framing]] in
   `docs/standards/notebook-content-standard.md`.
 

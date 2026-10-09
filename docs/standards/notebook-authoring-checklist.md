@@ -10,7 +10,8 @@ what must be true at two content stages:
 A **bar** is a set of pass criteria. This file is the canonical owner of both
 bars and the command-specific read manifests. Direct readers are
 `/new-lesson`, `/write-lesson`, `/validate-notebook`, `/review-module`,
-`.cursor/rules/learner-notebooks.mdc`, and `AGENTS.md`.
+`.cursor/rules/learner-notebooks.mdc`, `.cursor/rules/course-authoring.mdc`,
+and `AGENTS.md`.
 
 ## At a glance
 
@@ -92,13 +93,16 @@ review and **runtime validation** for execution in Azure Databricks.
   and is a full lesson. For an explicit target, the file must exist; the
   Validation guards determine its content state. Every prior in-module
   planned notebook must have a file, and the immediately prior notebook must
-  be a full lesson.
+  be a full lesson, except as stated in [[#Module 11 scaffold exception]].
 - `/review-module` resolves the module only; it does not select an individual
   notebook.
 
-For Notebook 01, the Full-lesson and Validation manifests use the last
+For a module's first planned notebook (Notebook 01, or Notebook 00 when the
+module starts there), the Full-lesson and Validation manifests use the last
 numbered notebook of the previous module when it exists and is a full lesson.
-If that notebook is still a scaffold, stop and report the gap.
+Cleanup and utility notebooks, such as a `99 - ...` cleanup notebook, are not
+voice siblings; use the last numbered teaching notebook instead. If that
+notebook is still a scaffold, stop and report the gap.
 
 ## Command read manifests
 
@@ -121,6 +125,8 @@ Read:
    storage, the [[Module 5 parameterization]] section in
    `docs/standards/permissions-and-governance.md` and [[Permitted author
    defaults]] in `docs/standards/coding-standards.md`.
+9. When the target module has a `requirements/` folder, the approved BRDs
+   and mappings in it that the target notebook uses.
 
 Coding standards are not part of this manifest because a scaffold contains
 no runnable lesson code; item 8 is a scoped exception for safe setup
@@ -131,9 +137,10 @@ placeholders.
 Read:
 
 1. The target module README's selected contract: the matching
-   `## Notebook NN — Title` H2 plus its Next H2 when present; plus
-   [[Prerequisites]], [[Dataset]], and Shared paths when present, and
-   [[Minimum privileges required]] when present.
+   `## Notebook NN — Title` H2 plus its Next H2 when present; plus the
+   README's Prerequisites, Dataset, Shared paths and assets, and Minimum
+   privileges required sections when present (see [[Required structure]] in
+   `docs/standards/readme-authoring.md`).
 2. The target module row in `COURSE_MODULES.md` for **Production Relevance**
    when applying production framing.
 3. The full `docs/standards/notebook-content-standard.md`.
@@ -144,8 +151,11 @@ Read:
 6. The sections selected by [[#Dataset scope]].
 7. One completed sibling notebook for voice and cell structure: use the
    immediately prior in-module notebook after [[#Command target selection]]
-   confirms that it exists and is a full lesson. For Notebook 01, read the
-   last numbered notebook of the previous module when one exists.
+   confirms that it exists and is a full lesson. For a module's first
+   planned notebook, use the previous-module sibling selected in
+   [[#Command target selection]].
+8. When the target module has a `requirements/` folder, the approved BRDs
+   and mappings in it that the target notebook uses.
 
 Also apply [[#Conditional reads]] below.
 
@@ -162,7 +172,8 @@ comparison.
   terminology]]. If it is still a scaffold, tell the author to run
   `/write-lesson`.
 - Command target selection confirmed that every prior in-module file exists
-  and that the immediately prior notebook is a full lesson.
+  and that the immediately prior notebook is a full lesson, except as stated
+  in [[#Module 11 scaffold exception]].
 
 Then review the target notebook against the [[#Full-lesson bar]] and
 [[#Validation gate checks]]. Validation is read-only and does not run
@@ -189,6 +200,8 @@ Read:
 8. The [[Python identifiers]] section in
    `docs/standards/naming-conventions.md`.
 9. The sections selected by [[#Dataset scope]].
+10. When the target module has a `requirements/` folder, the approved BRDs
+    and mappings in it.
 
 Then apply the [[#Module-review bar]] below. Module review is read-only
 and does not run notebooks in Azure Databricks.
@@ -303,8 +316,8 @@ in Cursor — not runtime validation and not module-level review.
 - **Compute assumptions:** Compute-type or access-mode claims are documented
   by the applicable conditional standard when the lesson assumes them.
 - **README minimum privileges:** When the notebook uses Unity Catalog objects
-  beyond default learner access, the module `README.md` documents them under
-  [[Minimum privileges required]].
+  beyond default learner access, the module `README.md` documents them in
+  its Minimum privileges required section.
 - **Hidden session state:** The notebook runs after its own setup only — no
   dependency on variables, imports, or temp views from another notebook's
   session (see [[Notebook dependencies and execution state]] in
@@ -346,13 +359,21 @@ apply. A module passes `/review-module` only when all checks below pass:
   must run first. Exception: [[#Module 11 scaffold exception]].
 - **README minimum privileges:** When any notebook in the module uses Unity
   Catalog objects beyond default learner access, the module `README.md`
-  documents them under [[Minimum privileges required]].
+  documents them in its Minimum privileges required section.
 
 ## Module 11 scaffold exception
 
-Module 11 notebooks `02` and `03` may remain scaffolds. Do not fail **No
-unfinished scaffolds** for those two files. All other Module-review checks
-still apply.
+In `11 - Delta Lake Transactions, Schema, and Maintenance`,
+`02 - Schema Enforcement and Evolution.py` and `03 - Introductory MERGE.py`
+may remain scaffolds because both are still pending authoring. For those two
+files only:
+
+- `/review-module` does not fail **No unfinished scaffolds**. All other
+  Module-review checks still apply.
+- `/validate-notebook` on `04 - ACID and Optimistic Concurrency.py` does not
+  require the immediately prior notebook to be a full lesson. Every prior
+  planned file must still exist, and the completed sibling is the nearest
+  prior full lesson in the module.
 
 ## Command boundaries
 

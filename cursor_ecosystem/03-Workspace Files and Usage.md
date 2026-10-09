@@ -3,12 +3,12 @@
 Author-only reference. This is **not** a learner notebook.
 
 This repo is a **course authoring workspace**, not a Spark application.
-Learner notebooks live in numbered module folders (`01`–`09` so far).
+Learner notebooks live in numbered module folders (`01`–`11` so far).
 Everything else supports authoring, the shared rideshare dataset, local
 tooling, and Databricks Git sync.
 
 There is no `src/` package and no `tests/` folder yet. Those are planned
-for later modules (13 and 16).
+for later modules (14 and 17).
 
 ## How the pieces fit together
 
@@ -48,8 +48,9 @@ notebooks.
 | File | Usage |
 |---|---|
 | `README.md` | Learner-facing overview: who the course is for, DBR 17.3 LTS baseline, Git → Databricks workflow, where to start |
-| `COURSE_MODULES.md` | **Author-owned** 20-module roadmap: purpose, topics, prerequisites, production relevance, Complete / Started / Not Started. Agents must not update status here unless asked |
+| `COURSE_MODULES.md` | **Author-owned** 21-module roadmap: purpose, topics, prerequisites, production relevance, Complete / Started / Not Started. Agents must not update status here unless asked |
 | `AGENTS.md` | Pointer file for Cursor/agents: what the project is, where standards live, what not to auto-write |
+| `LICENSE` | Copyright notice; all rights reserved |
 
 ## 2. Shared dataset
 
@@ -60,7 +61,7 @@ The same small rideshare dataset (`trip`, `trip_time`, `payment`,
 
 | File | Usage |
 |---|---|
-| `docs/data/dataset-overview.md` | Canonical schemas, join keys, row counts, Volume paths, and how Modules 5–8 transform landing → curated → managed tables → KPIs. Notebooks should follow this, not invent schemas |
+| `docs/data/dataset-overview.md` | Canonical schemas, join keys, row counts, Volume paths, and the per-module pipeline contracts for Modules 5–11. Notebooks should follow this, not invent schemas |
 | `docs/data/dataset-guide.md` | Human-facing explanation of the same model: keys-only ER diagram, stage-level pipeline flow, a per-module diagram of what Modules 5–9 read and create, and why row counts and NULLs change. Explanatory only — owns no facts and appears in no read manifest |
 
 ### Physical files (`data/raw/`)
@@ -75,6 +76,14 @@ Copied onto a Unity Catalog Volume in Module 5. Intentionally small
 | `data/raw/parquet/` | Same four tables as Parquet (binary; Cursor ignores them via `.cursorignore`) |
 | `data/raw/avro/` | `payment.avro` (+ `.crc`) for Avro reads |
 | `data/raw/xml/` | `drivers.xml` — nested supplementary dataset used from Module 5/6 onward |
+
+### Lab files (`data/lab/`)
+
+Not part of the Module 5 landing.
+
+| Path | Usage |
+|---|---|
+| `data/lab/fare_dv_lab.parquet` | Large lab Parquet copied by Module 11 notebook **00**. Gitignored (`data/lab/*.parquet`); keep it locally |
 
 ## 3. Authoring standards (`docs/standards/`)
 
@@ -91,6 +100,8 @@ here**; they do not duplicate the content.
 | `compute-validation-policy.md` | Which compute to use and the Standard → serverless validation order |
 | `permissions-and-governance.md` | Azure RBAC vs workspace permissions vs Unity Catalog privileges; “minimum privileges” pattern for module READMEs |
 | `standards-authoring.md` | Structure, language, and cross-reference conventions for standards; no lesson consumers |
+| `command-authoring.md` | Structure of slash-command files in `.cursor/commands/` |
+| `rule-authoring.md` | Structure of Cursor project rules in `.cursor/rules/*.mdc` |
 
 ## 4. Module design (not the `.py` notebooks)
 
@@ -100,7 +111,7 @@ must not copy the full roadmap.
 
 | Path | Usage |
 |---|---|
-| `01` … `09 - …/README.md` | Detailed design + notebook navigation for each complete module |
+| `01` … `11 - …/README.md` | Detailed design + notebook navigation for each module (01–10 Complete, 11 Started) |
 
 Module 7 also has approved build specs (not lesson text):
 
@@ -115,30 +126,16 @@ Module 7 also has approved build specs (not lesson text):
 Used when writing course content in Cursor. Learners running notebooks
 in Databricks do not need these.
 
-### Slash commands (`.cursor/commands/`)
-
-| Command file | What it does |
-|---|---|
-| `write-module-readme.md` | Create a design-complete module README; own scoped reads, not the checklist |
-| `new-lesson.md` | Create a notebook scaffold from the module README (Scaffold manifest) |
-| `write-lesson.md` | Turn a scaffold into a full lesson (Full-lesson manifest) |
-| `validate-notebook.md` | Authoring-quality review of one notebook (not Databricks runtime) |
-| `review-module.md` | Whole-module completeness/consistency check (lighter than per-notebook validation) |
+The five slash commands in `.cursor/commands/` and the four rules in
+`.cursor/rules/` are listed, with their modes and routing, in
+[02-How-This-Repository-Uses-Rules-and-Standards.md](02-How-This-Repository-Uses-Rules-and-Standards.md).
 
 Every command file follows `docs/standards/command-authoring.md` (fixed block
 order, scoped reads, guards, verify, boundaries). When you edit a command
 with Cursor AI, `.cursor/rules/command-authoring.mdc` should attach and
 route the agent to that standard. For manual edits, read the standard first,
-then run `python3 scripts/check_doc_references.py`.
-
-### Rules (`.cursor/rules/`)
-
-| File | When it applies |
-|---|---|
-| `command-authoring.mdc` | Glob `.cursor/commands/*.md` — read `docs/standards/command-authoring.md` |
-| `learner-notebooks.mdc` | Glob `[0-9][0-9] - */*.py` — defer to the active command manifest, or route ad-hoc edits |
-| `course-authoring.mdc` | Glob on root `README.md`, `COURSE_MODULES.md`, and numbered module READMEs |
-| `notebook-command-output.mdc` | No glob (Apply Intelligently); `@`-included by all five commands to keep replies short |
+then run `python3 scripts/check_doc_references.py`. Rule files follow
+`docs/standards/rule-authoring.md`.
 
 `.cursorignore` keeps binary Parquet/Avro, `uv.lock`, and `.venv/` out of
 AI context.
@@ -152,6 +149,7 @@ Spark, Delta, and Unity Catalog run only in Azure Databricks.
 | `pyproject.toml` | Declares `uv` + `ruff` / `mypy` / `pytest` for local format/lint/type/non-Spark tests. Empty runtime `dependencies` |
 | `uv.lock` | Pinned versions from `uv sync` (generated; gitignored from AI context) |
 | `scripts/check_doc_references.py` | After editing `.cursor/commands/`, `.cursor/rules/`, or `AGENTS.md`, run `python3 scripts/check_doc_references.py`. It fails when a `[[Section name]]` pointer or a `` `path` `` / `@path` no longer resolves — for example, after renaming a heading in `docs/standards/` or moving a referenced file. Scans those sources only; does not check command block structure (`docs/standards/command-authoring.md` owns that). Standard library only; `0 unresolved` means pass. |
+| `scripts/publish_student_repo.sh` | Publishes learner files from this author workspace to the student GitHub repo (stages a clone of the student remote; never runs `git init` here) |
 | `.editorconfig` | Indent, charset, newlines for editors |
 | `.cursorignore` | Paths Cursor should keep out of AI context (binary Parquet/Avro, `uv.lock`, `.venv/`) |
 | `.gitignore` | Ignores `.venv`, caches, `.env`, `.databricks/`, editor junk |
@@ -172,7 +170,6 @@ normative standards.
 | [01-Agents-and-Cursor-Rules.md](01-Agents-and-Cursor-Rules.md) | General Cursor mechanism: agents, `AGENTS.md`, rule modes, commands |
 | [02-How-This-Repository-Uses-Rules-and-Standards.md](02-How-This-Repository-Uses-Rules-and-Standards.md) | Living routing model for this repo (paths A/B/C, `@` vs backtick) |
 | [03-Workspace Files and Usage.md](03-Workspace%20Files%20and%20Usage.md) | This catalog — what each workspace path is for |
-| [04-Markdown-Context-Routing-Optimization.md](04-Markdown-Context-Routing-Optimization.md) | Dated routing-optimization report (measurements, test log) |
 | [FUTURE-TOPICS.md](FUTURE-TOPICS.md) | Backlog of Cursor topics intentionally kept out of File 01 |
 
 ### Obsidian vault (`vault/`)
@@ -209,5 +206,4 @@ None currently.
 | `.databricks/` | Databricks CLI / Asset Bundle local state (gitignored) |
 | `.vscode/` | Editor settings (gitignored) |
 | `.obsidian/` at **repo root** | Extra Obsidian config; the intended vault is `vault/` |
-| `Untitled.canvas` | Empty leftover canvas file |
-| `Workspace/Users/…/.assistant_instructions.md` | Databricks workspace / Git-folder artifact, not course content |
+| `output/` | Empty local folder; not tracked in Git |

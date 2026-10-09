@@ -5,8 +5,9 @@ design-complete definition. A module README owns that module's detailed
 design.
 
 Direct readers: `AGENTS.md`, `.cursor/rules/course-authoring.mdc`,
-`/write-module-readme`, and
-`docs/standards/notebook-authoring-checklist.md`. `/new-lesson` and
+`/write-module-readme`, `docs/standards/notebook-authoring-checklist.md`,
+and `/write-lesson` and `/validate-notebook` ([[#Notebook contracts]]
+only). `/new-lesson` and
 `/review-module` receive the [[#Design-complete definition]] through the
 checklist.
 
@@ -16,6 +17,8 @@ Concrete facts in a module README — table names, columns, paths, object
 names, and privileges — must come from:
 
 - That module's row in `COURSE_MODULES.md`
+- That module's `requirements/` folder (approved BRDs and mappings), when
+  present
 - Applicable headings in `docs/data/dataset-overview.md`
 - `docs/standards/permissions-and-governance.md` when the module
   requires privileges beyond basic workspace access
@@ -85,12 +88,10 @@ standard:
 ## Minimum privileges required
 ```
 
-Omit `## Shared paths and assets` and `### Boundaries` when empty. Do not
-create a learner file named `Notebook 01 — Title.py`. The README H2 uses an
-em dash and a `Notebook NN` prefix; the `.py` filename uses
-`docs/standards/naming-conventions.md`: `NN - Descriptive Title.py`
-(ASCII hyphen, no `Notebook ` prefix). Take number and title from the H2,
-then apply that naming rule.
+Omit `## Shared paths and assets` and `### Boundaries` when empty. The
+`Notebook NN —` H2 form is README-only: take number and title from the H2,
+then build the `.py` filename per [[Notebook files]] in
+`docs/standards/naming-conventions.md`.
 
 ## Notebook contracts
 
@@ -123,8 +124,8 @@ pass:
   Learning objectives, Lesson flow, Expected state, and Next.
   Boundaries only when its trigger applies. Shared paths only when it has
   content.
-- Every concrete fact in the README comes from the canonical sources
-  above. Do not guess or invent them.
+- Every concrete fact in the README comes from the
+  [[#Canonical sources]].
 - No `TODO` placeholder remains.
 
 `/write-module-readme` writes only the H2 shape.

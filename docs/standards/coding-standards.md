@@ -2,7 +2,7 @@
 
 This file is the canonical owner of Python and PySpark coding rules other
 than identifier naming. It applies to learner notebooks now and to reusable
-`src/` code after Module 13 introduces it.
+`src/` code after Module 14 introduces it.
 
 Direct readers: `docs/standards/notebook-authoring-checklist.md`,
 `docs/standards/notebook-content-standard.md`, and
@@ -13,8 +13,9 @@ checklist.
 ## Style baseline
 
 - Follow PEP 8. `ruff` (configured in `pyproject.toml`) is the enforced
-  linter/formatter for anything checkable locally; run `ruff format .` and
-  `ruff check .` before pushing.
+  linter/formatter for anything checkable locally. Run the commands in
+  `AGENTS.md` Local checks before pushing; format only files you changed,
+  never the whole repository.
 - Line length: 100 characters (matches the `ruff` config).
 - For Python identifier naming (`snake_case`, `PascalCase`, constants), see
   `docs/standards/naming-conventions.md`.
@@ -54,7 +55,7 @@ checklist.
   them.
 - Never catch broad `Exception` unless that is the explicit lesson topic.
 
-## Reusable code (`src/`, after Module 13)
+## Reusable code (`src/`, after Module 14)
 
 - Type hints on public function signatures.
 - Docstrings on any function whose purpose isn't obvious from its name and
@@ -63,7 +64,7 @@ checklist.
   `SparkSession`/`DataFrame` as a parameter instead, so functions stay
   testable without a live cluster.
 - Pure, non-Spark-dependent logic is preferred where feasible, specifically
-  so it can be covered by local `pytest` tests in **Module 16 — Testing,
+  so it can be covered by local `pytest` tests in **Module 17 — Testing,
   Data Quality, and Code Quality** without Databricks Connect or a running
   cluster.
 

@@ -70,6 +70,7 @@ in the current session even if it appeared earlier in conversation.
 uv sync
 uv run ruff check .
 uv run mypy .
+python3 scripts/check_doc_references.py  # after editing .cursor/ or AGENTS.md
 ```
 
 Both report expected pre-existing findings in learner notebooks:

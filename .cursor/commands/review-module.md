@@ -6,7 +6,6 @@ Reads:
 - `docs/standards/notebook-authoring-checklist.md`
   - [[Module-review manifest]], [[Module-review bar]],
     [[Command target selection]], [[Module 11 scaffold exception]]
-  - [[Command boundaries]], which this command must follow
   - [[Conditional reads]], only those that apply to the target
 
 Target: the module to review, resolved through [[Command target selection]].
@@ -25,9 +24,6 @@ Verify: the reply is issues only, and every issue cites `[file]` or
 Boundaries:
 - Automatic-write restrictions: `AGENTS.md`, [[Author-only writes]].
 - This is an authoring-quality review in Cursor. Never edit files.
-- This command does not perform runtime validation, which belongs in Azure
-  Databricks per `docs/standards/compute-validation-policy.md`.
-- Its notebook spot checks are intentionally lighter and do not replace
-  per-notebook authoring-quality review.
+- Scope limits: [[Command boundaries]].
 
 Next: runtime validation in Azure Databricks.

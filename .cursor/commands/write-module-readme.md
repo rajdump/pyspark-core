@@ -10,6 +10,8 @@ Reads:
   - [[Audience assumptions]], [[Production framing]]
 - `docs/standards/naming-conventions.md`
   - [[Module folders]], [[Notebook files]]
+- the module's `requirements/` folder — approved BRDs and mappings, only
+  when the folder exists
 - `docs/data/dataset-overview.md`
   - only the headings that apply to this module
 - `docs/standards/permissions-and-governance.md`

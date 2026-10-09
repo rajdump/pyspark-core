@@ -97,11 +97,19 @@ A command with no post-target stop condition must write
   this command specifically does not do.
 - Never list the same dependency in both blocks.
 - A read-only command states that here, not in **Purpose**.
+- For `/new-lesson`, `/write-lesson`, `/validate-notebook`, and
+  `/review-module`, shared scope limits are owned by [[Command boundaries]]
+  in `docs/standards/notebook-authoring-checklist.md`. Their Boundaries
+  block is still required: it points to that section rather than restating
+  it, and adds only the `AGENTS.md` pointer, a read-only statement when
+  applicable, and any exclusion that section does not state. The section is
+  read from the checklist the command already lists under Reads, so do not
+  list it under Reads as well.
 
 ## Does not cover
 
-- Command read manifests, acceptance bars, and command boundaries — see
-  `docs/standards/notebook-authoring-checklist.md`.
+- Command read manifests, acceptance bars, and the content of notebook
+  command boundaries — see `docs/standards/notebook-authoring-checklist.md`.
 - Automatic-write restrictions — see `AGENTS.md`.
 - Response formatting detail — see
   `.cursor/rules/notebook-command-output.mdc`.

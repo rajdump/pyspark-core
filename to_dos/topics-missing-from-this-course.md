@@ -7,21 +7,21 @@ Compared with ScholarNest *Mastering Azure Databricks* (code notebooks only; the
 - Delta Live Tables / streaming pipelines
 - `APPLY CHANGES` / SCD Type 2 in DLT
 - Column mapping / `DROP COLUMN` rewrite
-- `CONVERT TO DELTA`
+- `CONVERT TO DELTA` as a lesson (used in Module 11 setup notebook **00**, not taught)
 - Shallow / deep `CLONE`
 - Identity / generated columns
 - UniForm / Iceberg
 - Delta Sharing
-- UC row filters / column masks / ABAC
+- UC row filters / column masks / ABAC (candidate: Module 12)
 - Lakehouse Federation
 - SQL warehouses / Databricks SQL dashboards
-- Secret scopes
+- Secret scopes (candidate: Module 19)
 - Cluster policies / instance pools
 - SCIM / account-console metastore setup
 - Azure Access Connector walkthrough
 - DBFS mounts / FileStore
 - `%scala` magic as a lesson (`%sh` is a short Module 1 lab check, not a magics lesson)
-- `dbutils.widgets` dropdowns as a lesson
+- `dbutils.widgets` dropdowns as a lesson (candidate: Module 19, as job parameters)
 - Jobs API 2.1 from notebooks
 - Azure DevOps build / release pipelines
 - Streaming lakehouse capstone (gym / IoT)

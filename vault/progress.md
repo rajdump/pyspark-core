@@ -21,7 +21,7 @@ updated: 2026-09-19
 | Complete | 01–10 |
 | Started | 11 |
 | Not started | 12–21 |
-| Notebooks on disk | 59 |
+| Notebooks on disk | 60 |
 | Current work | Module 11 — Delta Lake Transactions, Schema, and Maintenance |
 
 Module 05 includes
@@ -29,13 +29,7 @@ Module 05 includes
 
 ## Phase summary
 
-| Phase | Modules | State |
-|---|---:|---|
-| I — Language and Engine Foundations | 01–04 | Complete |
-| II — Core Data Engineering Skills | 05–09 | Complete |
-| III — Lakehouse Design and Implementation | 10–14 | 10 complete; 11 started |
-| IV — Reliable Batch Pipelines | 15–16 | Not started |
-| V — Quality, Delivery, and Operations | 17–21 | Not started |
+Phases and their modules: [COURSE_MODULES — Phases](../COURSE_MODULES.md#phases).
 
 ## Module tracker
 
@@ -44,7 +38,7 @@ Module 05 includes
 | [01](../01%20-%20Azure%20Databricks%20and%20Spark%20Foundations/README.md) | Complete | 3 |
 | [02](../02%20-%20DataFrame%20Fundamentals/README.md) | Complete | 6 |
 | [03](../03%20-%20Data%20Cleaning,%20NULL%20Semantics,%20and%20Type%20Handling/README.md) | Complete | 4 |
-| [04](../04%20-%20Transformations,%20Actions,%20and%20Lazy%20Evaluation/README.md) | Complete | 4 |
+| [04](../04%20-%20Transformations,%20Actions,%20and%20Lazy%20Evaluation/README.md) | Complete | 5 |
 | [05](../05%20-%20Reading,%20Writing,%20and%20Schemas/README.md) | Complete | 8 |
 | [06](../06%20-%20Built-in%20Functions,%20Complex%20Types,%20and%20UDF%20Alternatives/README.md) | Complete | 4 |
 | [07](../07%20-%20Joins%20and%20Set%20Operations/README.md) | Complete | 7 |
@@ -64,10 +58,8 @@ not this note.
 
 Roadmap status in [COURSE_MODULES](../COURSE_MODULES.md): **Started**.
 
-Scope (from roadmap): deletion vectors; `REORG TABLE ... APPLY (PURGE)`;
-`VACUUM`; schema enforcement and evolution; introductory `MERGE`; ACID and
-optimistic concurrency. Production incremental `MERGE` is Module 15.
-`OPTIMIZE` and file layout are Module 18.
+Scope: Module 11 Major Topics in [COURSE_MODULES](../COURSE_MODULES.md) and
+the [Module 11 README](../11%20-%20Delta%20Lake%20Transactions%2C%20Schema%2C%20and%20Maintenance/README.md).
 
 Notebooks **00**, **01**, and **04** are on disk as lessons. **02** and
 **03** are still scaffolds.
@@ -92,6 +84,7 @@ Notebooks **00**, **01**, and **04** are on disk as lessons. **02** and
   JSON (22 rows, teaching zones 21–22) in dataset docs.
 - [ ] Remove duplicate `.databricks` entries in `.gitignore` during config
   housekeeping.
+- [ ] Testing strategy detail (Module 17).
 
 ## Related
 

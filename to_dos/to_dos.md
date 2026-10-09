@@ -13,4 +13,6 @@ the course.
 
 GitHub Pages, MkDocs, or Docusaurus
 
-limitations of Parquet vs Delta Lake 
+## October 9th 2026
+
+- Authenticated Cursor attachment/read-trace test is pending: in fresh chats, record which files and sections each slash command reads and whether glob rules attach.
