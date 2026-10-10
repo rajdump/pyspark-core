@@ -22,6 +22,7 @@
 # MAGIC - `bad_trip_data.csv` has 108 records.
 # MAGIC - `bad_payment_data.csv` has 106 records.
 # MAGIC
+# MAGIC Both files contain missing keys, invalid values, and inconsistent text labels.
 # MAGIC Both schemas read every column as `string`, so invalid values such as
 # MAGIC `not_a_number` can be inspected before conversion.
 
@@ -100,8 +101,9 @@ trip_source.printSchema()
 # MAGIC %md
 # MAGIC ### 2a. Convert the column types
 # MAGIC
-# MAGIC Use `try_cast` to convert the ID, distance, and time columns. Invalid values
-# MAGIC become `NULL`.
+# MAGIC Use `try_cast` to convert the ID, distance, and time columns to `bigint`, `int`,
+# MAGIC or `decimal(8,2)`. Values that cannot be converted become `NULL`.
+# MAGIC `service_type` stays a `string`.
 
 # COMMAND ----------
 
@@ -143,8 +145,11 @@ trip_cast.filter(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Trip 105's `not_a_number` distance is now `NULL`. Trip 103's `-1.00` converts
-# MAGIC successfully and is handled in step 2e.
+# MAGIC Compare with the source records:
+# MAGIC
+# MAGIC - **Trip 105:** `not_a_number` in `trip_distance_miles` becomes `NULL`.
+# MAGIC - **Trip 103:** `-1.00` converts successfully; it is handled in step 2e.
+# MAGIC - **Trip 106:** `trip_distance_miles` was already `NULL`, so it stays `NULL`.
 
 # COMMAND ----------
 
@@ -152,6 +157,7 @@ trip_cast.filter(
 # MAGIC ### 2b. Remove records without `trip_id`
 # MAGIC
 # MAGIC Show the record without a `trip_id`, then keep only records that have one.
+# MAGIC The trip count goes from 108 to 107.
 
 # COMMAND ----------
 
@@ -172,7 +178,8 @@ trip_key_filtered = trip_cast.filter(F.col("trip_id").isNotNull())
 # MAGIC %md
 # MAGIC ### 2c. Remove duplicate trip records
 # MAGIC
-# MAGIC Trip 101 appears twice. Keep one record per `trip_id`.
+# MAGIC Trip 101 appears twice with identical data. Keep one record per `trip_id`.
+# MAGIC The trip count goes from 107 to 106.
 
 # COMMAND ----------
 
@@ -187,7 +194,8 @@ print(f"Trip rows after dropDuplicates: {trip_deduplicated.count()}")
 # MAGIC ### 2d. Standardize `service_type`
 # MAGIC
 # MAGIC Trim and lowercase `service_type`, then replace empty strings, `"n/a"`, and
-# MAGIC `NULL` with `"unknown"`.
+# MAGIC `NULL` with `"unknown"`. Trip 101 becomes `premium`; trips 102 and 104 become
+# MAGIC `unknown`.
 
 # COMMAND ----------
 
@@ -213,8 +221,12 @@ trip_labels_normalized.filter(F.col("trip_id").between(101, 106)).orderBy(F.col(
 # MAGIC %md
 # MAGIC ### 2e. Validate numeric values
 # MAGIC
-# MAGIC `trip_distance_miles` must be greater than `0`. The three time columns must be
-# MAGIC `0` or greater. Values that fail become `NULL`; the records are kept.
+# MAGIC - `trip_distance_miles` must be greater than `0`.
+# MAGIC - `request_to_pickup_mins`, `ride_duration_mins`, and
+# MAGIC   `driver_arrival_to_pickup_mins` must be `0` or greater.
+# MAGIC
+# MAGIC Values that fail become `NULL`; the records are kept. Trip 103's `-1.00`
+# MAGIC distance becomes `NULL`.
 
 # COMMAND ----------
 
@@ -255,11 +267,12 @@ trip_values_checked.filter(F.col("trip_id").between(101, 106)).orderBy(F.col("tr
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### 2f. Add trip columns
+# MAGIC ### 2f. Derive new columns
 # MAGIC
-# MAGIC Convert `service_type` to uppercase and add `service_label`, `trip_distance_km`,
-# MAGIC `request_to_driver_arrival_mins`, `diff_ride_duration_wait_mins`, and
-# MAGIC `ride_duration_band`. A missing `ride_duration_mins` gives a `NULL` band.
+# MAGIC Convert `service_type` to uppercase and derive `service_label`,
+# MAGIC `trip_distance_km`, `request_to_driver_arrival_mins`,
+# MAGIC `diff_ride_duration_wait_mins`, and `ride_duration_band`.
+# MAGIC If `ride_duration_mins` is `NULL`, `ride_duration_band` is also `NULL`.
 
 # COMMAND ----------
 
@@ -347,8 +360,9 @@ payment_source.printSchema()
 # MAGIC %md
 # MAGIC ### 3a. Convert the column types
 # MAGIC
-# MAGIC Use `try_cast` to convert `trip_id` and the amount columns. Invalid values
-# MAGIC become `NULL`.
+# MAGIC Use `try_cast` to convert `trip_id` to `bigint` and the six amount columns to
+# MAGIC `decimal(10,2)`. Values that cannot be converted become `NULL`.
+# MAGIC `payment_method` stays a `string`.
 
 # COMMAND ----------
 
@@ -389,8 +403,11 @@ payment_cast.filter(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Payment 103's `not_a_number` tip is now `NULL`. The negative amounts for
-# MAGIC payments 102 and 104 convert successfully and are handled in step 3d.
+# MAGIC Compare with the source records:
+# MAGIC
+# MAGIC - **Payment 103:** `not_a_number` in `tip_amount` becomes `NULL`.
+# MAGIC - **Payments 102 and 104:** `surge_amount = -1.50` and `base_fare_amount = -5.00`
+# MAGIC   convert successfully; they are handled in step 3d.
 
 # COMMAND ----------
 
@@ -398,8 +415,8 @@ payment_cast.filter(
 # MAGIC ### 3b. Remove records without `trip_id`
 # MAGIC
 # MAGIC Show the record without a `trip_id`, then keep only records that have one.
-# MAGIC The payment file has no duplicate `trip_id` values, so there is no
-# MAGIC deduplication step.
+# MAGIC The payment count goes from 106 to 105. The payment file has no duplicate
+# MAGIC `trip_id` values, so there is no deduplication step.
 
 # COMMAND ----------
 
@@ -421,7 +438,8 @@ payment_key_filtered = payment_cast.filter(F.col("trip_id").isNotNull())
 # MAGIC ### 3c. Standardize `payment_method`
 # MAGIC
 # MAGIC Trim and lowercase `payment_method`, then replace empty strings and `NULL`
-# MAGIC with `"unknown"`.
+# MAGIC with `"unknown"`. Payments 101 and 104 become `card`, payment 102 becomes
+# MAGIC `cash`, and payment 105 becomes `unknown`.
 
 # COMMAND ----------
 
@@ -449,8 +467,9 @@ payment_labels_normalized.filter(F.col("trip_id").between(101, 105)).orderBy(
 # MAGIC %md
 # MAGIC ### 3d. Validate payment amounts
 # MAGIC
-# MAGIC Amount columns must be `0` or greater. Negative values become `NULL`; the
-# MAGIC records are kept.
+# MAGIC All six amount columns must be `0` or greater. Negative values become `NULL`;
+# MAGIC the records are kept. Payment 102's `surge_amount` and payment 104's
+# MAGIC `base_fare_amount` become `NULL`.
 
 # COMMAND ----------
 
@@ -507,11 +526,12 @@ payment_values_checked.filter(F.col("trip_id").between(101, 105)).orderBy(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### 3e. Calculate payment columns
+# MAGIC ### 3e. Derive new columns
 # MAGIC
-# MAGIC Add `charge_before_tip` and `tip_percent_of_base`. A missing surge, tax, or
-# MAGIC discount counts as `0` in `charge_before_tip` only. `tip_percent_of_base` is
-# MAGIC calculated only when `base_fare_amount > 0` and `tip_amount` is not `NULL`.
+# MAGIC - `charge_before_tip` = `base_fare_amount + surge_amount + tax_amount - discount_amount`.
+# MAGIC   A `NULL` surge, tax, or discount counts as `0`; a `NULL` base fare gives `NULL`.
+# MAGIC - `tip_percent_of_base` = `tip_amount / base_fare_amount * 100`, calculated only
+# MAGIC   when `base_fare_amount > 0` and `tip_amount` is not `NULL`; otherwise `NULL`.
 
 # COMMAND ----------
 
@@ -571,8 +591,10 @@ print(f"Wrote curated payment data to {curated_payment_path}")
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Read both outputs back and check the schemas and record counts: 106 trip
-# MAGIC records and 105 payment records.
+# MAGIC Read both outputs back and check the schemas and record counts:
+# MAGIC
+# MAGIC - Curated trip: 106 records (108 − 1 missing `trip_id` − 1 duplicate).
+# MAGIC - Curated payment: 105 records (106 − 1 missing `trip_id`).
 
 # COMMAND ----------
 
