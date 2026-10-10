@@ -36,10 +36,8 @@ from pyspark.sql.types import StringType
 
 # Reading path
 curated_root = "/Volumes/rideshare_dev/processed/output_files/curated"
-curated_trip_path = f"{curated_root}/trip"
 curated_payment_path = f"{curated_root}/payment"
 
-print(f"curated_trip_path = {curated_trip_path}")
 print(f"curated_payment_path = {curated_payment_path}")
 
 # One trip_id per tip_band: none, low, medium, high, unknown
@@ -47,14 +45,10 @@ demo_trip_ids = [1, 2, 3, 102, 103]
 
 # COMMAND ----------
 
-trip_curated = spark.read.format(  # pyright: ignore[reportUndefinedVariable]  # noqa: F821
-    "parquet"
-).load(curated_trip_path)
 payment_curated = spark.read.format(  # pyright: ignore[reportUndefinedVariable]  # noqa: F821
     "parquet"
 ).load(curated_payment_path)
 
-print(f"Curated trip rows: {trip_curated.count()}")
 print(f"Curated payment rows: {payment_curated.count()}")
 
 payment_curated.filter(F.col("trip_id").isin(demo_trip_ids)).select(
