@@ -88,18 +88,25 @@ with no per-table statement required.
 
 ### Context
 
-Grain, cardinality, and join syntax — skill-building only (no write).
+Grain, cardinality, join syntax, and unmatched keys — skill-building
+only (no write).
 
 ### Learning objectives
 
-- Define grain and cardinality and predict join row counts before running
-- Write equi-joins in string, list, and Boolean form
+- Define grain and check whether a key is unique
+- Explain 1:1, 1:M, M:1, and M:M join cardinality
+- Write joins using string, list, and Boolean conditions
+- Compare inner, left, right, and full joins when keys are unmatched
 
 ### Lesson flow
 
-Grain; 1:1 / 1:M / M:M; string join `trip`↔`trip_time` → 100; list join
-`trip_charges`↔`rate_card` (`trip_id` alone → 12 wrong; `["trip_id",
-"charge_type"]` → 4); Boolean rename + duplicate-column trap.
+Grain and `trip_id` uniqueness checks for landing `trip` and
+`trip_time`; 1:1 / 1:M / M:1 / M:M; 1:M `trips`↔`trip_charges` → 6;
+string join `trip`↔`trip_time` → 100; list join
+`trip_charges`↔`rate_card` (`trip_id` alone → 12;
+`["trip_id", "charge_type"]` → 4); Boolean join with different key
+names and duplicate-column trap; unmatched keys: inner / left / right /
+full on a two-row example (1, 2, 2, 3 output rows).
 
 ### Expected state
 
