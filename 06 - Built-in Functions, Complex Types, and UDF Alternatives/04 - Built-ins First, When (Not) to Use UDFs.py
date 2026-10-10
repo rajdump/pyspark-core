@@ -148,10 +148,9 @@ payment_tip_band_udf.filter(F.col("trip_id").isin(demo_trip_ids)).orderBy(
 # MAGIC
 # MAGIC | | Built-in functions (`F.*`) | Python UDF (`F.udf`) |
 # MAGIC |---|---|---|
-# MAGIC | Where the logic runs | Executor JVM | Separate Python worker process |
-# MAGIC | JVM–Python data transfer | Not needed to evaluate the expression | Needed to run the Python function |
-# MAGIC | Catalyst optimization | Catalyst can read and optimize the expression | Catalyst cannot read the Python code |
-# MAGIC | Handling `NULL` | Check with `isNull()` | Check for Python `None` |
+# MAGIC | Where logic runs | Executor JVM | Python worker process |
+# MAGIC | JVM–Python data transfer | Not required | Required |
+# MAGIC | Catalyst optimization | Can optimize the expression | Cannot inspect or optimize the Python function's internal logic |
 # MAGIC
 # MAGIC ## 6. When to use a Python UDF
 # MAGIC
