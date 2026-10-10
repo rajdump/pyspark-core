@@ -42,6 +42,9 @@ curated_payment_path = f"{curated_root}/payment"
 print(f"curated_trip_path = {curated_trip_path}")
 print(f"curated_payment_path = {curated_payment_path}")
 
+# One trip_id per tip_band: none, low, medium, high, unknown
+demo_trip_ids = [1, 2, 3, 102, 103]
+
 # COMMAND ----------
 
 trip_curated = spark.read.format(  # pyright: ignore[reportUndefinedVariable]  # noqa: F821
@@ -54,10 +57,12 @@ payment_curated = spark.read.format(  # pyright: ignore[reportUndefinedVariable]
 print(f"Curated trip rows: {trip_curated.count()}")
 print(f"Curated payment rows: {payment_curated.count()}")
 
-payment_curated.select(
+payment_curated.filter(F.col("trip_id").isin(demo_trip_ids)).select(
     F.col("trip_id"),
+    F.col("tip_amount"),
+    F.col("base_fare_amount"),
     F.col("tip_percent_of_base"),
-).orderBy(F.col("trip_id")).show(10, truncate=False)
+).orderBy(F.col("trip_id")).show(truncate=False)
 
 # COMMAND ----------
 
@@ -68,7 +73,8 @@ payment_curated.select(
 # MAGIC
 # MAGIC | `tip_percent_of_base` | `tip_band` |
 # MAGIC |---|---|
-# MAGIC | NULL | `no_tip` |
+# MAGIC | NULL | `unknown` |
+# MAGIC | `0` | `none` |
 # MAGIC | `< 10` | `low` |
 # MAGIC | `10` – `< 20` | `medium` |
 # MAGIC | `>= 20` | `high` |
@@ -81,7 +87,8 @@ payment_curated.select(
 
 payment_tip_band_builtin = payment_curated.withColumn(
     "tip_band",
-    F.when(F.col("tip_percent_of_base").isNull(), F.lit("no_tip"))
+    F.when(F.col("tip_percent_of_base").isNull(), F.lit("unknown"))
+    .when(F.col("tip_percent_of_base") == 0, F.lit("none"))
     .when(F.col("tip_percent_of_base") < 10, F.lit("low"))
     .when(F.col("tip_percent_of_base") < 20, F.lit("medium"))
     .otherwise(F.lit("high")),
@@ -92,7 +99,9 @@ payment_tip_band_builtin = payment_curated.withColumn(
 )
 
 print("tip_band from built-in F.when:")
-payment_tip_band_builtin.orderBy(F.col("trip_id")).show(10, truncate=False)
+payment_tip_band_builtin.filter(F.col("trip_id").isin(demo_trip_ids)).orderBy(
+    F.col("trip_id")
+).show(truncate=False)
 
 # COMMAND ----------
 
@@ -118,7 +127,9 @@ payment_tip_band_builtin.orderBy(F.col("trip_id")).show(10, truncate=False)
 
 def tip_band_python(tip_percent):
     if tip_percent is None:
-        return "no_tip"
+        return "unknown"
+    if tip_percent == 0:
+        return "none"
     if tip_percent < 10:
         return "low"
     if tip_percent < 20:
@@ -138,7 +149,9 @@ payment_tip_band_udf = payment_curated.withColumn(
 )
 
 print("tip_band from a Python UDF (same values as the built-in version):")
-payment_tip_band_udf.orderBy(F.col("trip_id")).show(10, truncate=False)
+payment_tip_band_udf.filter(F.col("trip_id").isin(demo_trip_ids)).orderBy(
+    F.col("trip_id")
+).show(truncate=False)
 
 # COMMAND ----------
 
