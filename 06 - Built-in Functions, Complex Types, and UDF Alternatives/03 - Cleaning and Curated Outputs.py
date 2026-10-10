@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 03 - Cleaning and Curated Outputs
 # MAGIC
@@ -12,6 +16,7 @@
 # MAGIC - Remove records without a `trip_id` and duplicate trip records
 # MAGIC - Standardize labels and validate numeric values
 # MAGIC - Write cleaned DataFrames as Parquet and check them after reading back
+
 # COMMAND ----------
 
 # MAGIC %md
@@ -570,7 +575,9 @@ payment_clean = (
     )
 )
 
-payment_clean.orderBy(F.col("trip_id")).show(truncate=False)
+payment_clean.orderBy(F.col("trip_id")).filter(F.col("trip_id").between(101, 105)).orderBy(
+    F.col("trip_id")
+).show(truncate=False)
 
 # COMMAND ----------
 
