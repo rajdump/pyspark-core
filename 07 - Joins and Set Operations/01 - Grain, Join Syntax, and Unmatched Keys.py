@@ -161,6 +161,9 @@ join_string.orderBy("trip_id").show(3, truncate=False)
 # MAGIC
 # MAGIC Each trip has 3 charges and 2 rates, so joining on `trip_id` alone
 # MAGIC returns 3 x 2 = 6 rows per trip, 12 in total (M:M on `trip_id`).
+# MAGIC Only `trip_id` is merged, so the result has two `charge_type` columns, one
+# MAGIC from each DataFrame. To sort by them, refer to each one through its
+# MAGIC DataFrame, such as `trip_charges.charge_type`.
 # MAGIC
 # MAGIC `rate_card` has no `tip` rows, so the two `tip` charges have no match.
 # MAGIC The inner join on `trip_id` and `charge_type` returns 4 rows.
@@ -179,7 +182,9 @@ rate_card = spark.createDataFrame(  # noqa: F821
 
 single_key = trip_charges.join(rate_card, "trip_id", "inner")
 print("trip_id only:", single_key.count())
-single_key.orderBy("trip_id", "charge_type").show(truncate=False)
+single_key.orderBy(
+    "trip_id", trip_charges.charge_type, rate_card.charge_type
+).show(truncate=False)
 
 # COMMAND ----------
 
