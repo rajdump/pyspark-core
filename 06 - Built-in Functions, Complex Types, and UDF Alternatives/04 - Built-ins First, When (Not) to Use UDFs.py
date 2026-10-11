@@ -172,4 +172,4 @@ payment_tip_band_udf.filter(F.col("trip_id").isin(demo_trip_ids)).orderBy(
 # MAGIC   optimize the Python code.
 # MAGIC - Use a Python UDF only when built-in functions cannot express the rule.
 # MAGIC
-# MAGIC **Next:** Module 7 — `01 - Grain, Join Syntax, and Unmatched Keys`
+# MAGIC **Next:** Module 7 — `01 - Introduction to PySpark Joins`

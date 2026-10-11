@@ -84,33 +84,30 @@ managed tables. To reset Module 7 managed tables (**`trip_enriched`**,
 CASCADE` step drops every managed table in the catalog, current and future,
 with no per-table statement required.
 
-## Notebook 01 — Grain, Join Syntax, and Unmatched Keys
+## Notebook 01 — Introduction to PySpark Joins
 
 ### Context
 
-Grain, cardinality, join syntax, and unmatched keys — skill-building
-only (no write).
+Join syntax and join types on two small constructed DataFrames —
+skill-building only (no write).
 
 ### Learning objectives
 
-- Define grain and check whether a key is unique
-- Explain 1:1, 1:M, M:1, and M:M join cardinality
-- Write joins using string, list, and Boolean conditions
+- Write a join with `df1.join(df2, on, how)`
+- Write the join condition as a string, a list, or a Boolean expression
 - Compare inner, left, right, and full joins when keys are unmatched
 
 ### Lesson flow
 
-Grain and `trip_id` uniqueness checks for landing `trip` and
-`trip_time`; 1:1 / 1:M / M:1 / M:M; 1:M `trips`↔`trip_charges` → 6;
-string join `trip`↔`trip_time` → 100; list join
-`trip_charges`↔`rate_card` (`trip_id` alone → 12;
-`["trip_id", "charge_type"]` → 4); Boolean join with different key
-names and duplicate-column trap; unmatched keys: inner / left / right /
-full on a two-row example (1, 2, 2, 3 output rows).
+Two constructed frames with `drivers_flat` columns (key `driver_id` +
+`trip_id`): `driver_trips` (D001/8, D002/4) and `driver_trip_details`
+(D001/8, D002/5). `join(on, how)` with the list form → 1; string form
+on `driver_id` alone → 2 (`trip_id` twice); Boolean form with `&` → 1
+(both key copies kept); inner / left / right / full → 1, 2, 2, 3 rows.
 
 ### Expected state
 
-- Input: landing `trip`, `trip_time` (+ constructed frames). No `payment`.
+- Input: constructed frames only (no file reads)
 - Output: none (no write)
 
 ### Next
