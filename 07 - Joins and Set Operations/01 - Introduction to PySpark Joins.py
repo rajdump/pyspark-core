@@ -169,7 +169,5 @@ driver_trips.join(
 # MAGIC   different names.
 # MAGIC - Inner keeps matched rows only; left, right, and full also keep unmatched
 # MAGIC   rows and fill the other side's columns with `NULL`.
-# MAGIC - How Spark executes a join (sort-merge or broadcast) is covered in
-# MAGIC   `03 - Lookup Joins, Columns, and Broadcast`.
 # MAGIC
 # MAGIC **Next:** `02 - Silent Join Failures and Validation`
