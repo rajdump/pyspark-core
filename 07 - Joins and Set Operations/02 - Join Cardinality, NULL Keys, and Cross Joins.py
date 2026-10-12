@@ -4,7 +4,7 @@
 # environment_version = "6"
 # ///
 # MAGIC %md
-# MAGIC # 02 - Grain, Cardinality, and Join Row Counts
+# MAGIC # 02 - Join Cardinality, NULL Keys, and Cross Joins
 # MAGIC
 # MAGIC Notebook 01 showed how to write a join. This notebook explains how many
 # MAGIC rows a join returns, and why.

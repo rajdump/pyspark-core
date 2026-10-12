@@ -37,7 +37,7 @@ owns the shared setup description; later notebooks load without re-describing
 it.
 
 Also recall: Module 3 NULL / `F.coalesce`; Module 4 wide/`Exchange` stages;
-Module 7 `02 - Grain, Cardinality, and Join Row Counts.py` (grain and key
+Module 7 `02 - Join Cardinality, NULL Keys, and Cross Joins.py` (grain and key
 profiling). `Window` + `row_number` dedup is introduced in **05**; Top-N
 reuses the pattern in **07**.
 

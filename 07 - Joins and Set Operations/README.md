@@ -113,9 +113,9 @@ multi-column join on `driver_id` + `trip_id` in list and Boolean form →
 
 ### Next
 
-`02 - Grain, Cardinality, and Join Row Counts`
+`02 - Join Cardinality, NULL Keys, and Cross Joins`
 
-## Notebook 02 — Grain, Cardinality, and Join Row Counts
+## Notebook 02 — Join Cardinality, NULL Keys, and Cross Joins
 
 ### Context
 
