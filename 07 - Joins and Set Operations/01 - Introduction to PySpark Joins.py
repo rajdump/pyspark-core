@@ -48,15 +48,7 @@ driver_trip_details.show()
 # MAGIC %md
 # MAGIC ## 2. Join syntax
 # MAGIC
-# MAGIC ```python
-# MAGIC left_df.join(right_df, on=..., how=...)
-# MAGIC ```
-# MAGIC
-# MAGIC `on` is the join condition: a column name, a list of column names, or a Boolean expression. `how` is the join type. If `how` is omitted, PySpark uses an inner join.
-# MAGIC
 # MAGIC ### Single-column join
-# MAGIC
-# MAGIC Joining on `"trip_id"` keeps one `trip_id` column. `driver_id` is not in `on`, so it appears from both DataFrames. The Boolean form keeps both `trip_id` columns.
 
 # COMMAND ----------
 
@@ -82,8 +74,6 @@ boolean_join.show()
 # DBTITLE 1,Multi-column join
 # MAGIC %md
 # MAGIC ### Multi-column join
-# MAGIC
-# MAGIC A row matches only when both `driver_id` and `trip_id` are equal. The list form keeps one copy of each listed column. The Boolean form, with `&`, returns the same row but keeps both `driver_id` and both `trip_id` columns.
 
 # COMMAND ----------
 
@@ -110,9 +100,6 @@ boolean_join.show()
 # DBTITLE 1,3. Join types
 # MAGIC %md
 # MAGIC ## 3. Join types
-# MAGIC
-# MAGIC All four join types use `on=["driver_id", "trip_id"]`, so only `how` changes.
-# MAGIC
 # MAGIC ### 3a. Inner join
 # MAGIC
 # MAGIC An inner join keeps only rows that match in both DataFrames. Here, only D001 with trip 8 exists in both. The result contains 1 row.
