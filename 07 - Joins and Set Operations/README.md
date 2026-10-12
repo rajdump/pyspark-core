@@ -153,9 +153,9 @@ drivers). Key profiling with `count("*")`, `countDistinct`,
 
 ### Next
 
-`03 - Lookup Joins, Columns, and Broadcast`
+`03 - Sort-Merge Join vs Broadcast Hash Join`
 
-## Notebook 03 — Lookup Joins, Columns, and Broadcast
+## Notebook 03 — Sort-Merge Join vs Broadcast Hash Join
 
 ### Context
 
@@ -295,7 +295,7 @@ Module 8 — Aggregations and Window Functions.
   - **`USE SCHEMA`** on **`rideshare_dev.landing`** and **`rideshare_dev.processed`**
   - **`READ VOLUME`** on **`rideshare_dev.landing.source_files`**
   - **`READ VOLUME`** on **`rideshare_dev.processed.output_files`**
-    (curated Parquet — `03 - Lookup Joins, Columns, and Broadcast.py`,
+    (curated Parquet — `03 - Sort-Merge Join vs Broadcast Hash Join.py`,
     `04 - Semi Joins and Anti Joins.py`,
     `07 - Build Unified Curated Tables.py`)
   - **`CREATE TABLE`** on **`rideshare_dev.processed`**

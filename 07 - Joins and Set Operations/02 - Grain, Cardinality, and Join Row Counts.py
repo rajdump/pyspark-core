@@ -191,4 +191,4 @@ grid.orderBy("driver_id", "service_type").show()
 # MAGIC - Standard equality does not match `NULL` values. `eqNullSafe()` allows two `NULL` values to match.
 # MAGIC - A cross join returns every possible combination of rows from two DataFrames, without using a join key.
 # MAGIC
-# MAGIC **Next:** `03 - Lookup Joins, Columns, and Broadcast`
+# MAGIC **Next:** `03 - Sort-Merge Join vs Broadcast Hash Join`
