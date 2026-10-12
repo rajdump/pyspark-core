@@ -7,6 +7,7 @@
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
+# MAGIC - Identify 1:1, 1:M, M:1, and M:M joins.
 # MAGIC - Explain why a join can return more rows than either input DataFrame.
 # MAGIC - Check join keys for repeated and `NULL` values before joining.
 # MAGIC - Explain why `NULL` join keys do not match, and match them with `eqNullSafe`.
@@ -19,9 +20,12 @@
 # MAGIC
 # MAGIC Attach **all-purpose compute**.
 # MAGIC
-# MAGIC Create two small DataFrames from the rideshare driver data: one with
-# MAGIC drivers and one with the trips assigned to each driver. Trip 101 has no
-# MAGIC assigned driver, so its `driver_id` is `NULL`.
+# MAGIC Create three small DataFrames from the rideshare data:
+# MAGIC
+# MAGIC - `drivers`: one row per driver.
+# MAGIC - `driver_trips`: each trip with its assigned driver. Trip 101 has no
+# MAGIC   assigned driver, so its `driver_id` is `NULL`.
+# MAGIC - `trips`: each trip with its service type and pickup location.
 
 # COMMAND ----------
 
@@ -33,43 +37,71 @@ drivers = spark.createDataFrame(  # noqa: F821
 )
 
 driver_trips = spark.createDataFrame(  # noqa: F821
-    [("D001", 8), ("D001", 25), ("D001", 43), ("D002", 4), (None, 101)],
+    [("D001", 8), ("D001", 25), ("D001", 43), ("D002", 4), ("D002", 5), (None, 101)],
     ["driver_id", "trip_id"],
+)
+
+trips = spark.createDataFrame(  # noqa: F821
+    [
+        (4, "Standard", 10),
+        (5, "Premium", 8),
+        (8, "Premium", 1),
+        (25, "Standard", 8),
+        (43, "XL", 9),
+        (101, "Premium", 5),
+    ],
+    ["trip_id", "service_type", "pickup_location_id"],
 )
 
 drivers.show()
 driver_trips.orderBy("trip_id").show()
+trips.orderBy("trip_id").show()
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 2. Grain
+# MAGIC ## 2. Grain and cardinality
 # MAGIC
 # MAGIC **Grain** is what one row represents.
 # MAGIC
 # MAGIC - `drivers`: one row per driver. Each `driver_id` appears once.
-# MAGIC - `driver_trips`: one row per trip. D001 has three trips, so D001 appears
-# MAGIC   three times.
+# MAGIC - `driver_trips`: one row per trip. D001 appears three times and D002
+# MAGIC   twice.
+# MAGIC - `trips`: one row per trip. Pickup location 8 appears twice (trips 5
+# MAGIC   and 25).
+# MAGIC
+# MAGIC **Cardinality** describes how many rows on each side of a join share the
+# MAGIC same key value. For each key, a join returns (rows on the left) × (rows on
+# MAGIC the right).
+# MAGIC
+# MAGIC | Relationship | Rows per key on the left | Rows per key on the right | Example |
+# MAGIC |---|---|---|---|
+# MAGIC | 1:1 | One | One | `driver_trips` joined to `trips` on `trip_id` |
+# MAGIC | 1:M | One | Many | `drivers` joined to `driver_trips` on `driver_id` |
+# MAGIC | M:1 | Many | One | `driver_trips` joined to `drivers` on `driver_id` |
+# MAGIC | M:M | Many | Many | `trips` joined to itself on `pickup_location_id` |
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 3. Cardinality
+# MAGIC ### 1:1
 # MAGIC
-# MAGIC **Cardinality** describes how many rows on each side of a join can share
-# MAGIC the same key value.
+# MAGIC Each `trip_id` appears once in `driver_trips` and once in `trips`, so each
+# MAGIC trip matches one row. The join returns 6 rows.
+
+# COMMAND ----------
+
+driver_trips.join(trips, on="trip_id", how="inner").orderBy("trip_id").show()
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### 1:M
 # MAGIC
-# MAGIC | Relationship | Rows per key on the left | Rows per key on the right | Example |
-# MAGIC |---|---|---|---|
-# MAGIC | 1:1 | One | One | `trip` and `trip_time`: the course sample data has one record per `trip_id` in both |
-# MAGIC | 1:M | One | Many | `drivers` joined to `driver_trips` on `driver_id` |
-# MAGIC | M:1 | Many | One | `driver_trips` joined to `drivers` on `driver_id` |
-# MAGIC | M:M | Many | Many | `driver_trips` joined to itself on `driver_id` (Section 4) |
-# MAGIC
-# MAGIC In the 1:M join below, the one D001 row in `drivers` matches three rows in
-# MAGIC `driver_trips`, so `Ravi Kumar` repeats on each of D001's trips. The join
-# MAGIC returns 4 rows. Trip 101 is missing because its `driver_id` is `NULL`
-# MAGIC (Section 6).
+# MAGIC The one D001 row in `drivers` matches three rows in `driver_trips`, so
+# MAGIC `Ravi Kumar` repeats on each of D001's trips. D002 matches two rows. The
+# MAGIC join returns 5 rows. Trip 101 is missing because its `driver_id` is
+# MAGIC `NULL` (Section 4).
 
 # COMMAND ----------
 
@@ -80,40 +112,52 @@ drivers.join(driver_trips, on="driver_id", how="inner").orderBy(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 4. Join row multiplication
+# MAGIC ### M:1
 # MAGIC
-# MAGIC For each key, the join returns (rows on the left) × (rows on the right).
-# MAGIC
-# MAGIC Joining `driver_trips` to itself on `driver_id` pairs each trip with every
-# MAGIC trip by the same driver. D001 is repeated on both sides, so the join is M:M:
-# MAGIC
-# MAGIC | `driver_id` | Rows on the left | Rows on the right | Joined rows |
-# MAGIC |---|---|---|---|
-# MAGIC | D001 | 3 | 3 | 3 × 3 = 9 |
-# MAGIC | D002 | 1 | 1 | 1 × 1 = 1 |
-# MAGIC | `NULL` | 1 | 1 | 0 (Section 6) |
-# MAGIC | Total | 5 | 5 | 10 |
-# MAGIC
-# MAGIC The join returns 10 rows from a 5-row DataFrame.
-# MAGIC
-# MAGIC To join a DataFrame to itself, give each side a name with `.alias()`. Then
-# MAGIC `a.trip_id` and `b.trip_id` refer to the two sides.
+# MAGIC The same join with the sides swapped. Many trips on the left match one
+# MAGIC driver on the right. The join returns the same 5 rows.
 
 # COMMAND ----------
 
-a = driver_trips.alias("a")
-b = driver_trips.alias("b")
-
-a.join(b, on="driver_id", how="inner").select(
-    "driver_id",
-    F.col("a.trip_id").alias("trip_id"),
-    F.col("b.trip_id").alias("paired_trip_id"),
-).orderBy("driver_id", "trip_id", "paired_trip_id").show()
+driver_trips.join(drivers, on="driver_id", how="inner").orderBy("trip_id").show()
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 5. Key profiling
+# MAGIC ### M:M
+# MAGIC
+# MAGIC Which trips started in the same pickup zone? Join `trips` to itself on
+# MAGIC `pickup_location_id`. To join a DataFrame to itself, give each side a name
+# MAGIC with `.alias()`. Then `t1.trip_id` and `t2.trip_id` refer to the two
+# MAGIC sides.
+# MAGIC
+# MAGIC | `pickup_location_id` | Rows on the left | Rows on the right | Joined rows |
+# MAGIC |---|---|---|---|
+# MAGIC | 8 | 2 | 2 | 2 × 2 = 4 |
+# MAGIC | 1 | 1 | 1 | 1 |
+# MAGIC | 5 | 1 | 1 | 1 |
+# MAGIC | 9 | 1 | 1 | 1 |
+# MAGIC | 10 | 1 | 1 | 1 |
+# MAGIC | Total | 6 | 6 | 8 |
+# MAGIC
+# MAGIC The join returns 8 rows from a 6-row DataFrame. When a key repeats on both
+# MAGIC sides, rows multiply.
+
+# COMMAND ----------
+
+t1 = trips.alias("t1")
+t2 = trips.alias("t2")
+
+t1.join(t2, on="pickup_location_id", how="inner").select(
+    "pickup_location_id",
+    F.col("t1.trip_id").alias("trip_id"),
+    F.col("t2.trip_id").alias("paired_trip_id"),
+).orderBy("pickup_location_id", "trip_id", "paired_trip_id").show()
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## 3. Key profiling
 # MAGIC
 # MAGIC A key is **unique** when each value appears in only one row. To check a
 # MAGIC key before joining, compare three counts:
@@ -126,7 +170,7 @@ a.join(b, on="driver_id", how="inner").select(
 # MAGIC row has its own key.
 # MAGIC
 # MAGIC - `drivers`: 2 rows, 2 distinct keys, 0 `NULL`. The key is unique.
-# MAGIC - `driver_trips`: 5 rows, 2 distinct keys, 1 `NULL`. Keys repeat, and one
+# MAGIC - `driver_trips`: 6 rows, 2 distinct keys, 1 `NULL`. Keys repeat, and one
 # MAGIC   key is missing.
 
 # COMMAND ----------
@@ -148,17 +192,13 @@ driver_trips.select(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 6. NULL join keys
+# MAGIC ## 4. NULL join keys
 # MAGIC
 # MAGIC Standard equality never matches `NULL`. `NULL = 'D001'` is not true, and
 # MAGIC `NULL = NULL` is not true either.
 # MAGIC
-# MAGIC - An inner join from `driver_trips` to `drivers` drops trip 101: 4 rows.
-# MAGIC - A left join keeps trip 101, with `driver_name` as `NULL`: 5 rows.
-
-# COMMAND ----------
-
-driver_trips.join(drivers, on="driver_id", how="inner").orderBy("trip_id").show()
+# MAGIC The M:1 inner join in Section 2 dropped trip 101: 5 rows. A left join
+# MAGIC keeps trip 101, with `driver_name` as `NULL`: 6 rows.
 
 # COMMAND ----------
 
@@ -173,13 +213,16 @@ driver_trips.join(drivers, on="driver_id", how="left").orderBy("trip_id").show()
 # MAGIC should find itself.
 # MAGIC
 # MAGIC - With `==`, trip 101 does not find itself, because `NULL = NULL` is not
-# MAGIC   true: 4 rows.
+# MAGIC   true: 5 rows.
 # MAGIC - With `eqNullSafe` (Module 3), two `NULL` values count as equal, so trip
-# MAGIC   101 finds itself: 5 rows.
+# MAGIC   101 finds itself: 6 rows.
 # MAGIC
 # MAGIC `eqNullSafe` is a Column method, so it needs the Boolean join form.
 
 # COMMAND ----------
+
+a = driver_trips.alias("a")
+b = driver_trips.alias("b")
 
 a.join(
     b,
@@ -200,13 +243,13 @@ a.join(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 7. Cross joins
+# MAGIC ## 5. Cross joins
 # MAGIC
 # MAGIC A **cross join** pairs every row of one DataFrame with every row of the
 # MAGIC other. It has no join key.
 # MAGIC
 # MAGIC Pairing every driver with every trip lists every possible driver–trip
-# MAGIC assignment: 2 drivers × 5 trips = 10 rows.
+# MAGIC assignment: 2 drivers × 6 trips = 12 rows.
 
 # COMMAND ----------
 
@@ -232,8 +275,8 @@ drivers.join(driver_trips.select("trip_id"), on=F.lit(True), how="inner").orderB
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC - Grain is what one row represents. Cardinality is how many rows on each side share a join key.
-# MAGIC - For each key, a join returns (rows on the left) × (rows on the right), so repeated keys on both sides multiply rows.
+# MAGIC - Grain is what one row represents. Cardinality is how many rows on each side share a join key: 1:1, 1:M, M:1, or M:M.
+# MAGIC - For each key, a join returns (rows on the left) × (rows on the right), so keys that repeat on both sides multiply rows.
 # MAGIC - Compare `count("*")`, `countDistinct()`, and the `NULL` count to find repeated or missing keys before joining.
 # MAGIC - `NULL` keys never match with standard equality. Use `eqNullSafe` in a Boolean condition when two `NULL` keys must match.
 # MAGIC - A cross join, or an always-true condition, pairs every row with every row.

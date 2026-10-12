@@ -123,6 +123,7 @@ How many rows a join returns, and why — skill-building only (no write).
 
 ### Learning objectives
 
+- Identify 1:1, 1:M, M:1, and M:M joins
 - Explain why a join can return more rows than either input DataFrame
 - Check join keys for repeated and `NULL` values before joining
 - Explain why `NULL` join keys do not match, and match them with `eqNullSafe`
@@ -130,15 +131,17 @@ How many rows a join returns, and why — skill-building only (no write).
 
 ### Lesson flow
 
-Two constructed frames used throughout: `drivers` (D001, D002) and
-`driver_trips` (D001: 8, 25, 43; D002: 4; `NULL`: 101). Grain;
-cardinality table (1:1 example: `trip` / `trip_time` in the course sample
-data); 1:M `drivers` ↔ `driver_trips` → 4 rows; M:M self-join of
-`driver_trips` on `driver_id` (aliases `a` / `b`) → 9 + 1 = 10 rows; key
-profiling with `count("*")`, `countDistinct`, `NULL` count (2/2/0 vs
-5/2/1); `NULL` keys: inner 4, left 5; self-join on `driver_id` +
-`trip_id`: `==` 4, `eqNullSafe` 5; `crossJoin` of drivers and trips →
-2 × 5 = 10, same as `F.lit(True)`.
+Three constructed frames used throughout: `drivers` (D001, D002),
+`driver_trips` (D001: 8, 25, 43; D002: 4, 5; `NULL`: 101), and `trips`
+(`trip_id`, `service_type`, `pickup_location_id` for the same six trips).
+Grain and cardinality: 1:1 `driver_trips` ↔ `trips` on `trip_id` → 6 rows;
+1:M `drivers` ↔ `driver_trips` → 5 rows; M:1 reversed → 5 rows; M:M
+self-join of `trips` on `pickup_location_id` (aliases `t1` / `t2`) →
+2 × 2 + 4 = 8 rows. Key profiling with `count("*")`, `countDistinct`,
+`NULL` count (2/2/0 vs 6/2/1). `NULL` keys: left join → 6 rows (M:1 inner
+dropped trip 101); self-join on `driver_id` + `trip_id`: `==` 5,
+`eqNullSafe` 6. `crossJoin` of drivers and trips → 2 × 6 = 12, same as
+`F.lit(True)`.
 
 ### Expected state
 
