@@ -8,6 +8,8 @@
 # MAGIC
 # MAGIC Each trip contains numeric IDs for its pickup and dropoff locations. To get the corresponding zone names, we join the `trip` DataFrame with `zone_lookup` twice—once for pickup and once for dropoff.
 # MAGIC
+# MAGIC Module 6 notebooks 01–04 must have run so `curated/trip` exists.
+# MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
 # MAGIC - Join the same lookup DataFrame twice using aliases.
@@ -70,7 +72,7 @@ trip.printSchema()
 # MAGIC
 # MAGIC Spark can automatically choose a broadcast join when one side of the join is small enough, based on the configured broadcast threshold.
 # MAGIC
-# MAGIC So we first disable automatic broadcasting by setting.
+# MAGIC So we first disable automatic broadcasting.
 
 # COMMAND ----------
 
