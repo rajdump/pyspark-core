@@ -143,23 +143,26 @@ driver_trips.select(
 
 # COMMAND ----------
 
-Unassigned_drivers = spark.createDataFrame(  # noqa: F821
-    [("D001", "Ravi Kumar"), ("D002", "Priya Sharma"),(None, "Unknown")],
+drivers_with_unknown = spark.createDataFrame(  # noqa: F821
+    [("D001", "Ravi Kumar"), ("D002", "Priya Sharma"), (None, "Unknown")],
     ["driver_id", "driver_name"],
 )
 
 # COMMAND ----------
 
-Unassigned_drivers.join(driver_trips, on="driver_id", how="inner").orderBy(
-    "driver_id", "trip_id"
+drivers_with_unknown.join(driver_trips, on="driver_id", how="inner").orderBy(
+    "trip_id"
 ).show()
 
 # COMMAND ----------
 
-Unassigned_drivers.join(
+drivers_with_unknown.join(
     driver_trips,
-    on=Unassigned_drivers.driver_id.eqNullSafe(driver_trips.driver_id),
-    how="inner").show()
+    on=drivers_with_unknown.driver_id.eqNullSafe(driver_trips.driver_id),
+    how="inner",
+).select(
+    drivers_with_unknown.driver_id, "driver_name", "trip_id"
+).orderBy("trip_id").show()
 
 # COMMAND ----------
 

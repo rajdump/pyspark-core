@@ -136,13 +136,15 @@ Three constructed frames used throughout: `drivers` (D001, D002),
 (`trip_id`, `service_type`, `pickup_location_id` for the same six trips).
 Grain and cardinality: 1:1 `driver_trips` ↔ `trips` on `trip_id` → 6 rows;
 1:M `drivers` ↔ `driver_trips` → 5 rows; M:1 reversed → 5 rows; M:M
-self-join of `trips` on `pickup_location_id` (aliases `t1` / `t2`) →
-2 × 2 + 4 = 8 rows. Key profiling with `count("*")`, `countDistinct`,
-`NULL` count (2/2/0 vs 6/2/1). `NULL` keys: left join → 6 rows (M:1 inner
-dropped trip 101); self-join on `driver_id` + `trip_id`: `==` 5,
-`eqNullSafe` 6. `crossJoin` of drivers and distinct service types →
-2 × 3 = 6-row grid; left join to each driver's trips → 6 rows, D002 + XL
-with `trip_id` `NULL`.
+relationship between drivers and pickup zones, shown by joining `drivers`
+→ `driver_trips` → `trips` and selecting `driver_name`,
+`pickup_location_id` → 5 rows (Ravi Kumar: zones 1, 8, 9; zone 8: both
+drivers). Key profiling with `count("*")`, `countDistinct`,
+`NULL` count (2/2/0 vs 6/2/1). `NULL` keys: ad hoc
+`drivers_with_unknown` (D001, D002, `NULL` "Unknown") joined to
+`driver_trips`: `==` → 5 rows, `eqNullSafe` → 6 rows (trip 101 matches
+"Unknown"). `crossJoin` of drivers and distinct service types →
+2 × 3 = 6-row grid.
 
 ### Expected state
 
