@@ -185,10 +185,10 @@ grid.orderBy("driver_id", "service_type").show()
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC - Grain is what one row represents. Cardinality is how many rows on each side share a join key: 1:1, 1:M, M:1, or M:M.
-# MAGIC - For each key, a join returns (rows on the left) × (rows on the right), so keys that repeat on both sides multiply rows.
-# MAGIC - Compare `count("*")`, `countDistinct()`, and the `NULL` count to find repeated or missing keys before joining.
-# MAGIC - `NULL` keys never match with standard equality. Use `eqNullSafe` in a Boolean condition when two `NULL` keys must match.
-# MAGIC - A cross join pairs every row with every row. Use it to build every combination, such as every driver with every service type.
+# MAGIC - Grain describes what one row represents. Cardinality describes how many rows on each side of a join can share the same key: 1:1, 1:M, M:1, or M:M.
+# MAGIC - When join keys repeat, matching rows can multiply, increasing the number of rows in the result.
+# MAGIC - Use `count("*")`, `countDistinct()`, and `NULL` counts to identify repeated or missing join keys.
+# MAGIC - Standard equality does not match `NULL` values. `eqNullSafe()` allows two `NULL` values to match.
+# MAGIC - A cross join returns every possible combination of rows from two DataFrames, without using a join key.
 # MAGIC
 # MAGIC **Next:** `03 - Lookup Joins, Columns, and Broadcast`
