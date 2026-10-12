@@ -14,8 +14,9 @@ By the end of this module, you'll be able to:
 - Choose **inner / left / right / full** joins for matched and unmatched keys
 - Define **grain** and **cardinality** (1:1, 1:M, M:1, M:M) and explain join
   row counts, including row multiplication from repeated keys
-- Profile keys (`rows`, `countDistinct`, nulls) before joining, and explain
-  why `NULL` keys do not match (`NULL = NULL` is not true)
+- Profile keys (`rows`, `countDistinct`, nulls) before joining, explain
+  why `NULL` keys do not match (`NULL = NULL` is not true), and use
+  **`eqNullSafe`** when `NULL` keys must match
 - Explain **`crossJoin`** and an always-true join condition
 - Run a **repeated lookup join** (`zone_lookup` for pickup and dropoff),
   clean columns with **`select` / rename**, and **`F.broadcast`** a small
@@ -124,17 +125,20 @@ How many rows a join returns, and why — skill-building only (no write).
 
 - Explain why a join can return more rows than either input DataFrame
 - Check join keys for repeated and `NULL` values before joining
-- Explain what happens to `NULL` join keys and in a cross join
+- Explain why `NULL` join keys do not match, and match them with `eqNullSafe`
+- Explain how a cross join pairs every row with every row
 
 ### Lesson flow
 
-Constructed `drivers` (D001, D002) and `driver_trips` (D001: 8, 25, 43;
-D002: 4). Grain; cardinality table (1:1 example: `trip` / `trip_time` in
-the course sample data); 1:M join → 4 rows; `drivers_loaded_twice` (D001
-twice) → M:M for D001, 2 × 3 + 1 = 7 rows; key profiling with
-`count("*")`, `countDistinct`, `NULL` count (2/2/0 vs 3/2/0); trip 101
-with `NULL` `driver_id` → inner 4, left 5; `crossJoin` with two service
-types → 4, same as `F.lit(True)`.
+Two constructed frames used throughout: `drivers` (D001, D002) and
+`driver_trips` (D001: 8, 25, 43; D002: 4; `NULL`: 101). Grain;
+cardinality table (1:1 example: `trip` / `trip_time` in the course sample
+data); 1:M `drivers` ↔ `driver_trips` → 4 rows; M:M self-join of
+`driver_trips` on `driver_id` (aliases `a` / `b`) → 9 + 1 = 10 rows; key
+profiling with `count("*")`, `countDistinct`, `NULL` count (2/2/0 vs
+5/2/1); `NULL` keys: inner 4, left 5; self-join on `driver_id` +
+`trip_id`: `==` 4, `eqNullSafe` 5; `crossJoin` of drivers and trips →
+2 × 5 = 10, same as `F.lit(True)`.
 
 ### Expected state
 
