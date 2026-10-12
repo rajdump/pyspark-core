@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 03 - Sort-Merge Join vs Broadcast Hash Join
 # MAGIC
@@ -51,43 +55,43 @@ zone_lookup = (
 
 trip = spark.read.format("parquet").load(curated_trip_path)  # noqa: F821
 
-print("trip rows:", trip.count())
-print("zone_lookup rows:", zone_lookup.count())
+# COMMAND ----------
+
+zone_lookup.printSchema()
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC Check the lookup key before joining. If `rows` equals `distinct_ids` and
-# MAGIC `null_ids` is 0, each trip location matches at most one zone.
-
-# COMMAND ----------
-
-zone_lookup.select(
-    F.count("*").alias("rows"),
-    F.countDistinct("location_id").alias("distinct_ids"),
-    F.sum(F.when(F.col("location_id").isNull(), 1).otherwise(0)).alias("null_ids"),
-).show()
+trip.printSchema()
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## 2. Repeated lookup without broadcast
 # MAGIC
-# MAGIC `zone_lookup` is joined twice: as `pz` for the pickup zone and as `dz` for
-# MAGIC the dropoff zone. Both are left joins, so every trip is kept.
+# MAGIC Spark can automatically choose a broadcast join when one side of the join is small enough, based on the configured broadcast threshold.
 # MAGIC
-# MAGIC Spark broadcasts small tables automatically. To see a shuffle-based join
-# MAGIC first, save the current threshold and turn automatic broadcasting off.
-# MAGIC The setting is restored at the end of the notebook.
+# MAGIC To compare join strategies, we first disable automatic broadcasting by setting `spark.sql.autoBroadcastJoinThreshold` to `-1`. This allows us to examine a shuffle-based join plan without Spark automatically selecting a broadcast join.
 
 # COMMAND ----------
 
-original_broadcast_threshold = spark.conf.get(  # noqa: F821
-    "spark.sql.autoBroadcastJoinThreshold"
-)
+broadcast_threshold_str = spark.conf.get("spark.sql.autoBroadcastJoinThreshold"); broadcast_threshold = int(broadcast_threshold_str.rstrip('b'))
+
+print("Broadcast threshold:", broadcast_threshold / (1024 * 1024), "MiB")
+
+# COMMAND ----------
+
 spark.conf.set("spark.sql.autoBroadcastJoinThreshold", "-1")  # noqa: F821
 
-print("Original threshold:", original_broadcast_threshold)
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC `trip` contains two location columns: `pickup_location_id` and `dropoff_location_id`. Both reference `location_id` in `zone_lookup`.
+# MAGIC
+# MAGIC We join `zone_lookup` twice, using separate aliases:
+# MAGIC - `pz` for pickup location details.
+# MAGIC - `dz` for dropoff location details.
+# MAGIC
+# MAGIC Both are **left joins**, so all trips are retained even when a location ID has no matching record in `zone_lookup`.
 
 # COMMAND ----------
 
@@ -99,26 +103,6 @@ trip_with_zones = (
     t.join(pz, F.col("t.pickup_location_id") == F.col("pz.location_id"), "left")
     .join(dz, F.col("t.dropoff_location_id") == F.col("dz.location_id"), "left")
 )
-
-trip_with_zones.explain(mode="formatted")
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ### Reading the plan
-# MAGIC
-# MAGIC - **`SortMergeJoin`**: Spark sorts both sides by the join key and merges
-# MAGIC   matching rows.
-# MAGIC - **`Exchange hashpartitioning(...)`**: a **shuffle**. Spark moves rows
-# MAGIC   between executors so rows with the same key end up together. Look for
-# MAGIC   `Exchange` operators feeding each `SortMergeJoin`, on both the trip side
-# MAGIC   and the `zone_lookup` side.
-# MAGIC
-# MAGIC With **Adaptive Query Execution (AQE)**, the plan starts with
-# MAGIC `AdaptiveSparkPlan`, and Spark can still adjust it at run time. On
-# MAGIC **Photon**, operator names can start with `Photon`, and Photon may use a
-# MAGIC hash-based join instead of `SortMergeJoin`. Your plan may differ by
-# MAGIC runtime; the `Exchange` operators are what mark the shuffle.
 
 # COMMAND ----------
 
