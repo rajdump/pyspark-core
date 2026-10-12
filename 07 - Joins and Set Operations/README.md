@@ -10,13 +10,13 @@ columns after a dimension lookup).
 
 By the end of this module, you'll be able to:
 
-- Define **grain** and **cardinality** (1:1, 1:M, M:1, M:M) and predict join
-  row counts before running
 - Write equi-joins in **string**, **list**, and **Boolean** form
-- Choose **inner / left / right / full** and explain NULL-key behavior
-  (`NULL = NULL` is not true; use **`eqNullSafe`** when NULLs must match)
-- Profile keys (`rows`, `countDistinct`, nulls) and resolve duplicates with
-  **`Window` + `row_number`** (not `dropDuplicates`) when payloads differ
+- Choose **inner / left / right / full** joins for matched and unmatched keys
+- Define **grain** and **cardinality** (1:1, 1:M, M:1, M:M) and explain join
+  row counts, including row multiplication from repeated keys
+- Profile keys (`rows`, `countDistinct`, nulls) before joining, and explain
+  why `NULL` keys do not match (`NULL = NULL` is not true)
+- Explain **`crossJoin`** and an always-true join condition
 - Run a **repeated lookup join** (`zone_lookup` for pickup and dropoff),
   clean columns with **`select` / rename**, and **`F.broadcast`** a small
   dimension (confirm in **`.explain()`**)
@@ -99,11 +99,11 @@ skill-building only (no write).
 
 ### Lesson flow
 
-Two constructed frames with `drivers_flat` columns (key `driver_id` +
-`trip_id`): `driver_trips` (D001/8, D002/4) and `driver_trip_details`
-(D001/8, D002/5). `join(on, how)` with the list form → 1; string form
-on `driver_id` alone → 2 (`trip_id` twice); Boolean form with `&` → 1
-(both key copies kept); inner / left / right / full → 1, 2, 2, 3 rows.
+Two constructed frames with `drivers_flat` columns: `driver_trips`
+(D001/8, D002/4) and `driver_trip_details` (D001/8, D002/5).
+Single-column join on `trip_id` in string and Boolean form → 1 row each;
+multi-column join on `driver_id` + `trip_id` in list and Boolean form →
+1 row each; inner / left / right / full on the list form → 1, 2, 2, 3 rows.
 
 ### Expected state
 
@@ -112,28 +112,33 @@ on `driver_id` alone → 2 (`trip_id` twice); Boolean form with `&` → 1
 
 ### Next
 
-`02 - Silent Join Failures and Validation`
+`02 - Grain, Cardinality, and Join Row Counts`
 
-## Notebook 02 — Silent Join Failures and Validation
+## Notebook 02 — Grain, Cardinality, and Join Row Counts
 
 ### Context
 
-M:M fanout, key profiling, and NULL-key traps — still no write.
+How many rows a join returns, and why — skill-building only (no write).
 
 ### Learning objectives
 
-- Profile keys and resolve duplicates with `Window` + `row_number` (not
-  `dropDuplicates`) when payloads differ
-- Explain NULL-key behavior and use `eqNullSafe` when NULLs must match
+- Explain why a join can return more rows than either input DataFrame
+- Check join keys for repeated and `NULL` values before joining
+- Explain what happens to `NULL` join keys and in a cross join
 
 ### Lesson flow
 
-M:M fanout; key profiling; `dropDuplicates` vs window dedup; NULL keys +
-`eqNullSafe`; accidental Cartesian; profile → predict → run → verify.
+Constructed `drivers` (D001, D002) and `driver_trips` (D001: 8, 25, 43;
+D002: 4). Grain; cardinality table (1:1 example: `trip` / `trip_time` in
+the course sample data); 1:M join → 4 rows; `drivers_loaded_twice` (D001
+twice) → M:M for D001, 2 × 3 + 1 = 7 rows; key profiling with
+`count("*")`, `countDistinct`, `NULL` count (2/2/0 vs 3/2/0); trip 101
+with `NULL` `driver_id` → inner 4, left 5; `crossJoin` with two service
+types → 4, same as `F.lit(True)`.
 
 ### Expected state
 
-- Input: landing `trip`, `trip_time`, `payment` (+ frames)
+- Input: constructed frames only (no file reads)
 - Output: none (no write)
 
 ### Next
@@ -155,7 +160,7 @@ Repeated zone lookup, column cleanup, and broadcast — reused in notebook
 
 ### Lesson flow
 
-Apply **01–02** join/alias/profile patterns (no re-teach); fact vs dim;
+Apply **01–02** join and key-profiling patterns (no re-teach); fact vs dim;
 repeated pickup/dropoff lookup; `select`/rename; unmatched 21–22 **practice**;
 `-1` threshold then `F.broadcast` + `.explain()` (reused in **07**).
 

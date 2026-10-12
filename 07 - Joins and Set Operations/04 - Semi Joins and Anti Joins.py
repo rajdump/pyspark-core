@@ -134,7 +134,7 @@ print("Payments without a matching trip:", payments_without_trip.count(), "rows"
 # MAGIC cleaning and have **no time record**.
 # MAGIC
 # MAGIC **Your task:** apply semi and anti joins to this second pair using Boolean
-# MAGIC form with aliases (Notebook 01 Section 3.3).
+# MAGIC form with aliases, as in Notebook 03.
 # MAGIC
 # MAGIC | Join | Driving side | Right side | Predicted rows |
 # MAGIC |---|---|---|---|

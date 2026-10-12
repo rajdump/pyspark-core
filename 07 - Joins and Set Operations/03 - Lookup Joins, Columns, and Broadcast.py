@@ -241,7 +241,7 @@ trip_with_zones.select(
 # DBTITLE 1,3. Practice - left join
 # TODO (practice): write a trip-driven LEFT JOIN from `trip` to
 # `zone_lookup`, matching `dropoff_location_id` to `location_id`.
-# Use .alias() on both sides (Notebook 01 Section 3.3).
+# Use .alias() on both sides, as in Section 1.
 #
 # Then check: does location_id 21 or 22 ever appear in the result?
 # Filter your joined DataFrame down to just those two location_id values
