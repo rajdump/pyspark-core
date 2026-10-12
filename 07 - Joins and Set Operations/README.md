@@ -140,8 +140,9 @@ self-join of `trips` on `pickup_location_id` (aliases `t1` / `t2`) →
 2 × 2 + 4 = 8 rows. Key profiling with `count("*")`, `countDistinct`,
 `NULL` count (2/2/0 vs 6/2/1). `NULL` keys: left join → 6 rows (M:1 inner
 dropped trip 101); self-join on `driver_id` + `trip_id`: `==` 5,
-`eqNullSafe` 6. `crossJoin` of drivers and trips → 2 × 6 = 12, same as
-`F.lit(True)`.
+`eqNullSafe` 6. `crossJoin` of drivers and distinct service types →
+2 × 3 = 6-row grid; left join to each driver's trips → 6 rows, D002 + XL
+with `trip_id` `NULL`.
 
 ### Expected state
 

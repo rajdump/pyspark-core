@@ -248,26 +248,36 @@ a.join(
 # MAGIC A **cross join** pairs every row of one DataFrame with every row of the
 # MAGIC other. It has no join key.
 # MAGIC
-# MAGIC Pairing every driver with every trip lists every possible driver–trip
-# MAGIC assignment: 2 drivers × 6 trips = 12 rows.
+# MAGIC A report must list every driver against every service type, including
+# MAGIC combinations with no trips. Cross join `drivers` with the distinct
+# MAGIC service types in `trips`: 2 drivers × 3 service types = 6 rows.
 
 # COMMAND ----------
 
-drivers.crossJoin(driver_trips.select("trip_id")).orderBy(
-    "driver_id", "trip_id"
-).show()
+service_types = trips.select("service_type").distinct()
+grid = drivers.crossJoin(service_types)
+
+grid.orderBy("driver_id", "service_type").show()
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC A join condition that is always true gives the same result. `F.lit(True)`
-# MAGIC is true for every pair of rows, so every driver matches every trip. Use
-# MAGIC `crossJoin()` when you want all combinations, so the intent is clear.
+# MAGIC Left join the grid to the trips each driver actually did. The join
+# MAGIC returns 6 rows. D002 has no XL trip, so its `trip_id` is `NULL`. Without
+# MAGIC the grid, the D002 and XL row would not exist.
+# MAGIC
+# MAGIC If a join condition is always true, every row matches every row and the
+# MAGIC join behaves like a cross join. Use `crossJoin()` when you want all
+# MAGIC combinations, so the intent is clear.
 
 # COMMAND ----------
 
-drivers.join(driver_trips.select("trip_id"), on=F.lit(True), how="inner").orderBy(
-    "driver_id", "trip_id"
+driver_services = driver_trips.join(trips, on="trip_id", how="inner").select(
+    "driver_id", "service_type", "trip_id"
+)
+
+grid.join(driver_services, on=["driver_id", "service_type"], how="left").orderBy(
+    "driver_id", "service_type"
 ).show()
 
 # COMMAND ----------
@@ -279,6 +289,6 @@ drivers.join(driver_trips.select("trip_id"), on=F.lit(True), how="inner").orderB
 # MAGIC - For each key, a join returns (rows on the left) × (rows on the right), so keys that repeat on both sides multiply rows.
 # MAGIC - Compare `count("*")`, `countDistinct()`, and the `NULL` count to find repeated or missing keys before joining.
 # MAGIC - `NULL` keys never match with standard equality. Use `eqNullSafe` in a Boolean condition when two `NULL` keys must match.
-# MAGIC - A cross join, or an always-true condition, pairs every row with every row.
+# MAGIC - A cross join pairs every row with every row. Use it to build every combination, such as every driver with every service type.
 # MAGIC
 # MAGIC **Next:** `03 - Lookup Joins, Columns, and Broadcast`
