@@ -37,7 +37,7 @@ from pyspark.sql import functions as F
 
 drivers = spark.createDataFrame(  # noqa: F821
     [("D001", "Ravi Kumar"), ("D002", "Priya Sharma")],
-    ["drivecr_id", "driver_name"],
+    ["driver_id", "driver_name"],
 )
 
 driver_trips = spark.createDataFrame(  # noqa: F821
@@ -143,27 +143,32 @@ driver_trips.select(
 
 # COMMAND ----------
 
-drivers.join(driver_trips, on="driver_id", how="inner").orderBy(
+Unassigned_drivers = spark.createDataFrame(  # noqa: F821
+    [("D001", "Ravi Kumar"), ("D002", "Priya Sharma"),(None, "Unknown")],
+    ["driver_id", "driver_name"],
+)
+
+# COMMAND ----------
+
+Unassigned_drivers.join(driver_trips, on="driver_id", how="inner").orderBy(
     "driver_id", "trip_id"
 ).show()
 
 # COMMAND ----------
 
-drivers.alias("a").join(driver_trips.alias("b"), on=F.col("a.driver_id").eqNullSafe(F.col("b.driver_id"))).orderBy(
-    "b.driver_id", "trip_id"
-).show()
+Unassigned_drivers.join(
+    driver_trips,
+    on=Unassigned_drivers.driver_id.eqNullSafe(driver_trips.driver_id),
+    how="inner").show()
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## 5. Cross joins
 # MAGIC
-# MAGIC A **cross join** pairs every row of one DataFrame with every row of the
-# MAGIC other. It has no join key.
+# MAGIC A cross join pairs every row in one DataFrame with every row in the other, without a join key.
 # MAGIC
-# MAGIC A report must list every driver against every service type, including
-# MAGIC combinations with no trips. Cross join `drivers` with the distinct
-# MAGIC service types in `trips`: 2 drivers × 3 service types = 6 rows.
+# MAGIC A report must list every driver against every service type.
 
 # COMMAND ----------
 
@@ -171,27 +176,6 @@ service_types = trips.select("service_type").distinct()
 grid = drivers.crossJoin(service_types)
 
 grid.orderBy("driver_id", "service_type").show()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC Left join the grid to the trips each driver actually did. The join
-# MAGIC returns 6 rows. D002 has no XL trip, so its `trip_id` is `NULL`. Without
-# MAGIC the grid, the D002 and XL row would not exist.
-# MAGIC
-# MAGIC If a join condition is always true, every row matches every row and the
-# MAGIC join behaves like a cross join. Use `crossJoin()` when you want all
-# MAGIC combinations, so the intent is clear.
-
-# COMMAND ----------
-
-driver_services = driver_trips.join(trips, on="trip_id", how="inner").select(
-    "driver_id", "service_type", "trip_id"
-)
-
-grid.join(driver_services, on=["driver_id", "service_type"], how="left").orderBy(
-    "driver_id", "service_type"
-).show()
 
 # COMMAND ----------
 
