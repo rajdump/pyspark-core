@@ -44,11 +44,19 @@ driver_trip_details.show()
 
 # COMMAND ----------
 
-# DBTITLE 1,Cell 5
+# DBTITLE 1,2. Join syntax
 # MAGIC %md
 # MAGIC ## 2. Join syntax
 # MAGIC
+# MAGIC ```python
+# MAGIC left_df.join(right_df, on=..., how=...)
+# MAGIC ```
+# MAGIC
+# MAGIC `on` is the join condition: a column name, a list of column names, or a Boolean expression. `how` is the join type. If `how` is omitted, PySpark uses an inner join.
+# MAGIC
 # MAGIC ### Single-column join
+# MAGIC
+# MAGIC Joining on `"trip_id"` keeps one `trip_id` column. `driver_id` is not in `on`, so it appears from both DataFrames. The Boolean form keeps both `trip_id` columns.
 
 # COMMAND ----------
 
@@ -61,7 +69,7 @@ inner_join.show()
 
 # COMMAND ----------
 
-# DBTITLE 1,Cell 7
+# DBTITLE 1,Single-column Boolean join
 boolean_join = driver_trips.join(
     driver_trip_details,
     on=(driver_trips.trip_id == driver_trip_details.trip_id),
@@ -71,9 +79,11 @@ boolean_join.show()
 
 # COMMAND ----------
 
-# DBTITLE 1,Multi-column join label
+# DBTITLE 1,Multi-column join
 # MAGIC %md
 # MAGIC ### Multi-column join
+# MAGIC
+# MAGIC A row matches only when both `driver_id` and `trip_id` are equal. The list form keeps one copy of each listed column. The Boolean form, with `&`, returns the same row but keeps both `driver_id` and both `trip_id` columns.
 
 # COMMAND ----------
 
@@ -86,7 +96,7 @@ inner_join.show()
 
 # COMMAND ----------
 
-# DBTITLE 1,Cell 10
+# DBTITLE 1,Multi-column Boolean join
 boolean_join = driver_trips.join(
     driver_trip_details,
     on=(driver_trips.driver_id == driver_trip_details.driver_id)
@@ -97,13 +107,15 @@ boolean_join.show()
 
 # COMMAND ----------
 
-# DBTITLE 1,Cell 11 - Join types
+# DBTITLE 1,3. Join types
 # MAGIC %md
 # MAGIC ## 3. Join types
 # MAGIC
+# MAGIC All four join types use `on=["driver_id", "trip_id"]`, so only `how` changes.
+# MAGIC
 # MAGIC ### 3a. Inner join
 # MAGIC
-# MAGIC Keeps only rows that match in both DataFrames: 1 row.
+# MAGIC An inner join keeps only rows that match in both DataFrames. Here, only D001 with trip 8 exists in both. The result contains 1 row.
 
 # COMMAND ----------
 
@@ -113,7 +125,7 @@ driver_trips.join(
 
 # COMMAND ----------
 
-# DBTITLE 1,Cell 13 - Left join
+# DBTITLE 1,3b. Left join
 # MAGIC %md
 # MAGIC ### 3b. Left join
 # MAGIC
@@ -127,11 +139,11 @@ driver_trips.join(
 
 # COMMAND ----------
 
-# DBTITLE 1,Cell 15 - Right join
+# DBTITLE 1,3c. Right join
 # MAGIC %md
 # MAGIC ### 3c. Right join
 # MAGIC
-# MAGIC A right join keeps all rows from the right DataFrame and adds matching values from the left DataFrame. Here, D002 with trip 5 has no matching record in `driver_trips`, so `driver_name` is NULL. The result contains 2 rows.
+# MAGIC A right join keeps all rows from the right DataFrame and adds matching values from the left DataFrame. Here, D002 with trip 5 has no matching record in `driver_trips`, so `driver_name` is `NULL`. The result contains 2 rows.
 
 # COMMAND ----------
 
@@ -141,11 +153,11 @@ driver_trips.join(
 
 # COMMAND ----------
 
-# DBTITLE 1,Cell 17 - Full join
+# DBTITLE 1,3d. Full join
 # MAGIC %md
 # MAGIC ### 3d. Full join
 # MAGIC
-# MAGIC A full join keeps all rows from both DataFrames and combines rows with matching join keys. When a row has `no match`, the columns from the other DataFrame contain `NULL`. The result contains 3 rows.
+# MAGIC A full join keeps all rows from both DataFrames and combines rows with matching join keys. When a row has no match, the columns from the other DataFrame contain `NULL`. The result contains 3 rows.
 
 # COMMAND ----------
 
@@ -158,22 +170,10 @@ driver_trips.join(
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC <<<<<<< Updated upstream
-# MAGIC - `left_df.join(right_df, on, how)`: `on` decides which rows match; `how`
-# MAGIC   decides which unmatched rows are kept.
-# MAGIC - String and list forms join on columns with the same name and keep one
-# MAGIC   copy of each key column.
-# MAGIC - A Boolean condition keeps both copies and can join columns with
-# MAGIC   different names.
-# MAGIC - Inner keeps matched rows only; left, right, and full also keep unmatched
-# MAGIC   rows and fill the other side's columns with `NULL`.
-# MAGIC - A cross join pairs every row of one DataFrame with every row of the
-# MAGIC   other, without a join key. It is covered in the next lesson.
-# MAGIC =======
 # MAGIC - `left_df.join(right_df, on, how)` joins two DataFrames. `on` specifies the join condition, and `how` specifies the join type.
 # MAGIC - String and list forms use column names shared by both DataFrames. Spark keeps one copy of each specified join-key column in the result.
 # MAGIC - Boolean expressions allow joins using columns with the same or different names. Both DataFrames' join-key columns remain in the result.
 # MAGIC - Inner join keeps only matching rows. Left, right, and full joins also keep unmatched rows, with `NULL` in columns from the side without a match.
-# MAGIC >>>>>>> Stashed changes
+# MAGIC - A cross join pairs every row of one DataFrame with every row of the other, without a join key. It is covered in the next lesson.
 # MAGIC
 # MAGIC **Next:** `02 - Silent Join Failures and Validation`
