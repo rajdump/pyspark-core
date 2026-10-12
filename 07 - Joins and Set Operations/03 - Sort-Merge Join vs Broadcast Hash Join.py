@@ -80,7 +80,8 @@ print("Broadcast threshold:", broadcast_threshold / (1024 * 1024), "MiB")
 
 # COMMAND ----------
 
-spark.conf.set("spark.sql.autoBroadcastJoinThreshold", "-1")  # noqa: F821
+spark.conf.set("spark.sql.autoBroadcastJoinThreshold", "-1")  
+spark.conf.set("spark.databricks.adaptive.autoBroadcastJoinThreshold", "-1")
 
 # COMMAND ----------
 
@@ -156,15 +157,16 @@ trip_zones.orderBy("trip_id").show(5, truncate=False)
 
 # COMMAND ----------
 
-pz_broadcast = F.broadcast(zone_lookup.alias("pz"))
-dz_broadcast = F.broadcast(zone_lookup.alias("dz"))
-
 trip_with_zones_broadcast = (
-    t.join(pz_broadcast, F.col("t.pickup_location_id") == F.col("pz.location_id"), "left")
-    .join(dz_broadcast, F.col("t.dropoff_location_id") == F.col("dz.location_id"), "left")
+    t.join(F.broadcast(pz), F.col("t.pickup_location_id") == F.col("pz.location_id"), "left")
+    .join(F.broadcast(dz), F.col("t.dropoff_location_id") == F.col("dz.location_id"), "left")
 )
 
-trip_with_zones_broadcast.explain(mode="formatted")
+# COMMAND ----------
+
+trip_zones_broadcast = trip_with_zones_broadcast.select(*zone_columns)
+
+trip_zones_broadcast.orderBy("trip_id").show(5, truncate=False)
 
 # COMMAND ----------
 
