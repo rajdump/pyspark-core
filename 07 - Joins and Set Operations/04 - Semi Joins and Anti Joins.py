@@ -6,18 +6,17 @@
 # MAGIC %md
 # MAGIC # 04 - Semi Joins and Anti Joins
 # MAGIC
-# MAGIC A semi join keeps trips that already have a payment. An anti join keeps
-# MAGIC trips that do not.
+# MAGIC A semi join keeps the left rows that have a match on the right. 
 # MAGIC
-# MAGIC Module 6 notebooks 01–04 must have run so `curated/trip` and
-# MAGIC `curated/payment` exist.
+# MAGIC An anti join keeps the left rows that have no match. Both return only the left DataFrame's columns.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Use `left_semi` to keep trips that have a payment, with only trip columns in the result.
-# MAGIC - Use `left_anti` to find trips with no payment. Semi plus anti covers every trip.
-# MAGIC - Swap which DataFrame is on the left and see which missing keys the anti join returns.
-# MAGIC - Compare `left_anti` with `subtract()` on `trip_id`.
+# MAGIC - Use `left_semi` to keep left rows that have at least one match on the right.
+# MAGIC - Use `left_anti` to find left rows with no match on the right.
+# MAGIC - Confirm that the combined row counts from left_semi and left_anti equal the left DataFrame's row count.
+# MAGIC - Explain how swapping the left and right DataFrames changes which unmatched keys you find.
+# MAGIC - Compare `left_anti` with `subtract()`.
 
 # COMMAND ----------
 
@@ -26,8 +25,8 @@
 # MAGIC
 # MAGIC Attach **all-purpose compute**.
 # MAGIC
-# MAGIC - `trip` has 106 rows, one completed trip per `trip_id`.
-# MAGIC - `payment` has 105 rows, one fare record per `trip_id`. Trip 106 has no payment row.
+# MAGIC - `trip` contains 106 rows, with one completed trip per `trip_id`.
+# MAGIC - `payment` contains 105 rows, with one fare record per `trip_id`. Trip 106 has no matching payment record.
 
 # COMMAND ----------
 
@@ -44,7 +43,8 @@ print("payment rows:", payment.count())
 # MAGIC %md
 # MAGIC ## 2. Left Semi Join
 # MAGIC
-# MAGIC `left_semi` keeps each matching trip once, even if multiple payment rows match.
+# MAGIC `left_semi` returns rows from `trip` that have at least one matching row in `payment`.
+# MAGIC Each matching row from `trip` appears once, regardless of how many payment rows match.
 # MAGIC The result contains only columns from `trip`.
 
 # COMMAND ----------
@@ -52,39 +52,34 @@ print("payment rows:", payment.count())
 trips_with_payment = trip.join(payment, "trip_id", "left_semi")
 
 print("left_semi rows:", trips_with_payment.count())
-trips_with_payment.select("trip_id").orderBy("trip_id").show(5)
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ### Compare with an inner join
 # MAGIC
-# MAGIC An inner join on `trip_id` returns the same 105 rows here because `payment`
-# MAGIC has one row per trip. It also includes the payment columns. If a trip had
-# MAGIC two payment rows, the inner join would return that trip twice; `left_semi`
-# MAGIC would still return it once.
+# MAGIC Both joins return 105 rows in this example because each trip has at most one matching payment row.
+# MAGIC An inner join also includes columns from `payment`, so it returns 22 columns compared with 13 for `left_semi`.
+# MAGIC If a trip had two matching payment rows, the inner join would return that trip twice, while `left_semi` would return it once.
 
 # COMMAND ----------
 
 inner_result = trip.join(payment, "trip_id", "inner")
 
 print("inner join rows:", inner_result.count(), "columns:", len(inner_result.columns))
-print(
-    "left_semi rows:",
-    trips_with_payment.count(),
-    "columns:",
-    len(trips_with_payment.columns),
-)
+
+print("left_semi rows:",trips_with_payment.count(),"columns:",len(trips_with_payment.columns),)
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## 3. Left Anti Join
 # MAGIC
-# MAGIC `left_anti` keeps trips that have no matching payment. Trip 106 is that gap.
+# MAGIC `left_anti` returns rows from `trip` that have no matching row in `payment`. In this example, trip 106 has no payment.
 # MAGIC
-# MAGIC Every trip is in exactly one of the two results.
-# MAGIC The semi count plus the anti count equals the trip count.
+# MAGIC Every trip appears in either the `left_semi` or `left_anti` result, but not both.
+# MAGIC
+# MAGIC Therefore, the combined row counts from both joins equal the total row count of `trip`.
 
 # COMMAND ----------
 
@@ -94,37 +89,27 @@ trips_without_payment.select("trip_id").show()
 
 semi_count = trips_with_payment.count()
 anti_count = trips_without_payment.count()
+
 print(f"semi ({semi_count}) + anti ({anti_count}) = {semi_count + anti_count}")
 print("trip rows:", trip.count())
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 4. Reverse Left Anti Join
+# MAGIC ## 4. Anti Join vs `subtract()`
 # MAGIC
-# MAGIC The left DataFrame is the driving side. Here, the join checks each
-# MAGIC payment's `trip_id` against `trip`. Zero rows means every payment has a
-# MAGIC matching trip, so there are no orphan payments.
-
-# COMMAND ----------
-
-payments_without_trip = payment.join(trip, "trip_id", "left_anti")
-
-print("payments without a trip:", payments_without_trip.count())
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## 5. Anti Join vs `subtract()`
+# MAGIC `subtract()` can also find trip IDs with no matching payment. It is a set operation, not a join.
 # MAGIC
-# MAGIC `subtract()` is a set operation. It compares every selected column and
-# MAGIC returns distinct rows. Select `trip_id` on both sides so the comparison
-# MAGIC uses that column only.
+# MAGIC Here, we select `trip_id` from both DataFrames because `subtract()` compares all columns in its input.
 # MAGIC
-# MAGIC `left_anti` matches on the join key and keeps duplicate left rows.
-# MAGIC On this data each `trip_id` appears once, so both results contain trip 106.
-# MAGIC When the left side has duplicate keys, `left_anti` keeps those rows and
-# MAGIC `subtract()` returns each distinct row once.
+# MAGIC Both operations identify trip 106, but they differ in two ways:
+# MAGIC
+# MAGIC | | `left_anti` | `subtract()` |
+# MAGIC |---|---|---|
+# MAGIC | Columns returned in this example | All `trip` columns | Only `trip_id` |
+# MAGIC | Duplicate rows | Keeps duplicate left rows | Removes duplicates |
+# MAGIC
+# MAGIC The duplicate difference is not visible here because each `trip_id` appears once in `trip`.
 # MAGIC
 # MAGIC Set operations continue in notebook 06.
 
@@ -138,14 +123,12 @@ subtract_result.show()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 6. Key Takeaway
+# MAGIC ## 5. Key Takeaway
 # MAGIC
-# MAGIC - `left_semi` keeps left rows that have a match and returns only left-side columns.
-# MAGIC - `left_anti` keeps left rows that have no match. Semi count plus anti count
-# MAGIC   equals the left row count.
-# MAGIC - The left DataFrame determines which unmatched rows are returned. Every
-# MAGIC   payment has a matching trip, so the reverse anti join returns zero rows.
-# MAGIC - `subtract()` on `trip_id` returns distinct ids present only on the left.
-# MAGIC   `left_anti` keeps duplicate left rows for a join key.
+# MAGIC - `left_semi` returns left rows that have at least one match on the right, without duplicating them based on right-side matches.
+# MAGIC - `left_anti` returns left rows that have no match on the right.
+# MAGIC - Both joins return only columns from the left DataFrame.
+# MAGIC - The combined row counts from `left_semi` and `left_anti` equal the left DataFrame's row count when using the same join condition.
+# MAGIC - `subtract()` returns distinct unmatched rows based on the selected columns, while `left_anti` preserves duplicate left rows.
 # MAGIC
 # MAGIC **Next:** `05 - Union and unionByName`
