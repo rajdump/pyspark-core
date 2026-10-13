@@ -6,14 +6,12 @@
 # MAGIC %md
 # MAGIC # 03 - Sort-Merge Join vs Broadcast Hash Join
 # MAGIC
-# MAGIC Each trip contains numeric IDs for its pickup and dropoff locations. To get the corresponding zone names, we join the `trip` DataFrame with `zone_lookup` twice—once for pickup and once for dropoff.
+# MAGIC Each trip contains numeric IDs for its pickup and dropoff locations. To get the corresponding zone names, we join the `trip` DataFrame with `zone_lookup`
 # MAGIC
 # MAGIC Module 6 notebooks 01–04 must have run so `curated/trip` exists.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Join the same lookup DataFrame twice using aliases.
-# MAGIC - Resolve duplicate column names using alias-qualified `F.col()` and `.alias()`.
 # MAGIC - Understand how broadcast joins work and when to use them.
 # MAGIC - Identify Sort-Merge Join and Broadcast Hash Join operators in the physical plan.
 # MAGIC - Verify that both join strategies produce the same results.
@@ -28,9 +26,8 @@
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC - `trip` is the fact DataFrame, containing 106 rows, with one row per trip. Each trip has a `pickup_location_id` and a `dropoff_location_id`.
-# MAGIC - `zone_lookup` is the **dimension** DataFrame: one row per zone (22 rows),
-# MAGIC   with `borough_name` and `zone_name` for each `location_id`.
+# MAGIC - `trip` DataFrame: Contains 106 rows, with each row representing one trip. It includes the pickup and drop-off location IDs.
+# MAGIC - `zone_lookup` DataFrame: Contains 22 rows, with each row representing one location. It provides the borough and zone names for each location ID.
 
 # COMMAND ----------
 
@@ -68,7 +65,7 @@ trip.printSchema()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 2. Repeated lookup without broadcast
+# MAGIC ## 2. Sort-Merge-Join
 # MAGIC
 # MAGIC Spark can automatically choose a broadcast join when one side of the join is small enough, based on the configured broadcast threshold.
 # MAGIC
@@ -89,53 +86,29 @@ spark.conf.set("spark.databricks.adaptive.autoBroadcastJoinThreshold", "-1")
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC `trip` contains two location columns: `pickup_location_id` and `dropoff_location_id`. Both reference `location_id` in `zone_lookup`.
+# MAGIC We join `trip` with `zone_lookup` to get the pickup location details for each trip.
 # MAGIC
-# MAGIC We join `zone_lookup` twice, using separate aliases:
-# MAGIC - `pz` for pickup location details.
-# MAGIC - `dz` for dropoff location details.
+# MAGIC - `trip.pickup_location_id` is matched with `zone_lookup.location_id`.
+# MAGIC - The matching row in `zone_lookup` provides the pickup borough and zone names.
 # MAGIC
-# MAGIC Both are **left joins**, so all trips are retained even when a location ID has no matching record in `zone_lookup`.
+# MAGIC We use a left join, so all 106 trips are retained, even if some pickup location IDs have no match in `zone_lookup`.
 
 # COMMAND ----------
 
 t = trip.alias("t")
 pz = zone_lookup.alias("pz")
-dz = zone_lookup.alias("dz")
 
 trip_with_zones = (
     t.join(pz, F.col("t.pickup_location_id") == F.col("pz.location_id"), "left")
-    .join(dz, F.col("t.dropoff_location_id") == F.col("dz.location_id"), "left")
 )
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## 3. Clean up the columns
-# MAGIC
-# MAGIC Both lookups add the same four columns, so the result has duplicate names.
-
-# COMMAND ----------
-
-print(trip_with_zones.columns)
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC After joining `zone_lookup` twice, the columns `location_id`, `borough_name`, `zone_name`, and `service_zone ` appear twice—once for pickup and once for dropoff.
 
 # COMMAND ----------
 
 zone_columns = [
     F.col("t.trip_id"),
-    F.col("t.service_type"),
     F.col("t.pickup_location_id"),
     F.col("pz.borough_name").alias("pickup_borough"),
-    F.col("pz.zone_name").alias("pickup_zone"),
-    F.col("t.dropoff_location_id"),
-    F.col("dz.borough_name").alias("dropoff_borough"),
-    F.col("dz.zone_name").alias("dropoff_zone"),
-    F.col("t.trip_distance_miles"),
+    F.col("pz.zone_name").alias("pickup_zone")
 ]
 
 trip_zones = trip_with_zones.select(*zone_columns)
@@ -145,7 +118,7 @@ trip_zones.orderBy("trip_id").show(5, truncate=False)
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 4. Repeated lookup with broadcast
+# MAGIC ## 3. Broadcast Join
 # MAGIC
 # MAGIC Broadcasting is an execution strategy, not a join type.  
 # MAGIC
@@ -159,7 +132,6 @@ trip_zones.orderBy("trip_id").show(5, truncate=False)
 
 trip_with_zones_broadcast = (
     t.join(F.broadcast(pz), F.col("t.pickup_location_id") == F.col("pz.location_id"), "left")
-    .join(F.broadcast(dz), F.col("t.dropoff_location_id") == F.col("dz.location_id"), "left")
 )
 
 # COMMAND ----------
@@ -183,7 +155,6 @@ spark.conf.unset("spark.databricks.adaptive.autoBroadcastJoinThreshold")
 # MAGIC %md
 # MAGIC ## Key Takeaway
 # MAGIC
-# MAGIC - Use aliases to join the same lookup DataFrame multiple times.
 # MAGIC - Use alias-qualified `F.col()` and `.alias()` to resolve duplicate column names.
 # MAGIC - A **Sort-Merge Join** shuffles and sorts data by the join keys, while a **Broadcast Hash Join** broadcasts the smaller DataFrame to avoid shuffling the larger side for the join.
 # MAGIC - Use `F.broadcast()` to hint that Spark should broadcast a small lookup DataFrame.
