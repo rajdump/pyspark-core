@@ -122,9 +122,7 @@ trip_zones.orderBy("trip_id").show(5, truncate=False)
 # MAGIC
 # MAGIC Broadcasting is an execution strategy, not a join type.  
 # MAGIC
-# MAGIC A **broadcast join** sends a full copy of the small DataFrame to every
-# MAGIC executor. Each executor then joins its own part of the large DataFrame
-# MAGIC locally, so the large side does not need to be shuffled for that join.
+# MAGIC In a Broadcast Hash Join, Spark makes the smaller dataset available to the join tasks. Each task uses it to find matching rows without shuffling the larger dataset by its join key.
 # MAGIC
 # MAGIC `F.broadcast()` asks Spark to broadcast `zone_lookup`, even though automatic broadcasting is still off.
 
@@ -143,7 +141,7 @@ trip_zones_broadcast.orderBy("trip_id").show(5, truncate=False)
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Restore the original broadcast threshold.
+# MAGIC Reset the broadcast settings.
 
 # COMMAND ----------
 
@@ -155,7 +153,6 @@ spark.conf.unset("spark.databricks.adaptive.autoBroadcastJoinThreshold")
 # MAGIC %md
 # MAGIC ## Key Takeaway
 # MAGIC
-# MAGIC - Use alias-qualified `F.col()` and `.alias()` to resolve duplicate column names.
 # MAGIC - A **Sort-Merge Join** shuffles and sorts data by the join keys, while a **Broadcast Hash Join** broadcasts the smaller DataFrame to avoid shuffling the larger side for the join.
 # MAGIC - Use `F.broadcast()` to hint that Spark should broadcast a small lookup DataFrame.
 # MAGIC - Compare the physical plans. Both strategies produce the same join results.
