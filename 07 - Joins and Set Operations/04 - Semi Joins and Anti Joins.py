@@ -44,8 +44,8 @@ print("payment rows:", payment.count())
 # MAGIC %md
 # MAGIC ## 2. Left Semi Join
 # MAGIC
-# MAGIC `left_semi` keeps each trip that has a matching `payment` row.
-# MAGIC The result contains columns from `trip` only.
+# MAGIC `left_semi` keeps each matching trip once, even if multiple payment rows match.
+# MAGIC The result contains only columns from `trip`.
 
 # COMMAND ----------
 
@@ -59,7 +59,10 @@ trips_with_payment.select("trip_id").orderBy("trip_id").show(5)
 # MAGIC %md
 # MAGIC ### Compare with an inner join
 # MAGIC
-# MAGIC An inner join on `trip_id` returns the same trips and also includes the payment columns.
+# MAGIC An inner join on `trip_id` returns the same 105 rows here because `payment`
+# MAGIC has one row per trip. It also includes the payment columns. If a trip had
+# MAGIC two payment rows, the inner join would return that trip twice; `left_semi`
+# MAGIC would still return it once.
 
 # COMMAND ----------
 
@@ -99,19 +102,15 @@ print("trip rows:", trip.count())
 # MAGIC %md
 # MAGIC ## 4. Reverse Left Anti Join
 # MAGIC
-# MAGIC The left DataFrame is the driving side. This join asks whether any
-# MAGIC payment has no matching trip.
-# MAGIC
-# MAGIC `payment` has one row per `trip_id`, and the only missing trip is 106,
-# MAGIC which is in `trip`. Every payment `trip_id` already exists in `trip`,
-# MAGIC so the result is zero rows.
+# MAGIC The left DataFrame is the driving side. Here, the join checks each
+# MAGIC payment's `trip_id` against `trip`. Zero rows means every payment has a
+# MAGIC matching trip, so there are no orphan payments.
 
 # COMMAND ----------
 
 payments_without_trip = payment.join(trip, "trip_id", "left_anti")
 
 print("payments without a trip:", payments_without_trip.count())
-payments_without_trip.show()
 
 # COMMAND ----------
 
@@ -144,8 +143,8 @@ subtract_result.show()
 # MAGIC - `left_semi` keeps left rows that have a match and returns only left-side columns.
 # MAGIC - `left_anti` keeps left rows that have no match. Semi count plus anti count
 # MAGIC   equals the left row count.
-# MAGIC - The left DataFrame decides which missing keys you find. Payments have no
-# MAGIC   missing trips, so the reverse anti join returns zero rows.
+# MAGIC - The left DataFrame determines which unmatched rows are returned. Every
+# MAGIC   payment has a matching trip, so the reverse anti join returns zero rows.
 # MAGIC - `subtract()` on `trip_id` returns distinct ids present only on the left.
 # MAGIC   `left_anti` keeps duplicate left rows for a join key.
 # MAGIC
