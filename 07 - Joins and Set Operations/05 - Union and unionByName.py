@@ -134,7 +134,7 @@ result.show()
 # MAGIC %md
 # MAGIC ## 5. Remove Duplicate Rows
 # MAGIC
-# MAGIC Here, `morning` is combined with itself. `union()` keeps both copies, and `distinct()` removes rows in which every column value is identical.
+# MAGIC Here, `morning` is combined with itself. `union()` keeps both copies. `distinct()` keeps one copy of each row whose values are identical across all columns.
 # MAGIC
 # MAGIC Use `distinct()` only when duplicate rows are unintended, such as when the same batch is loaded twice. Identical rows can also represent separate valid events.
 
@@ -151,10 +151,10 @@ print("distinct rows:", doubled.distinct().count())
 # MAGIC %md
 # MAGIC ## 6. Key Takeaway
 # MAGIC
-# MAGIC - `union()` matches columns by position and preserves duplicate rows.
-# MAGIC - Different column orders can produce incorrect values without an error.
-# MAGIC - `unionByName()` matches columns by name.
-# MAGIC - `allowMissingColumns=True` fills absent columns with `NULL`.
-# MAGIC - `distinct()` removes duplicate rows when required.
+# MAGIC - `union()` matches columns by position and keeps duplicate rows.
+# MAGIC - A different column order can place values under the wrong column names without an error.
+# MAGIC - `unionByName()` matches columns by name. By default, both DataFrames must have the same column names.
+# MAGIC - `unionByName(..., allowMissingColumns=True)` fills columns missing from either DataFrame with `NULL`.
+# MAGIC - `distinct()` keeps one copy of each identical row. Use it only when duplicate rows are unintended.
 # MAGIC
 # MAGIC **Next:** `06 - Intersect, subtract, and exceptAll`
