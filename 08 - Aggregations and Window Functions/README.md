@@ -33,9 +33,9 @@ Complete Module 7 notebooks **`01`–`07`**. You need:
 `trip_enriched` is the primary source for Notebooks **01–08**.
 `trip_driver_assignment` appears where a **1:M** grain (many trips per driver)
 makes a point that trip grain cannot. `01 - GroupBy and Basic Aggregations.py`
-owns the shared column-role description and `02 - NULL Handling in
-Aggregations.py` owns the inherited-NULL map; later notebooks load without
-re-describing them.
+loads `trip_enriched` and summarizes it by `service_type`.
+`02 - NULL Handling in Aggregations.py` owns the inherited-NULL map; later
+notebooks load without re-describing it.
 
 Also recall: Module 3 NULL / `F.coalesce`; Module 4 wide/`Exchange` stages;
 Module 7 `02 - Join Cardinality, NULL Keys, and Cross Joins.py` (grain and key
@@ -122,8 +122,8 @@ Basic `groupBy()` syntax and aggregate functions on one key — no write.
 
 ### Learning objectives
 
-- Predict and verify how many rows a `groupBy` returns
-- Calculate several aggregates in one `agg()` call and give each a clear name
+- Explain how `groupBy()` turns individual rows into grouped summaries
+- Calculate multiple aggregates with `agg()` and give each a clear name
 - Tell the difference between counting rows and counting distinct values
 
 ### Lesson flow
