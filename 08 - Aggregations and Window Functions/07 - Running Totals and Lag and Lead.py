@@ -1,6 +1,6 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # 06 - Running Totals and Lag and Lead
+# MAGIC # 07 - Running Totals and Lag and Lead
 # MAGIC
 # MAGIC Ordered frames: running totals and `lag` / `lead`. May first aggregate to
 # MAGIC daily grain, then window over that.
@@ -121,11 +121,11 @@
 # MAGIC This keeps the notebook focused on **row order and window behavior**,
 # MAGIC rather than NULL handling.
 # MAGIC
-# MAGIC Column roles, data types, and the full NULL map are covered in Notebook
-# MAGIC **01**.
+# MAGIC Column roles and data types are covered in Notebook **01**; the full NULL
+# MAGIC map is covered in Notebook **02**.
 # MAGIC
 # MAGIC Controlling where NULLs appear in a sort with `nullsFirst` and `nullsLast`
-# MAGIC is covered in Notebook **07**.
+# MAGIC is covered in Notebook **08**.
 
 # COMMAND ----------
 
@@ -147,7 +147,7 @@ print(f"dated_trip: observed={dated_trip.count()}, expected=100")
 # MAGIC %md
 # MAGIC ## 1. How do we calculate reliable running revenue for each borough?
 # MAGIC
-# MAGIC In Notebook 05, the calculation used **all trips in each borough**. Every
+# MAGIC In Notebook 06, the calculation used **all trips in each borough**. Every
 # MAGIC Manhattan trip kept its own fare while also showing Manhattan's average
 # MAGIC fare, so the same average appeared on every Manhattan row.
 # MAGIC
@@ -630,8 +630,8 @@ daily_with_comparisons.select(
 # MAGIC **Frame rule of thumb:** set an explicit `ROWS` frame for running aggregates
 # MAGIC and for `last_value`; `lag` and `lead` only need `partitionBy` + `orderBy`.
 # MAGIC
-# MAGIC NULL placement in ordered windows: Notebook **07** (`nullsFirst` /
+# MAGIC NULL placement in ordered windows: Notebook **08** (`nullsFirst` /
 # MAGIC `nullsLast`).
 # MAGIC
-# MAGIC **Next:** Module 8 **`07 - Top-N per Group and Sampling`** — Top-N with
+# MAGIC **Next:** Module 8 **`08 - Top-N per Group and Sampling`** — Top-N with
 # MAGIC `row_number`, NULL sort placement, and sampling.

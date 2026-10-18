@@ -1,6 +1,6 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # 05 - Window Functions Fundamentals
+# MAGIC # 06 - Window Functions Fundamentals
 # MAGIC
 # MAGIC Windows preserve input rows — contrast with `groupBy`.
 # MAGIC
@@ -9,7 +9,7 @@
 # MAGIC ## Learning objectives
 # MAGIC
 # MAGIC - Build windows for ranking and partition-only aggregates
-# MAGIC - Preview Top-2 filter-after-rank (full Top-N → **07**)
+# MAGIC - Preview Top-2 filter-after-rank (full Top-N → **08**)
 # COMMAND ----------
 
 # MAGIC %md
@@ -32,7 +32,7 @@
 # MAGIC | 3 | Ranking functions | Rank rows within each group and handle ties |
 # MAGIC | 4 | Filter after rank | Keep the top rows per group |
 # MAGIC
-# MAGIC Run Module 8 **01–04** and Module 7 **01–07**, especially
+# MAGIC Run Module 8 **01–05** and Module 7 **01–07**, especially
 # MAGIC **`07 - Build Unified Curated Tables`** (managed tables used here).
 # COMMAND ----------
 
@@ -41,7 +41,8 @@
 # MAGIC ## Setup — load both managed tables
 # MAGIC
 # MAGIC Shared schemas and inherited NULL details remain in Module 8
-# MAGIC **`01 - GroupBy and Basic Aggregations`** and `docs/data/dataset-overview.md`.
+# MAGIC **`01 - GroupBy and Basic Aggregations`**, **`02 - NULL Handling in Aggregations`**,
+# MAGIC and `docs/data/dataset-overview.md`.
 # MAGIC
 # MAGIC | DataFrame | Grain | Used for |
 # MAGIC |---|---|---|
@@ -259,7 +260,7 @@ print(
 # MAGIC - `row_number` still assigns a unique position even when distances match.
 # MAGIC
 # MAGIC `trip_distance_miles` is non-NULL in this dataset, so NULL ordering does not
-# MAGIC affect these rankings. Module 8 **`07 - Top-N per Group and Sampling`**
+# MAGIC affect these rankings. Module 8 **`08 - Top-N per Group and Sampling`**
 # MAGIC covers `nullsFirst` and `nullsLast` when the ranking column can contain
 # MAGIC NULLs.
 
@@ -329,7 +330,7 @@ driver_ranked.filter(
 # MAGIC For D001, that should be trip **8** (12.75 miles) and trip **81**
 # MAGIC (12.31 miles).
 # MAGIC
-# MAGIC Module 8 **`07 - Top-N per Group and Sampling`** goes deeper on Top-N
+# MAGIC Module 8 **`08 - Top-N per Group and Sampling`** goes deeper on Top-N
 # MAGIC patterns.
 
 # COMMAND ----------
@@ -374,7 +375,7 @@ print("filter reduced driver-trip rows:", top2_trips_per_driver_rows < driver_wi
 # MAGIC | Ranking + ties | `row_number` unique positions; `rank` gaps on ties; `dense_rank` no gaps |
 # MAGIC | Filter after rank | `distance_row_number <= 2` keeps Top-2 per driver and changes grain (100 → 24) |
 # MAGIC
-# MAGIC **Next:** Module 8 **`06 - Running Totals and lag/lead`** adds ordered frames,
+# MAGIC **Next:** Module 8 **`07 - Running Totals and Lag and Lead`** adds ordered frames,
 # MAGIC running calculations, `first_value`, `last_value`, `lag`, and `lead`.
-# MAGIC Module 8 **`07 - Top-N per Group and Sampling`** goes deeper on Top-N and
+# MAGIC Module 8 **`08 - Top-N per Group and Sampling`** goes deeper on Top-N and
 # MAGIC introduces sampling.

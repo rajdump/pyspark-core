@@ -1,6 +1,6 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # 04 - Pivot
+# MAGIC # 05 - Pivot
 # MAGIC
 # MAGIC Reshape grouped results with `pivot`.
 # MAGIC
@@ -155,5 +155,5 @@ print("trip_id distinct:", trip_enriched.select("trip_id").distinct().count())
 # MAGIC | Explicit values | Keep the column set predictable |
 # MAGIC | High cardinality | Do not pivot keys like `trip_id` |
 # MAGIC
-# MAGIC **Next:** `05 - Window Functions Fundamentals` — keep input rows while adding
+# MAGIC **Next:** `06 - Window Functions Fundamentals` — keep input rows while adding
 # MAGIC ranking and window aggregates.

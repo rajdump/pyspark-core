@@ -1,6 +1,6 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # 03 - Collections, Percentiles, and Distinct Counts
+# MAGIC # 04 - Collections, Percentiles, and Distinct Counts
 # MAGIC
 # MAGIC Collection aggregates, percentiles, and distinct counts.
 # MAGIC
@@ -155,4 +155,4 @@ trip_enriched.agg(
 # MAGIC | `percentile_approx` | p50 / p90 thresholds alongside `avg` |
 # MAGIC | `countDistinct` | Unique / distinct counts |
 # MAGIC
-# MAGIC **Next:** **`04 - Pivot`** — reshape grouped results with `pivot`.
+# MAGIC **Next:** **`05 - Pivot`** — reshape grouped results with `pivot`.

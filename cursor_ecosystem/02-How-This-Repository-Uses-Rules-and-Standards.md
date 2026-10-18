@@ -167,7 +167,7 @@ This rule matches:
 For example:
 
 ```text
-08 - Aggregations and Window Functions/06 - Running Totals and Lag and Lead.py
+08 - Aggregations and Window Functions/07 - Running Totals and Lag and Lead.py
 ```
 
 The glob attaches when a matching path is in Agent context, not only when that file is the active editor tab.
@@ -259,7 +259,7 @@ Scoped reads are agent instructions, not mechanical enforcement. Cursor can stil
 Suppose this notebook is in the Agent context:
 
 ```text
-08 - Aggregations and Window Functions/06 - Running Totals and Lag and Lead.py
+08 - Aggregations and Window Functions/07 - Running Totals and Lag and Lead.py
 ```
 
 If a notebook command is active, `learner-notebooks.mdc` defers to that

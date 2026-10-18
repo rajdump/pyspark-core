@@ -1,31 +1,19 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # 02 - Multi-column Keys, NULL Groups, and Filter Placement
+# MAGIC # 03 - Multi-column Keys and Filter Placement
 # MAGIC
-# MAGIC NULL key groups vs `countDistinct`, and `WHERE` vs `HAVING`.
+# MAGIC Composite grouping keys, and `WHERE` vs `HAVING`.
 # MAGIC
 # MAGIC `trip_enriched`.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
 # MAGIC - Build aliased aggregates with composite keys
-# MAGIC - Reason about NULL keys vs `countDistinct`
 # MAGIC - Choose whether to filter input rows (`WHERE`) or aggregated groups (`HAVING`)
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Two traps: the NULL group and the filter's position
-# MAGIC
-# MAGIC ### Trap 1: An unexpected group
-# MAGIC
-# MAGIC Your stakeholder wants trips broken down by payment method. You check the
-# MAGIC distinct values first — `card`, `wallet`, `cash`, `corporate`, `unknown` —
-# MAGIC and build the report for exactly those five.
-# MAGIC
-# MAGIC The `groupBy` returns one more group, keyed `NULL`: trips with no payment
-# MAGIC method. Nothing failed, and that group contains real trips.
-# MAGIC
-# MAGIC ### Trap 2: The filter's position changes the question
+# MAGIC ## The filter's position changes the question
 # MAGIC
 # MAGIC "Which boroughs earned more than $90 in tips?" and "What are borough totals
 # MAGIC from tips over $5?" are different questions, yet both are written with
@@ -38,8 +26,7 @@
 # MAGIC
 # MAGIC | Section | Concept | Why it matters |
 # MAGIC |---|---|---|
-# MAGIC | 1 | `countDistinct` vs `groupBy` | Predict the group count before running |
-# MAGIC | 1a | Composite key | Only pairs that exist in the data become rows |
+# MAGIC | 1 | Composite key | Only pairs that exist in the data become rows |
 # MAGIC | 2a–2d | Filter placement | Compare filtering input rows with filtering groups |
 # COMMAND ----------
 
@@ -48,8 +35,8 @@
 # MAGIC ## Setup — load `trip_enriched`
 # MAGIC
 # MAGIC Same managed table as Notebook 01: one row per `trip_id` (106 rows).
-# MAGIC Shared setup details (column roles, types, inherited NULL map) stay in
-# MAGIC Notebook 01 and `docs/data/dataset-overview.md`.
+# MAGIC Shared setup details stay in Notebook 01 (column roles), Notebook 02
+# MAGIC (inherited NULL map), and `docs/data/dataset-overview.md`.
 # MAGIC
 # MAGIC This notebook uses:
 # MAGIC - Group keys: `service_type`, `payment_method`, `pickup_borough`
@@ -67,48 +54,12 @@ print("trip_enriched rows:", trip_enriched.count())
 
 # COMMAND ----------
 
-# DBTITLE 1,Section 1 - countDistinct vs groupBy
+# DBTITLE 1,Section 1 - Composite key
 # MAGIC %md
-# MAGIC ## 1. `countDistinct` vs `groupBy`
-# MAGIC
-# MAGIC Before writing the business logic, predict whether these two values should match.
-# MAGIC
-# MAGIC If they do not match, determine which result matches the business
-# MAGIC requirement and explain why.
-# MAGIC
-# MAGIC
-# MAGIC ### How many payment methods — `countDistinct` vs `groupBy`?
-
-# COMMAND ----------
-
-# 1. Display every payment_method group (watch for a NULL row)
-trip_enriched.groupBy("payment_method").agg(
-    F.count("*").alias("trip_count"),
-).orderBy(F.col("trip_count").desc()).show()
-
-# COMMAND ----------
-
-# 2. Count groups — includes the NULL group
-print(
-    "groupBy(payment_method) groups:",
-    trip_enriched.groupBy("payment_method").count().count(),
-)
-
-# COMMAND ----------
-
-# 3. Distinct values — countDistinct skips NULL
-trip_enriched.select(
-    F.countDistinct("payment_method").alias("distinct_payment_method"),
-).show()
-
-# COMMAND ----------
-
-# DBTITLE 1,Section 1a - Composite key
-# MAGIC %md
-# MAGIC ## 1a. Composite key
+# MAGIC ## 1. Composite key
 # MAGIC
 # MAGIC - `service_type`: 5 groups (no NULLs in this column)
-# MAGIC - `payment_method`: 6 groups
+# MAGIC - `payment_method`: 6 groups (one is the NULL group from Notebook 02)
 # MAGIC - Upper bound: `5 × 6 = 30` possible pairs
 # MAGIC
 # MAGIC How many pairs actually exist in the data?
@@ -229,8 +180,7 @@ borough_tips.filter(F.col("total_tip") > 90).orderBy(F.col("total_tip").desc()).
 # MAGIC
 # MAGIC | # | Concept | Rule |
 # MAGIC |---|---|---|
-# MAGIC | 1 | `countDistinct` vs `groupBy` | `groupBy` keeps a NULL group; `countDistinct` ignores NULL |
-# MAGIC | 1a | Composite key | Only key pairs present in the data become rows |
+# MAGIC | 1 | Composite key | Only key pairs present in the data become rows |
 # MAGIC | 2 | Filter placement | Before grouping removes input rows; after aggregation removes groups |
 # MAGIC
-# MAGIC Next notebook: **`03 - Collections, Percentiles, and Distinct Counts`**.
+# MAGIC Next notebook: **`04 - Collections, Percentiles, and Distinct Counts`**.
