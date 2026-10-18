@@ -37,6 +37,10 @@ trip_enriched.printSchema()
 
 # COMMAND ----------
 
+trip_enriched.show(106)
+
+# COMMAND ----------
+
 # DBTITLE 1,Section 1 - Output grain
 # MAGIC %md
 # MAGIC ## 1. Output grain — what does one result row represent?
