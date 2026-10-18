@@ -2,63 +2,21 @@
 # MAGIC %md
 # MAGIC # 06 - Intersect, subtract, and exceptAll
 # MAGIC
-# MAGIC Whole-row set ops on constructed frames.
+# MAGIC `intersect()` and `intersectAll()` keep rows that appear in both DataFrames. `subtract()` and `exceptAll()` keep rows from the left DataFrame that are not matched on the right.
 # MAGIC
-# MAGIC Constructed frames (no landing read).
-# MAGIC
-# MAGIC ## Learning objectives
-# MAGIC
-# MAGIC - Use `intersect` / `intersectAll` / `subtract` / `exceptAll` and SQL `EXCEPT`
-# MAGIC   naming
+# MAGIC Set operations compare entire rows, matching columns by position rather than by name. Unlike joins, they do not use a join key.
+
 # COMMAND ----------
 
-# DBTITLE 1,Set-op rules
 # MAGIC %md
-# MAGIC ## Set-op rules
+# MAGIC ## 1. Setup and source data
 # MAGIC
-# MAGIC | API | Returns | Duplicates |
-# MAGIC |---|---|---|
-# MAGIC | `intersect` | rows in both sides | removed (distinct) |
-# MAGIC | `intersectAll` | rows in both sides | pairs one-to-one |
-# MAGIC | `subtract` | left-only rows | removed (distinct) |
-# MAGIC | `exceptAll` | left-only rows | pairs one-to-one |
+# MAGIC Attach **all-purpose compute**.
 # MAGIC
-# MAGIC 1. Set ops compare **whole rows** (every selected column), not a join key.
-# MAGIC 2. `intersect` / `subtract` return distinct results.
-# MAGIC 3. `intersectAll` / `exceptAll` preserve duplicate **counts** (one-to-one pairing).
-# MAGIC 4. Columns align by **position** (same as `union`), not by name.
-# MAGIC 5. Use `select()` to narrow columns before a set op when you want key-only
-# MAGIC    comparison instead of whole-row.
-# MAGIC
-# MAGIC **SQL name mapping:**
-# MAGIC
-# MAGIC | SQL | DataFrame API |
-# MAGIC |---|---|
-# MAGIC | `INTERSECT` | `intersect()` |
-# MAGIC | `INTERSECT ALL` | `intersectAll()` |
-# MAGIC | `EXCEPT` / `EXCEPT DISTINCT` | `subtract()` |
-# MAGIC | `EXCEPT ALL` | `exceptAll()` |
-# MAGIC
-# MAGIC There is no DataFrame method named `except`. Use `subtract()`.
+# MAGIC `left_ids` contains (1, Standard), (2, Premium), and (3, Standard). `right_ids` contains (2, Premium), (3, Standard), and (4, XL). Both DataFrames have `trip_id` and `service_type`.
 
 # COMMAND ----------
 
-# DBTITLE 1,Setup
-# MAGIC %md
-# MAGIC ## Setup — constructed frames
-# MAGIC
-# MAGIC Handmade DataFrames with two columns — set ops compare the **whole row**.
-# MAGIC
-# MAGIC | Frame | Rows |
-# MAGIC |---|---|
-# MAGIC | `left_ids` | (1, Standard), (2, Premium), (3, Standard) |
-# MAGIC | `right_ids` | (2, Premium), (3, Standard), (4, XL) |
-# MAGIC
-# MAGIC Overlap: `(2, Premium)`, `(3, Standard)`. Left-only: `(1, Standard)`. Right-only: `(4, XL)`.
-
-# COMMAND ----------
-
-# DBTITLE 1,Create left_ids and right_ids
 left_ids = spark.createDataFrame(  # noqa: F821
     [(1, "Standard"), (2, "Premium"), (3, "Standard")],
     ["trip_id", "service_type"],
@@ -75,28 +33,29 @@ right_ids.show()
 
 # COMMAND ----------
 
-# DBTITLE 1,1. intersect vs intersectAll
 # MAGIC %md
-# MAGIC ## 1. `intersect` vs `intersectAll`
+# MAGIC ## 2. `intersect()` and `intersectAll()`
 # MAGIC
-# MAGIC `intersect()` returns rows present in **both** DataFrames. Duplicates are
-# MAGIC removed from the result.
+# MAGIC `intersect()` returns rows that appear in both DataFrames and keeps one copy of each.
 # MAGIC
-# MAGIC `intersectAll()` also returns shared rows, but pairs them one-to-one. If a
-# MAGIC row appears 3 times on the left and 2 times on the right, only 2 can be
-# MAGIC paired — the third has no partner, so it is excluded.
+# MAGIC `intersectAll()` pairs matching copies one to one and keeps only as many copies as both sides share.
 
 # COMMAND ----------
 
-# DBTITLE 1,1. intersect — shared trip_ids
 shared = left_ids.intersect(right_ids)
 
-print("intersect rows:", shared.count())  # 2 and 3 → 2
+print("intersect:")
 shared.orderBy("trip_id").show()
 
 # COMMAND ----------
 
-# DBTITLE 1,1b. intersect vs intersectAll with duplicates
+# MAGIC %md
+# MAGIC ### Duplicate copies
+# MAGIC
+# MAGIC Trip 1 appears twice in both DataFrames. `intersect()` keeps one copy. `intersectAll()` keeps two.
+
+# COMMAND ----------
+
 left_dup = spark.createDataFrame(  # noqa: F821
     [(1, "Standard"), (1, "Standard"), (2, "Premium"), (3, "XL")],
     ["trip_id", "service_type"],
@@ -106,47 +65,42 @@ right_dup = spark.createDataFrame(  # noqa: F821
     ["trip_id", "service_type"],
 )
 
-print("intersect (distinct):")
+print("intersect:")
 left_dup.intersect(right_dup).orderBy("trip_id").show()
 
-print("intersectAll (keeps overlapping copies):")
+print("intersectAll:")
 left_dup.intersectAll(right_dup).orderBy("trip_id").show()
-print("→ trip_id 1 appears twice on both sides → intersectAll keeps 2 copies")
 
 # COMMAND ----------
 
-# DBTITLE 1,2. subtract vs exceptAll
 # MAGIC %md
-# MAGIC ## 2. `subtract` vs `exceptAll`
+# MAGIC ## 3. `subtract()` and `exceptAll()`
 # MAGIC
-# MAGIC `subtract()` returns rows in the **left** DataFrame that do not appear in
-# MAGIC the right. Duplicates are removed from the result.
+# MAGIC `subtract()` returns left rows that do not appear on the right, and it removes duplicate rows. `subtract()` corresponds to SQL `EXCEPT`.
 # MAGIC
-# MAGIC `exceptAll()` is the multiset version — it subtracts matching copies from
-# MAGIC the right, one for one, and keeps any remaining left-side copies.
+# MAGIC `exceptAll()` corresponds to SQL `EXCEPT ALL`. It removes one left copy for each matching right copy and keeps the rest.
 # MAGIC
-# MAGIC **intersect vs subtract:** 
-# MAGIC Together they partition the left DataFrame:
-# MAGIC
-# MAGIC `left.intersect(right)` → which of my left rows also exist in right?
-# MAGIC
-# MAGIC `left.subtract(right)` → which of my left rows do NOT exist in right?
+# MAGIC Which DataFrame is on the left decides which unmatched rows you get.
 
 # COMMAND ----------
 
-# DBTITLE 1,2. subtract — direction matters
-only_left = left_ids.subtract(right_ids)  # 1
-only_right = right_ids.subtract(left_ids)  # 4
+only_left = left_ids.subtract(right_ids)
+only_right = right_ids.subtract(left_ids)
 
 print("left_ids.subtract(right_ids):")
 only_left.show()
 print("right_ids.subtract(left_ids):")
 only_right.show()
-print("→ Which DataFrame is left decides which leftover you get")
 
 # COMMAND ----------
 
-# DBTITLE 1,2b. subtract vs exceptAll with duplicates
+# MAGIC %md
+# MAGIC ### Duplicate copies
+# MAGIC
+# MAGIC `batch_a` has three copies of trip 1. `batch_b` has one. `subtract()` drops trip 1 because that row exists on the right. `exceptAll()` removes one copy, so two remain.
+
+# COMMAND ----------
+
 batch_a = spark.createDataFrame(  # noqa: F821
     [(1, "Standard"), (1, "Standard"), (1, "Standard"), (2, "Premium"), (3, "XL"), (4, "Shared")],
     ["trip_id", "service_type"],
@@ -156,57 +110,20 @@ batch_b = spark.createDataFrame(  # noqa: F821
     ["trip_id", "service_type"],
 )
 
-print("subtract (distinct difference):")
+print("subtract:")
 batch_a.subtract(batch_b).orderBy("trip_id").show()
 
-print("exceptAll (multiset difference):")
+print("exceptAll:")
 batch_a.exceptAll(batch_b).orderBy("trip_id").show()
-print("→ three copies of trip_id 1 minus one copy → two remain under exceptAll")
 
 # COMMAND ----------
 
-# DBTITLE 1,Practice
 # MAGIC %md
-# MAGIC ## Practice — predict and verify
+# MAGIC ## Key Takeaway
 # MAGIC
-# MAGIC Create a new multiset pair and apply all four APIs:
+# MAGIC - `intersect()` returns shared rows and keeps one copy of each. `intersectAll()` keeps the overlapping copies.
+# MAGIC - `subtract()` returns left rows that do not appear on the right and removes duplicate rows. It corresponds to SQL `EXCEPT`.
+# MAGIC - `exceptAll()` corresponds to SQL `EXCEPT ALL`. It removes one left copy for each matching right copy.
+# MAGIC - Set operations compare entire rows, matching columns by position rather than by name. Unlike joins, they do not use a join key.
 # MAGIC
-# MAGIC | Frame | Rows |
-# MAGIC |---|---|
-# MAGIC | `left_ms` | (5, Shared), (5, Shared), (5, Shared), (6, Premium), (7, Standard) |
-# MAGIC | `right_ms` | (5, Shared), (5, Shared), (7, Standard), (8, XL) |
-# MAGIC
-# MAGIC Predict before you run:
-# MAGIC
-# MAGIC | Step | Your prediction |
-# MAGIC |---|---:|
-# MAGIC | `intersect` count | ? |
-# MAGIC | `intersectAll` count | ? |
-# MAGIC | `subtract` count | ? |
-# MAGIC | `exceptAll` count | ? |
-# MAGIC
-# MAGIC Hint: shared rows are `(5, Shared)` and `(7, Standard)`. Count how many
-# MAGIC copies survive under distinct vs multiset rules.
-
-# COMMAND ----------
-
-# DBTITLE 1,Practice — multiset set ops
-# TODO (practice):
-# 1. Create left_ms: (5,Shared),(5,Shared),(5,Shared),(6,Premium),(7,Standard)
-# 2. Create right_ms: (5,Shared),(5,Shared),(7,Standard),(8,XL)
-#    Columns: trip_id, service_type
-# 3. Print counts for intersect, intersectAll, subtract, exceptAll
-# 4. Do the four counts match your predictions?
-
-
-# COMMAND ----------
-
-# DBTITLE 1,Summary
-# MAGIC %md
-# MAGIC ## Summary
-# MAGIC
-# MAGIC Set ops compare **whole rows** — not a join key. Use `select` to narrow
-# MAGIC columns before calling set ops when you want key-only comparison, or use
-# MAGIC semi/anti joins (Notebook **04**) for key-based filtering.
-# MAGIC
-# MAGIC **Next:** **`07 - Build Unified Curated Tables`**
+# MAGIC **Next:** `07 - Build Unified Curated Tables`
