@@ -6,12 +6,16 @@
 # MAGIC %md
 # MAGIC # 01 - GroupBy and Basic Aggregations
 # MAGIC
-# MAGIC Summarize `trip_enriched` with `groupBy()` and the common aggregate functions.
+# MAGIC In SQL, you summarize rows with `GROUP BY` and aggregate functions such as
+# MAGIC `COUNT` and `SUM`. PySpark does the same job with `groupBy()` and `agg()`.
+# MAGIC
+# MAGIC In this notebook, you summarize rideshare trips by service type.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Name and verify the output grain of grouped calculations
-# MAGIC - Build aliased aggregates with `count`, `sum`, `avg`, `min`, `max`, and `countDistinct`
+# MAGIC - Predict and verify how many rows a `groupBy` returns
+# MAGIC - Calculate several aggregates in one `agg()` call and give each a clear name
+# MAGIC - Tell the difference between counting rows and counting distinct values
 
 # COMMAND ----------
 
@@ -19,8 +23,10 @@
 # MAGIC %md
 # MAGIC ## Setup — load `trip_enriched`
 # MAGIC
-# MAGIC Module 7 Notebook **`07`** wrote this managed table: one row per `trip_id`,
-# MAGIC **106** rows, 16 columns.
+# MAGIC This notebook uses `trip_enriched`, the table you built in Module 7
+# MAGIC (Notebook `07`). It has **one row per trip**: 106 trips, 16 columns.
+# MAGIC
+# MAGIC You group by the **group keys** and calculate on the **measures**:
 # MAGIC
 # MAGIC | Role | Columns |
 # MAGIC |---|---|
@@ -44,18 +50,36 @@ trip_enriched.printSchema()
 
 # DBTITLE 1,Section 1 - Output grain
 # MAGIC %md
-# MAGIC ## 1. Output grain — one row per group
+# MAGIC ## 1. Output grain — what does one result row represent?
 # MAGIC
-# MAGIC **Output grain** describes what one row of the result represents.
-# MAGIC `trip_enriched` has one row per trip; `groupBy("service_type")` produces
-# MAGIC one row per distinct service type.
+# MAGIC Before you summarize data, decide what each row of the result should
+# MAGIC represent. This is the **output grain**.
 # MAGIC
-# MAGIC Predict the number of groups with `.distinct().count()`, then confirm
-# MAGIC it using `groupBy().count()`. Notebook `02` covers group keys that contain NULLs.
+# MAGIC | | One row represents | Rows |
+# MAGIC |---|---|---|
+# MAGIC | `trip_enriched` | One trip | 106 |
+# MAGIC | After `groupBy("service_type")` | One service type | **?** |
+# MAGIC
+# MAGIC A `groupBy` returns **one row for each distinct value** of the group key.
+# MAGIC Count the distinct service types first to predict the number of output rows:
 
 # COMMAND ----------
 
 trip_enriched.select("service_type").distinct().count()
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC Now group the trips by service type and count how many trips belong to each
+# MAGIC group. The result should contain the same number of groups you predicted.
+# MAGIC
+# MAGIC This is equivalent to the SQL query:
+# MAGIC
+# MAGIC ```sql
+# MAGIC SELECT service_type, COUNT(*) AS count
+# MAGIC FROM trip_enriched
+# MAGIC GROUP BY service_type
+# MAGIC ```
 
 # COMMAND ----------
 
@@ -64,18 +88,33 @@ trip_enriched.groupBy("service_type").count().orderBy(F.col("count").desc()).sho
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC `UNKNOWN` is a real string value, not NULL.
+# MAGIC The result has five rows, one per service type, matching the five distinct
+# MAGIC values identified earlier.
+# MAGIC
+# MAGIC `UNKNOWN` is a real text value, not NULL. Module 6 replaces empty strings,
+# MAGIC `"n/a"`, and NULL in `service_type` with `"unknown"`, then uppercases the
+# MAGIC column. Trips 102 and 104 become `UNKNOWN`. Notebook `02` covers grouping
+# MAGIC keys that contain NULLs.
 
 # COMMAND ----------
 
 # DBTITLE 1,Section 2 - groupBy and agg
 # MAGIC %md
-# MAGIC ## 2. `groupBy().agg()` and aliases
+# MAGIC ## 2. Several aggregates in one `agg()` call
 # MAGIC
-# MAGIC - Add multiple aggregate expressions in one `.agg(...)` call so Spark can calculate them together.
-# MAGIC - Give each aggregate a descriptive name with `.alias(...)`.
+# MAGIC `.count()` calculates the number of rows in each group. To calculate several
+# MAGIC summary values for each service type, use `.agg()`.
 # MAGIC
-# MAGIC Compare the default column names with the aliased results below.
+# MAGIC This is similar to listing several aggregate functions in a SQL `SELECT`:
+# MAGIC
+# MAGIC ```sql
+# MAGIC SELECT service_type, COUNT(*), SUM(tip_amount), AVG(trip_distance_miles)
+# MAGIC FROM trip_enriched
+# MAGIC GROUP BY service_type
+# MAGIC ```
+# MAGIC
+# MAGIC First, run the aggregation without naming the result columns. Notice the
+# MAGIC column headers:
 
 # COMMAND ----------
 
@@ -84,6 +123,25 @@ trip_enriched.groupBy("service_type").agg(
     F.sum("tip_amount"),
     F.avg("trip_distance_miles"),
 ).show(truncate=False)
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC Spark generates names such as `count(1)` and `sum(tip_amount)`, which are
+# MAGIC awkward to reference in later code. Use `.alias()` to assign clear column
+# MAGIC names, like SQL's `AS`.
+# MAGIC
+# MAGIC The next example calculates five values for each service type:
+# MAGIC
+# MAGIC | Function | Calculation |
+# MAGIC |---|---|
+# MAGIC | `F.count("*")` | Number of trips |
+# MAGIC | `F.sum("tip_amount")` | Total tip amount |
+# MAGIC | `F.avg("trip_distance_miles")` | Average trip distance |
+# MAGIC | `F.min("ride_duration_mins")` | Shortest ride duration |
+# MAGIC | `F.max("ride_duration_mins")` | Longest ride duration |
+# MAGIC
+# MAGIC `F.round()` rounds the average distance to two decimal places.
 
 # COMMAND ----------
 
@@ -100,21 +158,28 @@ service_summary.orderBy(F.col("trip_count").desc()).show()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Some of these columns contain NULLs, and aggregates skip them. Notebook `02`
-# MAGIC shows how that changes counts and averages.
+# MAGIC Notice that the result contains the grouping key (`service_type`) and the
+# MAGIC calculated aggregates, not individual trip columns such as `trip_id`.
+# MAGIC Each group may contain many trips, so there is no single `trip_id` to show.
+# MAGIC Notebook `06` introduces window functions to keep trip-level detail
+# MAGIC alongside group totals.
 # MAGIC
-# MAGIC Grouped output contains grouping keys and aggregate results, not individual
-# MAGIC non-grouped columns such as `trip_id`. Notebook `06` uses window functions
-# MAGIC to keep per-row details alongside group-level totals.
+# MAGIC Aggregate functions such as `sum`, `avg`, `min`, and `max` ignore NULL
+# MAGIC values; `count("*")` counts all rows. Notebook `02` explains how NULLs
+# MAGIC affect aggregation results.
 
 # COMMAND ----------
 
 # DBTITLE 1,Section 3 - Distinct counts
 # MAGIC %md
-# MAGIC ## 3. Distinct counts
+# MAGIC ## 3. Counting rows vs. counting distinct values
 # MAGIC
-# MAGIC `F.count("*")` counts rows in each group; `F.countDistinct(column)` counts
-# MAGIC the different values of a column in each group.
+# MAGIC These functions answer different questions for each service type:
+# MAGIC
+# MAGIC | PySpark | SQL | Question |
+# MAGIC |---|---|---|
+# MAGIC | `F.count("*")` | `COUNT(*)` | How many trips are in this group? |
+# MAGIC | `F.countDistinct("pickup_zone")` | `COUNT(DISTINCT pickup_zone)` | How many different pickup zones do these trips start from? |
 
 # COMMAND ----------
 
@@ -126,12 +191,18 @@ trip_enriched.groupBy("service_type").agg(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Key Takeaways
+# MAGIC Read each result row as: this service type has `trip_count` trips from
+# MAGIC `distinct_pickup_zones` different pickup zones. Multiple trips can start
+# MAGIC from the same zone, so the distinct-zone count cannot exceed the trip count.
 # MAGIC
-# MAGIC - `groupBy` changes the output grain to one row per group; predict and verify the number of groups.
-# MAGIC - Use `.agg(...)` for multiple calculations and `.alias(...)` for clear result names.
+# MAGIC ## Key takeaways
+# MAGIC
+# MAGIC - Decide what one result row represents before writing a `groupBy`.
+# MAGIC   Predict the number of groups with `.distinct().count()`, then verify it.
+# MAGIC - Calculate multiple aggregates with `.agg()` and name them with `.alias()`.
+# MAGIC - Grouped results contain grouping keys and aggregate results, not individual
+# MAGIC   non-grouped columns such as `trip_id`.
 # MAGIC - `count("*")` counts rows; `countDistinct(column)` counts different values.
-# MAGIC - Grouped output contains only grouping keys and aggregates.
 # MAGIC
 # MAGIC **Next:** **`02 - NULL Handling in Aggregations`** — how NULL values and
-# MAGIC NULL grouping keys change counts, sums, and averages.
+# MAGIC NULL grouping keys affect counts, sums, and averages.

@@ -122,9 +122,9 @@ Basic `groupBy()` syntax and aggregate functions on one key — no write.
 
 ### Learning objectives
 
-- Name and verify the output grain of grouped calculations
-- Build aliased aggregates with `count`, `sum`, `avg`, `min`, `max`, and
-  `countDistinct`
+- Predict and verify how many rows a `groupBy` returns
+- Calculate several aggregates in one `agg()` call and give each a clear name
+- Tell the difference between counting rows and counting distinct values
 
 ### Lesson flow
 
