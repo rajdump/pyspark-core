@@ -57,17 +57,9 @@ t = curated_trip.alias("t")
 tt = trip_time.alias("tt")
 pay = curated_payment.alias("pay")
 
-trip_with_time = t.join(
-    tt,
-    F.col("t.trip_id") == F.col("tt.trip_id"),
-    "left",
-)
+trip_with_time = t.join(tt, "trip_id", "left")
 
-trip_with_time_pay = trip_with_time.join(
-    pay,
-    F.col("t.trip_id") == F.col("pay.trip_id"),
-    "left",
-)
+trip_with_time_pay = trip_with_time.join(pay, "trip_id", "left")
 
 # COMMAND ----------
 
@@ -82,8 +74,8 @@ dz = F.broadcast(zone_lookup.alias("dz"))
 
 trip_full = (
     trip_with_time_pay
-    .join(pz, F.col("t.pickup_location_id") == F.col("pz.location_id"), "left")
-    .join(dz, F.col("t.dropoff_location_id") == F.col("dz.location_id"), "left")
+    .join(pz, t.pickup_location_id == pz.location_id, "left")
+    .join(dz, t.dropoff_location_id == dz.location_id, "left")
 )
 
 # COMMAND ----------
@@ -135,11 +127,7 @@ trip_enriched.write.mode("overwrite").saveAsTable(
 drv = drivers_flat.alias("drv")
 tr = curated_trip.alias("tr")
 
-driver_trip = drv.join(
-    tr,
-    F.col("drv.trip_id") == F.col("tr.trip_id"),
-    "left",
-)
+driver_trip = drv.join(tr, "trip_id", "left")
 
 # COMMAND ----------
 
