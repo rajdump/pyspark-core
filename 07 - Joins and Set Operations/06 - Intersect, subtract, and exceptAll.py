@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 06 - Intersect, subtract, and exceptAll
 # MAGIC
@@ -38,7 +42,7 @@ right_df.show()
 # MAGIC %md
 # MAGIC ## 2. `intersect()` and `intersectAll()`
 # MAGIC
-# MAGIC Compare the shared rows with and without duplicate copies.
+# MAGIC Both methods return shared rows from the two DataFrames, but they handle duplicates differently
 
 # COMMAND ----------
 
@@ -53,7 +57,7 @@ left_df.intersectAll(right_df).orderBy("trip_id").show()
 # MAGIC %md
 # MAGIC ## 3. `subtract()` and `exceptAll()`
 # MAGIC
-# MAGIC Compare the rows remaining after removing matches from the second DataFrame.
+# MAGIC Both methods return rows remaining in the first DataFrame after removing rows that appear in the second. They differ in how they handle duplicate rows
 
 # COMMAND ----------
 
@@ -69,6 +73,6 @@ left_df.exceptAll(right_df).orderBy("trip_id").show()
 # MAGIC ## Key Takeaway
 # MAGIC
 # MAGIC - `intersect()` and `subtract()` return distinct rows.
-# MAGIC - `intersectAll()` and `exceptAll()` account for duplicate copies.
+# MAGIC - `intersectAll()` and `exceptAll()` keep duplicates, based on how many copies appear in each DataFrame.
 # MAGIC
 # MAGIC **Next:** `07 - Build Unified Curated Tables`
