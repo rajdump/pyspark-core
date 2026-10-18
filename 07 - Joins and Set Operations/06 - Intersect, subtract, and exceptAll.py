@@ -13,108 +13,64 @@
 # MAGIC
 # MAGIC Attach **all-purpose compute**.
 # MAGIC
-# MAGIC `left_ids` contains (1, Standard), (2, Premium), and (3, Standard). `right_ids` contains (2, Premium), (3, Standard), and (4, XL). Both DataFrames have `trip_id` and `service_type`.
+# MAGIC `left_df` has three copies of trip 1, plus trips 2, 3, and 4. `right_df` has two copies of trip 1, plus trip 3. Both DataFrames have `trip_id` and `service_type`.
 
 # COMMAND ----------
 
-left_ids = spark.createDataFrame(  # noqa: F821
-    [(1, "Standard"), (2, "Premium"), (3, "Standard")],
+left_df = spark.createDataFrame(  # noqa: F821
+    [
+        (1, "Standard"),
+        (1, "Standard"),
+        (1, "Standard"),
+        (2, "Premium"),
+        (3, "XL"),
+        (4, "Shared"),
+    ],
     ["trip_id", "service_type"],
 )
-right_ids = spark.createDataFrame(  # noqa: F821
-    [(2, "Premium"), (3, "Standard"), (4, "XL")],
+right_df = spark.createDataFrame(  # noqa: F821
+    [(1, "Standard"), (1, "Standard"), (3, "XL")],
     ["trip_id", "service_type"],
 )
 
-print("left_ids:")
-left_ids.show()
-print("right_ids:")
-right_ids.show()
+print("left_df:")
+left_df.show()
+print("right_df:")
+right_df.show()
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## 2. `intersect()` and `intersectAll()`
 # MAGIC
-# MAGIC `intersect()` returns rows that appear in both DataFrames and keeps one copy of each.
+# MAGIC `intersect()` returns shared rows and keeps one copy of each.
 # MAGIC
-# MAGIC `intersectAll()` pairs matching copies one to one and keeps only as many copies as both sides share.
+# MAGIC `intersectAll()` pairs copies one to one. Trip 1 appears three times in `left_df` and twice in `right_df`, so `intersectAll()` keeps two copies. Trip 3 appears once on each side, so both operations keep one copy.
 
 # COMMAND ----------
-
-shared = left_ids.intersect(right_ids)
 
 print("intersect:")
-shared.orderBy("trip_id").show()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ### Duplicate copies
-# MAGIC
-# MAGIC Trip 1 appears twice in both DataFrames. `intersect()` keeps one copy. `intersectAll()` keeps two.
-
-# COMMAND ----------
-
-left_dup = spark.createDataFrame(  # noqa: F821
-    [(1, "Standard"), (1, "Standard"), (2, "Premium"), (3, "XL")],
-    ["trip_id", "service_type"],
-)
-right_dup = spark.createDataFrame(  # noqa: F821
-    [(1, "Standard"), (1, "Standard"), (2, "Premium")],
-    ["trip_id", "service_type"],
-)
-
-print("intersect:")
-left_dup.intersect(right_dup).orderBy("trip_id").show()
+left_df.intersect(right_df).orderBy("trip_id").show()
 
 print("intersectAll:")
-left_dup.intersectAll(right_dup).orderBy("trip_id").show()
+left_df.intersectAll(right_df).orderBy("trip_id").show()
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## 3. `subtract()` and `exceptAll()`
 # MAGIC
-# MAGIC `subtract()` returns left rows that do not appear on the right, and it removes duplicate rows. `subtract()` corresponds to SQL `EXCEPT`.
+# MAGIC `subtract()` drops a left row when that row exists on the right, and it removes duplicate rows. It corresponds to SQL `EXCEPT`. Trip 1 and trip 3 disappear. Trips 2 and 4 remain.
 # MAGIC
-# MAGIC `exceptAll()` corresponds to SQL `EXCEPT ALL`. It removes one left copy for each matching right copy and keeps the rest.
-# MAGIC
-# MAGIC Which DataFrame is on the left decides which unmatched rows you get.
+# MAGIC `exceptAll()` corresponds to SQL `EXCEPT ALL`. It removes one left copy for each matching right copy. `left_df` has three copies of trip 1 and `right_df` has two, so `exceptAll()` leaves one copy, along with trips 2 and 4. Trip 3 has one copy on each side, so it is removed.
 
 # COMMAND ----------
-
-only_left = left_ids.subtract(right_ids)
-only_right = right_ids.subtract(left_ids)
-
-print("left_ids.subtract(right_ids):")
-only_left.show()
-print("right_ids.subtract(left_ids):")
-only_right.show()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ### Duplicate copies
-# MAGIC
-# MAGIC `batch_a` has three copies of trip 1. `batch_b` has one. `subtract()` drops trip 1 because that row exists on the right. `exceptAll()` removes one copy, so two remain.
-
-# COMMAND ----------
-
-batch_a = spark.createDataFrame(  # noqa: F821
-    [(1, "Standard"), (1, "Standard"), (1, "Standard"), (2, "Premium"), (3, "XL"), (4, "Shared")],
-    ["trip_id", "service_type"],
-)
-batch_b = spark.createDataFrame(  # noqa: F821
-    [(1, "Standard"), (3, "XL")],
-    ["trip_id", "service_type"],
-)
 
 print("subtract:")
-batch_a.subtract(batch_b).orderBy("trip_id").show()
+left_df.subtract(right_df).orderBy("trip_id").show()
 
 print("exceptAll:")
-batch_a.exceptAll(batch_b).orderBy("trip_id").show()
+left_df.exceptAll(right_df).orderBy("trip_id").show()
 
 # COMMAND ----------
 
@@ -123,7 +79,7 @@ batch_a.exceptAll(batch_b).orderBy("trip_id").show()
 # MAGIC
 # MAGIC - `intersect()` returns shared rows and keeps one copy of each. `intersectAll()` keeps the overlapping copies.
 # MAGIC - `subtract()` returns left rows that do not appear on the right and removes duplicate rows. It corresponds to SQL `EXCEPT`.
-# MAGIC - `exceptAll()` corresponds to SQL `EXCEPT ALL`. It removes one left copy for each matching right copy.
+# MAGIC - `exceptAll()` corresponds to SQL `EXCEPT ALL`. It removes one left copy for each matching right copy. Here, three copies of trip 1 minus two leaves one.
 # MAGIC - Set operations compare entire rows, matching columns by position rather than by name. Unlike joins, they do not use a join key.
 # MAGIC
 # MAGIC **Next:** `07 - Build Unified Curated Tables`
