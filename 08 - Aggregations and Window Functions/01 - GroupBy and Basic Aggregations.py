@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 01 - GroupBy and Basic Aggregations
 # MAGIC
@@ -31,9 +35,7 @@
 
 from pyspark.sql import functions as F
 
-trip_enriched_table = "rideshare_dev.processed.trip_enriched"
-
-trip_enriched = spark.table(trip_enriched_table)  # noqa: F821
+trip_enriched = spark.table("rideshare_dev.processed.trip_enriched")  # noqa: F821
 
 print("trip_enriched rows:", trip_enriched.count())
 trip_enriched.printSchema()
