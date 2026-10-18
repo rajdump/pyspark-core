@@ -142,7 +142,6 @@ service_summary.orderBy(F.col("trip_count").desc()).show()
 
 trip_enriched.groupBy("service_type").agg(
     F.count("*").alias("trip_count"),
-    F.count("*").alias("pickup_zones"),
     F.countDistinct("pickup_zone").alias("distinct_pickup_zones"),
 ).orderBy(F.col("trip_count").desc()).show()
 
