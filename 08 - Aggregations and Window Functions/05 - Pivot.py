@@ -2,43 +2,31 @@
 # MAGIC %md
 # MAGIC # 05 - Pivot
 # MAGIC
-# MAGIC Reshape grouped results with `pivot`.
+# MAGIC In earlier lessons, you used `groupBy()` to calculate summaries for each group.
 # MAGIC
-# MAGIC `trip_enriched`.
+# MAGIC Suppose you want to compare trip counts across pickup boroughs and service
+# MAGIC types. Using `groupBy()`, each borough and service type combination appears
+# MAGIC in a separate row.
+# MAGIC
+# MAGIC In this lesson, you'll use `pivot()` to display service types as separate
+# MAGIC columns, making it easier to compare their trip counts across boroughs.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Use pivoting to summarize and reshape data
-# COMMAND ----------
+# MAGIC - Group by two columns to calculate trip counts for each combination.
+# MAGIC - Use `pivot()` to turn service types into columns.
+# MAGIC - Understand when pivoting is useful and when it should be avoided.
 
-# MAGIC %md
-# MAGIC ## Pivot reshapes grouped results
-# MAGIC
-# MAGIC A stakeholder asks: for each pickup borough, show trip counts for service types
-# MAGIC `STANDARD`, `PREMIUM`, `XL`, `SHARED` and `UNKNOWN` as separate columns.
-# MAGIC
-# MAGIC A normal `groupBy` can already calculate those counts. Its long result is
-# MAGIC still valid for filtering, joining, and writing.
-# MAGIC
-# MAGIC `pivot` does not add a new calculation. It reshapes those grouped values into
-# MAGIC a wider layout that is easier to compare in reports and dashboards.
-# MAGIC
-# MAGIC ## What this notebook teaches
-# MAGIC
-# MAGIC One business question, two result shapes:
-# MAGIC
-# MAGIC | Section | Concept | Why it matters |
-# MAGIC |---|---|---|
-# MAGIC | 1 | Long `groupBy` | Calculate the result without changing its shape |
-# MAGIC | 2 | `pivot` + explicit values | Turn known category values into report columns |
-# MAGIC | 3 | When not to pivot | Avoid creating too many columns from high-cardinality data |
 # COMMAND ----------
 
 # DBTITLE 1,Setup
 # MAGIC %md
 # MAGIC ## Setup
 # MAGIC
-# MAGIC Load `trip_enriched` (one row per trip). Used for every section in this notebook.
+# MAGIC Attach **all-purpose compute**.
+# MAGIC
+# MAGIC This notebook uses `rideshare_dev.processed.trip_enriched`, created in
+# MAGIC Module 07. Each row represents one trip, and the table contains 106 trips.
 
 # COMMAND ----------
 
@@ -49,28 +37,17 @@ trip_enriched = spark.table(trip_enriched_table)  # noqa: F821
 
 # COMMAND ----------
 
-# DBTITLE 1,How many trips does each pickup borough have by service type?
+# DBTITLE 1,Section 1 - Count trips by borough and service type
 # MAGIC %md
-# MAGIC ## 1. How many trips does each pickup borough have by service type?
+# MAGIC ## 1. Count trips by borough and service type
 # MAGIC
-# MAGIC Answer the stakeholder question in **long format** first — one row per existing
-# MAGIC (`pickup_borough`, `service_type`) pair.
+# MAGIC **Question:** How many trips does each pickup borough have for each
+# MAGIC service type?
 # MAGIC
-# MAGIC Passing two columns to `groupBy()` groups by their combination. Only pairs that
-# MAGIC appear in the data become rows, not every possible borough and service type pair.
+# MAGIC `groupBy("pickup_borough", "service_type")` groups trips by both columns.
+# MAGIC Each group contains trips with the same pickup borough and service type.
 # MAGIC
-# MAGIC | pickup_borough | service_type | trip_count |
-# MAGIC |---|---|---:|
-# MAGIC | Manhattan | STANDARD | … |
-# MAGIC | Manhattan | PREMIUM | … |
-# MAGIC | Queens | STANDARD | … |
-# MAGIC
-# MAGIC This result already contains the numbers the stakeholder needs. You can filter,
-# MAGIC join, re-aggregate, or write it without using `pivot`.
-# MAGIC
-# MAGIC Section 2 will keep the same counts and only reshape them into columns.
-# MAGIC
-# MAGIC `groupBy` decides the **rows**.
+# MAGIC `count("trip_id")` calculates the number of trips in each group.
 
 # COMMAND ----------
 
@@ -83,29 +60,30 @@ trips_by_borough_service.orderBy("pickup_borough", "service_type").show(50)
 
 # COMMAND ----------
 
-# DBTITLE 1,How can we show service types as columns?
 # MAGIC %md
-# MAGIC ## 2. How can we show service types as columns?
+# MAGIC The result contains **18 borough–service type combinations**. Manhattan
+# MAGIC appears in five rows because it has trips in all five service types.
 # MAGIC
-# MAGIC Answer the same business question as Section 1 using the same `count(trip_id)`
-# MAGIC values, but reshape the result into **wide format** so each service type becomes
-# MAGIC a separate column.
+# MAGIC These counts are correct, but comparing service types across boroughs
+# MAGIC requires looking at multiple rows.
+
+# COMMAND ----------
+
+# DBTITLE 1,Section 2 - Turn service types into columns
+# MAGIC %md
+# MAGIC ## 2. Turn service types into columns with `pivot()`
 # MAGIC
-# MAGIC | pickup_borough | STANDARD | PREMIUM | XL | SHARED | UNKNOWN |
-# MAGIC |---|---:|---:|---:|---:|---:|
-# MAGIC | Manhattan | … | … | … | … | … |
-# MAGIC | Queens | … | … | … | … | … |
+# MAGIC **Question:** Can we display each borough on one row, with separate columns
+# MAGIC for each service type?
 # MAGIC
-# MAGIC Mental model:
+# MAGIC `pivot()` changes the layout of grouped results by converting values from
+# MAGIC one column into separate output columns.
 # MAGIC
-# MAGIC - `groupBy` → rows (`pickup_borough`)
-# MAGIC - `pivot` → columns (`service_type` values)
-# MAGIC - `agg` → cell values (`count(trip_id)`)
+# MAGIC In this example, each pickup borough becomes one row, each service type
+# MAGIC becomes a column, and `count("trip_id")` calculates the trip counts.
 # MAGIC
-# MAGIC Pass an **explicit list of pivot values** so the output columns stay predictable.
-# MAGIC
-# MAGIC A NULL cell means that no row exists for that borough × service type combination
-# MAGIC in this dataset. It does not mean the combination can never occur.
+# MAGIC We pass the service types explicitly to control which columns appear and
+# MAGIC their order.
 
 # COMMAND ----------
 
@@ -121,24 +99,27 @@ trips_by_borough_wide.orderBy("pickup_borough").show()
 
 # COMMAND ----------
 
-# DBTITLE 1,When should we avoid pivoting?
 # MAGIC %md
-# MAGIC ## 3. When should we avoid pivoting?
+# MAGIC The result now has **one row per pickup borough**, with separate columns
+# MAGIC for each service type.
 # MAGIC
-# MAGIC Keep the data in **long format** while you still need to filter, join,
-# MAGIC re-aggregate, or write it.
+# MAGIC Manhattan has 22 STANDARD trips, 10 PREMIUM, 3 XL, 8 SHARED, and 1 UNKNOWN.
 # MAGIC
-# MAGIC Use `pivot` when a **small, known set of categories** needs to become columns
-# MAGIC for comparison or reporting.
+# MAGIC These are the same counts calculated in Section 1, but arranged into
+# MAGIC columns instead of separate rows.
 # MAGIC
-# MAGIC - Good: `pivot("service_type")` — a small set of known values
-# MAGIC - Avoid: `pivot("trip_id")` — each distinct ID could become a separate column
+# MAGIC The Bronx has no PREMIUM trips, so its PREMIUM value is `NULL`.
+
+# COMMAND ----------
+
+# DBTITLE 1,Section 3 - When not to use pivot
+# MAGIC %md
+# MAGIC ## 3. When not to use `pivot()`
 # MAGIC
-# MAGIC As the number of pivot values grows, the output becomes wider and harder to
-# MAGIC manage.
+# MAGIC Each distinct pivot value can become a separate output column. If the pivot
+# MAGIC column contains many distinct values, the result can become very wide.
 # MAGIC
-# MAGIC **Rule:** Pivot small, known category sets. Otherwise, keep the long `groupBy`
-# MAGIC result.
+# MAGIC Let's compare the number of distinct service types and trip IDs.
 
 # COMMAND ----------
 
@@ -147,16 +128,24 @@ print("trip_id distinct:", trip_enriched.select("trip_id").distinct().count())
 
 # COMMAND ----------
 
-# DBTITLE 1,Summary
 # MAGIC %md
-# MAGIC ## Summary
+# MAGIC `service_type` has **5 distinct values**, while `trip_id` has **106**.
 # MAGIC
-# MAGIC | Idea | Takeaway |
-# MAGIC |---|---|
-# MAGIC | Long `groupBy` | Better for processing — filter, join, re-aggregate, write |
-# MAGIC | `pivot` | Reshape for reports — categories become columns |
-# MAGIC | Explicit values | Keep the column set predictable |
-# MAGIC | High cardinality | Do not pivot keys like `trip_id` |
+# MAGIC Pivoting by service type creates five service-type columns, but pivoting by
+# MAGIC trip ID could create 106 columns.
 # MAGIC
-# MAGIC **Next:** `06 - Window Functions Fundamentals` — keep input rows while adding
-# MAGIC ranking and window aggregates.
+# MAGIC Choose pivot columns with a small, meaningful set of values.
+
+# COMMAND ----------
+
+# DBTITLE 1,Key Takeaways
+# MAGIC %md
+# MAGIC ## Key Takeaways
+# MAGIC
+# MAGIC - `groupBy()` with multiple columns groups rows by their combinations.
+# MAGIC - `pivot()` converts category values into output columns.
+# MAGIC - `agg()` calculates values for each grouped and pivoted combination.
+# MAGIC - Use explicit pivot values to control the output columns, and avoid
+# MAGIC   pivoting columns with too many distinct values.
+# MAGIC
+# MAGIC **Next:** `06 - Window Functions Fundamentals`
