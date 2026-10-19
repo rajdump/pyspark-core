@@ -172,23 +172,27 @@ denominator; `F.coalesce` when NULL means zero; all-NULL group returns NULL.
 
 ### Next
 
-`03 - Multi-column Keys and Filter Placement`
+`03 - Filter Placement with WHERE and HAVING`
 
-## Notebook 03 — Multi-column Keys and Filter Placement
+## Notebook 03 — Filter Placement with WHERE and HAVING
 
 ### Context
 
-Composite grouping keys and `WHERE` vs `HAVING`.
+Filter rows before aggregation or groups after it — no write.
 
 ### Learning objectives
 
-- Build aliased aggregates with composite keys
-- Choose whether to filter input rows (`WHERE`) or aggregated groups
-  (`HAVING`)
+- Filter individual rows before aggregation using `.filter()`, equivalent to
+  SQL `WHERE`
+- Filter aggregated groups using `.filter()` after `agg()`, equivalent to SQL
+  `HAVING`
+- Decide whether a condition belongs before or after aggregation
 
 ### Lesson flow
 
-Composite grain; `WHERE` vs `HAVING`.
+Filter before aggregation (`WHERE`) on borough tips over $5; filter after
+aggregation (`HAVING`) on borough total tips over $90; `WHERE` vs `HAVING`
+comparison; `.where()` is an alias for `.filter()`.
 
 ### Expected state
 
@@ -236,7 +240,7 @@ Reshape grouped results with `pivot`.
 
 ### Lesson flow
 
-`pivot` + explicit values.
+Multi-column grouping (one row per observed pair); `pivot` + explicit values.
 
 ### Expected state
 

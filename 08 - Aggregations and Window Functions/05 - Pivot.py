@@ -56,6 +56,9 @@ trip_enriched = spark.table(trip_enriched_table)  # noqa: F821
 # MAGIC Answer the stakeholder question in **long format** first — one row per existing
 # MAGIC (`pickup_borough`, `service_type`) pair.
 # MAGIC
+# MAGIC Passing two columns to `groupBy()` groups by their combination. Only pairs that
+# MAGIC appear in the data become rows, not every possible borough and service type pair.
+# MAGIC
 # MAGIC | pickup_borough | service_type | trip_count |
 # MAGIC |---|---|---:|
 # MAGIC | Manhattan | STANDARD | … |

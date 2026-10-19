@@ -214,6 +214,5 @@ edge_case_df.groupBy("payment_method").agg(
 # MAGIC - `sum()`, `avg()`, `min()`, and `max()` skip NULL values and return NULL when every value in a group is NULL.
 # MAGIC - Replace NULL with zero before averaging only when zero matches the business meaning.
 # MAGIC
-# MAGIC **Next:** **`03 - Multi-column Keys and Filter Placement`** — grouping on
-# MAGIC composite keys, and how `WHERE` vs `HAVING` produce different numbers from
-# MAGIC the same aggregation.
+# MAGIC **Next:** **`03 - Filter Placement with WHERE and HAVING`** — how filtering
+# MAGIC rows before aggregation differs from filtering groups after it.

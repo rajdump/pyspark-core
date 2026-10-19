@@ -263,7 +263,7 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # MAGIC
 # MAGIC **Expected:** **2 rows** — `other` is removed (total base fare **308.68**).
 # MAGIC
-# MAGIC Module 8 `03 - Multi-column Keys and Filter Placement` covered the same
+# MAGIC Module 8 `03 - Filter Placement with WHERE and HAVING` covered the same
 # MAGIC filter-placement idea with the DataFrame API.
 
 # COMMAND ----------
