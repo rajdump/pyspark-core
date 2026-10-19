@@ -1,39 +1,37 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 04 - Collections, Percentiles, and Distinct Counts
 # MAGIC
-# MAGIC Collection aggregates, percentiles, and distinct counts.
-# MAGIC
-# MAGIC `trip_enriched`, `trip_driver_assignment`.
+# MAGIC `count`, `sum`, and `avg` reduce each group to a single number. This notebook adds
+# MAGIC aggregates that collect a group's values into an array, estimate percentiles, and
+# MAGIC count distinct combinations of values.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Use advanced aggregates (`collect_list` / `collect_set`, approximate
-# MAGIC   percentiles, `countDistinct`)
-# COMMAND ----------
+# MAGIC - Collect grouped values into an array, keeping duplicates, with `collect_list()`.
+# MAGIC - Collect distinct grouped values into an array with `collect_set()`.
+# MAGIC - Calculate approximate percentiles such as p50 and p90 with `percentile_approx()`,
+# MAGIC   and compare them with `avg()`.
+# MAGIC - Count distinct combinations of values across columns with `countDistinct()`.
 
-# MAGIC %md
-# MAGIC `groupBy` with `count`, `sum`, and `avg` covers many common aggregation needs.
-# MAGIC This notebook adds `collect_list` / `collect_set`, `percentile_approx`, and
-# MAGIC `countDistinct`.
-# MAGIC
-# MAGIC ## What this notebook teaches
-# MAGIC
-# MAGIC | Section | Concept | Why it matters |
-# MAGIC |---|---|---|
-# MAGIC | 1 | `collect_list` / `collect_set` | Build a driver profile showing all service types handled, or only the unique service types. |
-# MAGIC | 2 | `avg` vs `percentile_approx` (p50 / p90) | Compare average trip distance with median and upper-range distance thresholds. |
-# MAGIC | 3 | `countDistinct` | Count how many unique pickup-to-drop-off routes appear. |
 # COMMAND ----------
 
 # DBTITLE 1,Setup
 # MAGIC %md
 # MAGIC ## Setup
 # MAGIC
+# MAGIC Attach **all-purpose compute**.
+# MAGIC
+# MAGIC This notebook uses two tables created in Module 7 (Notebook `07`):
+# MAGIC
 # MAGIC | DataFrame | Grain | Used for |
 # MAGIC |---|---|---|
-# MAGIC | `trip_driver_assignment` | One driver-trip assignment | Section 1 (collections) |
-# MAGIC | `trip_enriched` | One trip | Sections 2–3 |
+# MAGIC | `trip_driver_assignment` | One row per driver-trip assignment | Section 1 (driver collections) |
+# MAGIC | `trip_enriched` | One row per trip | Section 1 (STANDARD payment methods), Sections 2–3 |
 
 # COMMAND ----------
 
@@ -53,8 +51,11 @@ trip_driver_assignment = spark.table(trip_driver_assignment_table)  # noqa: F821
 # MAGIC
 # MAGIC ### Which service types did each driver handle — all, or only unique?
 # MAGIC
-# MAGIC `collect_list` keeps repeats. `collect_set` keeps unique values only.
-# MAGIC `sort_array` is for readable display, not trip order.
+# MAGIC `collect_list()` keeps every value, including repeats. `collect_set()` keeps each
+# MAGIC distinct value once.
+# MAGIC
+# MAGIC Neither function guarantees the order of values in the array, so `sort_array()`
+# MAGIC sorts them for readable display. The sorted order does not reflect trip order.
 
 # COMMAND ----------
 
@@ -67,13 +68,19 @@ driver_service_collections.orderBy("driver_id").show(12, truncate=False)
 
 # COMMAND ----------
 
+# MAGIC %md
+# MAGIC Each driver's list contains one value per assigned trip, while the set contains each
+# MAGIC service type once. For example, `D001` has nine values in `all_service_types` but
+# MAGIC only three in `unique_service_types`: `PREMIUM`, `STANDARD`, and `XL`.
+
+# COMMAND ----------
+
 # DBTITLE 1,Which payment methods appear on STANDARD trips?
 # MAGIC %md
 # MAGIC ### Which payment methods appear on STANDARD trips?
 # MAGIC
-# MAGIC Build the payment-method list and unique set for `STANDARD`. Trip count can
-# MAGIC be higher than the collected list size when a trip has no payment method —
-# MAGIC `collect_list` and `collect_set` skip NULLs.
+# MAGIC Like other aggregate functions, `collect_list()` and `collect_set()` skip NULL
+# MAGIC values. Compare the number of `STANDARD` trips with the size of the collected list.
 
 # COMMAND ----------
 
@@ -88,13 +95,25 @@ standard_payment_collections.show(truncate=False)
 
 # COMMAND ----------
 
+# MAGIC %md
+# MAGIC There are 55 `STANDARD` trips, but the collected list contains 54 values. The
+# MAGIC missing value is the trip with a NULL `payment_method` (see Notebook `02`), which
+# MAGIC `collect_list()` skips, just as `count("payment_method")` does.
+
+# COMMAND ----------
+
 # DBTITLE 1,Typical distance and upper-range threshold
 # MAGIC %md
 # MAGIC ## 2. Calculate percentiles
 # MAGIC
 # MAGIC ### What is a typical trip distance, and where does the upper range begin?
 # MAGIC
-# MAGIC Compare `avg` with approximate p50 (typical) and p90 (upper-range threshold).
+# MAGIC A percentile is the value below which a given share of values falls. The median
+# MAGIC (p50) splits trips into two equal halves; p90 marks where the longest 10% of trips
+# MAGIC begin.
+# MAGIC
+# MAGIC `percentile_approx()` estimates percentile values rather than calculating exact
+# MAGIC percentiles. It is designed for efficient calculations on large datasets.
 
 # COMMAND ----------
 
@@ -106,12 +125,19 @@ trip_enriched.agg(
 
 # COMMAND ----------
 
+# MAGIC %md
+# MAGIC The average trip distance is 7.86 miles, higher than the median (p50) of 7.12 miles.
+# MAGIC Comparing these values helps describe the distribution of trip distances.
+
+# COMMAND ----------
+
 # DBTITLE 1,Distance patterns by service type
 # MAGIC %md
 # MAGIC ### How do trip-distance patterns differ by service type?
 # MAGIC
-# MAGIC For each service type, calculate average, median (p50), and upper-range (p90)
-# MAGIC trip distance.
+# MAGIC For each service type, calculate the average, median (p50), and upper-range (p90)
+# MAGIC trip distance. `known_distance_count` shows how many non-NULL distances each
+# MAGIC calculation uses.
 
 # COMMAND ----------
 
@@ -126,13 +152,24 @@ service_distance_percentiles.orderBy("service_type").show(truncate=False)
 
 # COMMAND ----------
 
-# DBTITLE 1,Identify how many unique pickup-to-drop-off routes appear?
+# MAGIC %md
+# MAGIC `PREMIUM` has the highest p90 distance (17.79 miles), and `SHARED` has the lowest
+# MAGIC (7.68 miles).
+# MAGIC
+# MAGIC Check `known_distance_count` before comparing groups: `UNKNOWN` has only two known
+# MAGIC distances, so its percentiles describe very little data.
+
+# COMMAND ----------
+
+# DBTITLE 1,How many distinct pickup-to-drop-off routes are there?
 # MAGIC %md
 # MAGIC ## 3. Count distinct values
 # MAGIC
-# MAGIC ### Identify how many unique pickup-to-drop-off routes appear?
+# MAGIC ### How many distinct pickup-to-drop-off routes are there?
 # MAGIC
-# MAGIC `countDistinct` on pickup and drop-off locations returns the unique route count.
+# MAGIC Notebooks `01` and `02` used `countDistinct()` on a single column. Passing two
+# MAGIC columns counts distinct **combinations**: here, each distinct pair of
+# MAGIC `pickup_location_id` and `dropoff_location_id` is one route.
 
 # COMMAND ----------
 
@@ -145,14 +182,21 @@ trip_enriched.agg(
 
 # COMMAND ----------
 
-# DBTITLE 1,Summary
 # MAGIC %md
-# MAGIC ## Summary
+# MAGIC Across 106 trips, there are 93 distinct pickup-to-drop-off combinations. Some trips
+# MAGIC therefore share the same route.
+
+# COMMAND ----------
+
+# DBTITLE 1,Key Takeaways
+# MAGIC %md
+# MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC | Pattern | What it is used for |
-# MAGIC |---|---|
-# MAGIC | `collect_list` / `collect_set` | Per-group arrays — repeats vs unique values (NULLs skipped) |
-# MAGIC | `percentile_approx` | p50 / p90 thresholds alongside `avg` |
-# MAGIC | `countDistinct` | Unique / distinct counts |
+# MAGIC - `collect_list()` collects a group's values into an array, keeping duplicates.
+# MAGIC - `collect_set()` collects only distinct values. Neither guarantees order, and both
+# MAGIC   skip NULL.
+# MAGIC - `percentile_approx()` estimates percentiles such as p50 and p90; comparing them with
+# MAGIC   `avg()` helps describe a distribution.
+# MAGIC - `countDistinct()` on several columns counts distinct combinations of their values.
 # MAGIC
 # MAGIC **Next:** **`05 - Pivot`** — reshape grouped results with `pivot`.

@@ -211,13 +211,19 @@ Collection aggregates, percentiles, and distinct counts.
 
 ### Learning objectives
 
-- Use advanced aggregates (`collect_list` / `collect_set`, approximate
-  percentiles, `countDistinct`)
+- Collect grouped values into an array, keeping duplicates, with
+  `collect_list()`
+- Collect distinct grouped values into an array with `collect_set()`
+- Calculate approximate percentiles such as p50 and p90 with
+  `percentile_approx()`, and compare them with `avg()`
+- Count distinct combinations of values across columns with
+  `countDistinct()`
 
 ### Lesson flow
 
-`collect_list` / `collect_set`; `avg` vs approximate p50 / p90;
-`countDistinct`.
+`collect_list` / `collect_set` (driver service types; NULLs skipped on
+`STANDARD` payment methods); `avg` vs approximate p50 / p90, overall and by
+service type; multi-column `countDistinct` on pickup-to-drop-off routes.
 
 ### Expected state
 
