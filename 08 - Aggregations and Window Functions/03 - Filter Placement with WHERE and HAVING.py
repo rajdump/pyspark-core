@@ -6,9 +6,9 @@
 # MAGIC %md
 # MAGIC # 03 - Filter Placement with WHERE and HAVING
 # MAGIC
-# MAGIC A filter can run before or after an aggregation, and its position changes the
-# MAGIC question being answered. Filtering before `groupBy()` removes individual trips;
-# MAGIC filtering after `agg()` removes whole groups.
+# MAGIC Filtering before `groupBy()` removes individual rows before aggregation, like SQL's `WHERE`. Filtering after `agg()` removes groups based on their aggregated results, like SQL's `HAVING`.
+# MAGIC
+# MAGIC The filter's position determines what changes: filtering before aggregation changes which rows contribute to each total, while filtering afterward determines which groups appear in the final result.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
@@ -43,10 +43,8 @@ print("trip_enriched rows:", trip_enriched.count())
 # MAGIC %md
 # MAGIC ## 1. Filter before aggregation — SQL `WHERE`
 # MAGIC
-# MAGIC **Question:** In each pickup borough, what is the total of tips greater than $5?
+# MAGIC **Question:** What is the total tip amount for each pickup borough, considering only trips where `tip_amount > 5`?
 # MAGIC
-# MAGIC The condition `tip_amount > 5` describes a single trip, so it filters rows
-# MAGIC **before** grouping. Only trips with a tip over $5 reach the aggregation.
 # MAGIC
 # MAGIC ```sql
 # MAGIC SELECT pickup_borough, SUM(tip_amount) AS total_tip
@@ -69,11 +67,7 @@ trip_enriched.filter(F.col("tip_amount") > 5).groupBy("pickup_borough").agg(
 # MAGIC %md
 # MAGIC ## 2. Filter after aggregation — SQL `HAVING`
 # MAGIC
-# MAGIC **Question:** Which pickup boroughs earned more than $90 in total tips?
-# MAGIC
-# MAGIC The condition `total_tip > 90` describes a whole borough, not a single trip.
-# MAGIC Each borough total must be calculated from all its trips first, so the filter
-# MAGIC runs **after** aggregation.
+# MAGIC **Question:** Which pickup boroughs have a total tip amount greater than $90?
 # MAGIC
 # MAGIC ```sql
 # MAGIC SELECT pickup_borough, SUM(tip_amount) AS total_tip
@@ -111,10 +105,9 @@ trip_enriched.groupBy("pickup_borough").agg(
 # MAGIC %md
 # MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC - A condition on a single row, such as `tip_amount > 5`, belongs before `groupBy()`.
-# MAGIC - A condition on an aggregated value, such as `total_tip > 90`, belongs after `agg()`.
-# MAGIC - PySpark uses `.filter()` for both; its position in the chain decides whether it
-# MAGIC   acts like SQL `WHERE` or `HAVING`.
+# MAGIC - **SQL `WHERE`:** Filters individual rows before `groupBy()`, such as trips where `tip_amount > 5`.
+# MAGIC - **SQL `HAVING`:** Filters groups after `agg()`, such as boroughs where `total_tip > 90`.
+# MAGIC - **PySpark `.filter()`:** Works both before and after aggregation. Its position determines whether it behaves like SQL `WHERE` or `HAVING`.
 # MAGIC
 # MAGIC **Next:** **`04 - Collections, Percentiles, and Distinct Counts`** — collecting
 # MAGIC values into lists and sets, percentiles, and distinct counts.
