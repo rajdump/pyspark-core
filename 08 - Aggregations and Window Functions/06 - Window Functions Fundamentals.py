@@ -1,381 +1,276 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 06 - Window Functions Fundamentals
 # MAGIC
-# MAGIC Windows preserve input rows — contrast with `groupBy`.
+# MAGIC In earlier lessons, you used `groupBy().agg()` to calculate summaries. Each group
+# MAGIC became one row in the result, and the individual rows were no longer visible.
 # MAGIC
-# MAGIC `trip_enriched`, `trip_driver_assignment`.
+# MAGIC Window functions calculate values across a group of related rows while keeping every
+# MAGIC row. In this lesson, you'll compare the two approaches, then use window functions to
+# MAGIC rank rows and keep the top rows in each group.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Build windows for ranking and partition-only aggregates
-# MAGIC - Preview Top-2 filter-after-rank (full Top-N → **08**)
+# MAGIC - Compare `groupBy().agg()` with window aggregations.
+# MAGIC - Rank rows within each group with `row_number()`, `rank()`, and `dense_rank()`.
+# MAGIC - Filter rows using a window ranking.
+
 # COMMAND ----------
 
+# DBTITLE 1,Setup
 # MAGIC %md
-# MAGIC A **window function** lets you add group-level information to each row while
-# MAGIC keeping the row-level details.
+# MAGIC ## Setup
 # MAGIC
-# MAGIC For example, each driver-trip row can keep its own trip distance while also
-# MAGIC showing the driver's total trip count.
+# MAGIC Attach **all-purpose compute**.
 # MAGIC
-# MAGIC **Qualified rule:** a window function adds group-level values to each detail
-# MAGIC row without collapsing the rows. A later `filter()` can still remove rows and
-# MAGIC change the result grain.
-# MAGIC
-# MAGIC ## What this notebook teaches
-# MAGIC
-# MAGIC | Section | Concept | Why it matters |
-# MAGIC |---|---|---|
-# MAGIC | 1 | `groupBy` vs window | Add group-level values without collapsing detail rows |
-# MAGIC | 2 | Window aggregates | Add counts, totals, and averages to each detail row |
-# MAGIC | 3 | Ranking functions | Rank rows within each group and handle ties |
-# MAGIC | 4 | Filter after rank | Keep the top rows per group |
-# MAGIC
-# MAGIC Run Module 8 **01–05** and Module 7 **01–07**, especially
-# MAGIC **`07 - Build Unified Curated Tables`** (managed tables used here).
-# COMMAND ----------
-
-# DBTITLE 1,Setup and baseline grain
-# MAGIC %md
-# MAGIC ## Setup — load both managed tables
-# MAGIC
-# MAGIC Shared schemas and inherited NULL details remain in Module 8
-# MAGIC **`01 - GroupBy and Basic Aggregations`**, **`02 - NULL Handling in Aggregations`**,
-# MAGIC and `docs/data/dataset-overview.md`.
-# MAGIC
-# MAGIC | DataFrame | Grain | Used for |
-# MAGIC |---|---|---|
-# MAGIC | `trip_enriched` | One row per `trip_id` (106) | Section 1 |
-# MAGIC | `trip_driver_assignment` | One (`driver_id`, `trip_id`) row (100) | Sections 2–4 |
-# MAGIC
-# MAGIC `trip_driver_assignment` already contains `trip_distance_miles` and
-# MAGIC `ride_duration_mins` on every row, so Sections 2–4 do not need a join to
-# MAGIC `trip_enriched`.
-# MAGIC
-# MAGIC Both columns are non-NULL across the dataset. This lets the ranking examples
-# MAGIC focus on **ties**—what happens when two rows have the same value—without
-# MAGIC introducing NULL ordering rules.
+# MAGIC This notebook uses the `trip_driver_assignment` table created in Module 7
+# MAGIC (Notebook `07`). Each row represents one driver-trip assignment: 100 assignments
+# MAGIC across 12 drivers.
 
 # COMMAND ----------
 
-# DBTITLE 1,Load and verify the managed tables
 from pyspark.sql import functions as F
 from pyspark.sql.window import Window
 
-trip_enriched_table = "rideshare_dev.processed.trip_enriched"
-trip_driver_assignment_table = "rideshare_dev.processed.trip_driver_assignment"
+trip_driver_assignment = spark.table("rideshare_dev.processed.trip_driver_assignment")  # noqa: F821
 
-trip_enriched = spark.table(trip_enriched_table)  # noqa: F821
-trip_driver_assignment = spark.table(trip_driver_assignment_table)  # noqa: F821
-
-trip_enriched_rows = trip_enriched.count()
-trip_driver_assignment_rows = trip_driver_assignment.count()
-
-print(f"trip_enriched: observed={trip_enriched_rows}, expected=106")
-print(f"trip_driver_assignment: observed={trip_driver_assignment_rows}, expected=100")
+trip_driver_assignment.show(5, truncate=False)
+print("Total rows:", trip_driver_assignment.count())
 
 # COMMAND ----------
 
-# DBTITLE 1,How is a window different from groupBy?
+# DBTITLE 1,Section 1 - groupBy versus window aggregations
 # MAGIC %md
-# MAGIC ## 1. How is a window different from `groupBy`?
+# MAGIC ## 1. Compare `groupBy().agg()` and window aggregations
 # MAGIC
-# MAGIC A borough report needs the average `base_fare_amount` for each
-# MAGIC `pickup_borough`.
+# MAGIC **Question:** How many trips did each driver take, and what were their total and
+# MAGIC average trip distances?
 # MAGIC
-# MAGIC With `groupBy`, the result contains **5 rows**—one row per borough.
+# MAGIC Both approaches below use the same three calculations: `count()`, `sum()`, and
+# MAGIC `avg()`. Only the shape of the result changes.
 # MAGIC
-# MAGIC With a window function, the same borough average can be added to every trip
-# MAGIC row. The result still contains **106 rows** because no trip rows are
-# MAGIC collapsed.
-# MAGIC
-# MAGIC `F.avg` ignores NULL values, so trips 104 and 106 do not contribute to the
-# MAGIC average `base_fare_amount`. Both approaches therefore calculate the average
-# MAGIC from the same non-NULL values.
+# MAGIC ### Using `groupBy().agg()`
 
 # COMMAND ----------
 
-# DBTITLE 1,Calculate one average per borough
-borough_avg_fare = trip_enriched.groupBy("pickup_borough").agg(
-    F.round(
-        F.avg(F.col("base_fare_amount")),
-        2,
-    ).alias("borough_avg_base_fare"),
+driver_summary = trip_driver_assignment.groupBy("driver_id").agg(
+    F.count("*").alias("driver_trip_count"),
+    F.sum("trip_distance_miles").alias("driver_total_distance"),
+    F.round(F.avg("trip_distance_miles"), 2).alias("driver_avg_distance"),
 )
 
-borough_avg_fare.orderBy("pickup_borough").show(truncate=False)
+driver_summary.orderBy("driver_id").show()
 
 # COMMAND ----------
 
-# DBTITLE 1,Window specification anatomy
 # MAGIC %md
-# MAGIC ### Window specification anatomy
+# MAGIC The 100 input rows become **12 rows**, one per driver. D001 took 9 trips, with a
+# MAGIC total distance of 78.50 miles and an average of 8.72 miles. The individual trips are
+# MAGIC no longer visible.
 # MAGIC
-# MAGIC A **window specification** defines which related rows participate in a window
-# MAGIC calculation.
+# MAGIC ### Using window aggregations
 # MAGIC
-# MAGIC - `Window.partitionBy("pickup_borough")` groups trips by `pickup_borough` for
-# MAGIC   the calculation.
-# MAGIC - `.over(borough_aggregate_window)` applies the window function to those
-# MAGIC   related rows for each input row.
+# MAGIC A window function needs a **window specification**, which defines the related rows
+# MAGIC for each calculation:
 # MAGIC
-# MAGIC Unlike `groupBy`, `partitionBy` does not collapse the rows. It only defines
-# MAGIC the group used by the window calculation. The borough average is repeated on
-# MAGIC every trip row in that borough.
+# MAGIC - `Window.partitionBy("driver_id")` puts each driver's rows in the same partition.
+# MAGIC - `.over(driver_window)` applies a function to the rows in that partition.
 # MAGIC
-# MAGIC Spark may shuffle data to bring rows with the same partition key together.
-# MAGIC Module 17 covers shuffle behavior and window performance; this notebook
-# MAGIC focuses on how windows work.
+# MAGIC `count()`, `sum()`, and `avg()` calculate the same driver-level values as before, but
+# MAGIC the result is added to each row instead of combining the rows into one summary row.
 
 # COMMAND ----------
 
-# DBTITLE 1,Add the borough average to every trip
-borough_aggregate_window = Window.partitionBy("pickup_borough")
+driver_window = Window.partitionBy("driver_id")
 
-trip_with_borough_avg = trip_enriched.withColumn(
-    "borough_avg_base_fare",
-    F.round(
-        F.avg(F.col("base_fare_amount")).over(borough_aggregate_window),
-        2,
-    ),
-)
-
-trip_with_borough_avg.select(
-    "trip_id",
-    "pickup_borough",
-    "base_fare_amount",
-    "borough_avg_base_fare",
-).orderBy(
-    "pickup_borough",
-    "trip_id",
-).show(30, truncate=False)
-
-# COMMAND ----------
-
-# DBTITLE 1,Verify grouped and windowed grain
-borough_group_rows = borough_avg_fare.count()
-trip_with_borough_avg_rows = trip_with_borough_avg.count()
-
-print(f"groupBy output: observed={borough_group_rows}, expected=5")
-print(f"window input: observed={trip_enriched_rows}, expected=106")
-print(f"window output: observed={trip_with_borough_avg_rows}, expected=106")
-print("window preserved trip rows:", trip_with_borough_avg_rows == trip_enriched_rows)
-
-# COMMAND ----------
-
-# DBTITLE 1,How do we add driver trip count, total distance, and average duration to each row?
-# MAGIC %md
-# MAGIC ## 2. How do we add driver trip count, total distance, and average duration to each row?
-# MAGIC
-# MAGIC The borough example kept every trip row while adding a borough-level value.
-# MAGIC Use the same window pattern on `trip_driver_assignment` to add each driver's
-# MAGIC trip count, total distance, and average ride duration to every driver-trip
-# MAGIC row.
-# MAGIC
-# MAGIC For driver `D001`, the expected metrics are:
-# MAGIC
-# MAGIC - **9** trips
-# MAGIC - **78.50 miles** total trip distance
-# MAGIC - **33.67 minutes** average ride duration
-# MAGIC
-# MAGIC These driver-level values should repeat across all nine D001 rows, while each
-# MAGIC row keeps its own trip distance and ride duration.
-
-# COMMAND ----------
-
-# DBTITLE 1,Add partition-level driver metrics
-driver_aggregate_window = Window.partitionBy("driver_id")
-
-driver_with_metrics = (
-    trip_driver_assignment.withColumn(
-        "driver_trip_count",
-        F.count(F.col("trip_id")).over(driver_aggregate_window),
-    )
+driver_metrics = (
+    trip_driver_assignment
+    .withColumn("driver_trip_count", F.count("*").over(driver_window))
+    .withColumn("driver_total_distance", F.sum("trip_distance_miles").over(driver_window))
     .withColumn(
-        "driver_total_distance_miles",
-        F.round(
-            F.sum(F.col("trip_distance_miles")).over(driver_aggregate_window),
-            2,
-        ),
-    )
-    .withColumn(
-        "driver_avg_ride_duration_mins",
-        F.round(
-            F.avg(F.col("ride_duration_mins")).over(driver_aggregate_window),
-            2,
-        ),
+        "driver_avg_distance",
+        F.round(F.avg("trip_distance_miles").over(driver_window), 2),
     )
 )
 
-# COMMAND ----------
-
-# DBTITLE 1,Inspect D001 driver metrics
-driver_with_metrics.filter(
-    F.col("driver_id") == "D001",
-).select(
+driver_metrics.filter(F.col("driver_id") == "D001").select(
     "driver_id",
     "trip_id",
     "trip_distance_miles",
-    "ride_duration_mins",
-    "driver_trip_count",  # derived column
-    "driver_total_distance_miles",  # derived column
-    "driver_avg_ride_duration_mins",  # derived column
-).orderBy(
-    "trip_id",
-).show(truncate=False)
+    "driver_trip_count",
+    "driver_total_distance",
+    "driver_avg_distance",
+).orderBy("trip_id").show(truncate=False)
+
+print("driver_metrics rows:", driver_metrics.count())
 
 # COMMAND ----------
 
-# DBTITLE 1,Verify driver-trip grain
-driver_with_metrics_rows = driver_with_metrics.count()
-
-print(f"driver input: observed={trip_driver_assignment_rows}, expected=100")
-print(f"driver output: observed={driver_with_metrics_rows}, expected=100")
-print(
-    "window preserved driver-trip rows:",
-    driver_with_metrics_rows == trip_driver_assignment_rows,
-)
-
-# COMMAND ----------
-
-# DBTITLE 1,How do we rank trips within each driver?
 # MAGIC %md
-# MAGIC ## 3. How do we rank trips within each driver?
+# MAGIC D001 still appears in **9 rows**. Each row keeps its own `trip_distance_miles`, and
+# MAGIC every row shows the same driver values: 9 trips, 78.50 miles, and 8.72 miles. The
+# MAGIC complete result still contains all 100 rows.
 # MAGIC
-# MAGIC Partitioning decides which driver's rows belong together. Ranking also needs
-# MAGIC an order within each driver. For `D010`, trip 64 has the longest distance at
-# MAGIC **13.99 miles**, so it should rank first.
+# MAGIC | | `groupBy().agg()` | Window aggregations |
+# MAGIC |---|---|---|
+# MAGIC | Output rows | 12 | 100 |
+# MAGIC | D001 rows | 1 | 9 |
+# MAGIC | Aggregate values | Once per driver | Repeated on each of the driver's rows |
+# MAGIC | Grain | One row per driver | One row per trip assignment |
 # MAGIC
-# MAGIC | Function | What happens when values tie |
-# MAGIC |---|---|
-# MAGIC | `row_number` | Gives each row a unique sequence number |
-# MAGIC | `rank` | Gives tied rows the same rank, then leaves a gap |
-# MAGIC | `dense_rank` | Gives tied rows the same rank, with no gap afterward |
+# MAGIC `groupBy().agg()` changes the grain from one row per trip assignment to one row per
+# MAGIC driver. Window aggregations preserve the original grain while adding driver-level
+# MAGIC values to each row.
 # MAGIC
-# MAGIC All three ranking functions use the same ordering rule: trip distance
-# MAGIC descending.
+# MAGIC The window aggregation is equivalent to this SQL query:
 # MAGIC
-# MAGIC - `rank` and `dense_rank` keep equal distances tied (same rank value).
-# MAGIC - `row_number` still assigns a unique position even when distances match.
+# MAGIC ```sql
+# MAGIC SELECT
+# MAGIC     driver_id,
+# MAGIC     trip_id,
+# MAGIC     trip_distance_miles,
+# MAGIC     COUNT(*) OVER (
+# MAGIC         PARTITION BY driver_id
+# MAGIC     ) AS driver_trip_count,
+# MAGIC     SUM(trip_distance_miles) OVER (
+# MAGIC         PARTITION BY driver_id
+# MAGIC     ) AS driver_total_distance,
+# MAGIC     ROUND(
+# MAGIC         AVG(trip_distance_miles) OVER (
+# MAGIC             PARTITION BY driver_id
+# MAGIC         ), 2
+# MAGIC     ) AS driver_avg_distance
+# MAGIC FROM rideshare_dev.processed.trip_driver_assignment;
+# MAGIC ```
 # MAGIC
-# MAGIC `trip_distance_miles` is non-NULL in this dataset, so NULL ordering does not
-# MAGIC affect these rankings. Module 8 **`08 - Top-N per Group and Sampling`**
-# MAGIC covers `nullsFirst` and `nullsLast` when the ranking column can contain
-# MAGIC NULLs.
+# MAGIC `OVER (PARTITION BY driver_id)` in SQL corresponds to `Window.partitionBy("driver_id")`
+# MAGIC used with `.over()` in PySpark.
 
 # COMMAND ----------
 
-# DBTITLE 1,Add three distance rankings
+# DBTITLE 1,Section 2 - Rank trips within each driver
+# MAGIC %md
+# MAGIC ## 2. Rank trips within each driver
+# MAGIC
+# MAGIC **Question:** How does each trip rank by distance among the driver's trips?
+# MAGIC
+# MAGIC Ranking needs an order within each partition. Add `orderBy()` to the window
+# MAGIC specification: `partitionBy("driver_id")` keeps each driver's trips together, and
+# MAGIC `orderBy()` sorts those trips from the longest distance to the shortest. Ranking
+# MAGIC functions raise an error on a window without `orderBy()`.
+# MAGIC
+# MAGIC | Function | When distances tie |
+# MAGIC |---|---|
+# MAGIC | `row_number()` | Gives each row a unique sequential number |
+# MAGIC | `rank()` | Gives tied rows the same rank, then leaves a gap |
+# MAGIC | `dense_rank()` | Gives tied rows the same rank, with no gap |
+# MAGIC
+# MAGIC `rank()` and `dense_rank()` order by distance only, so equal distances share a rank.
+# MAGIC `row_number()` also orders by `trip_id` to decide which tied trip comes first. Each
+# MAGIC driver has only one row per `trip_id`, so the order is the same on every run. Adding
+# MAGIC `trip_id` to the window for `rank()` and `dense_rank()` would remove the ties.
+
+# COMMAND ----------
+
 distance_rank_window = Window.partitionBy("driver_id").orderBy(
+    F.col("trip_distance_miles").desc()
+)
+
+distance_row_window = Window.partitionBy("driver_id").orderBy(
     F.col("trip_distance_miles").desc(),
+    F.col("trip_id"),
 )
 
-driver_ranked = (
-    driver_with_metrics.withColumn(
-        "distance_row_number",
-        F.row_number().over(distance_rank_window),
-    )
-    .withColumn(
-        "distance_rank",
-        F.rank().over(distance_rank_window),
-    )
-    .withColumn(
-        "distance_dense_rank",
-        F.dense_rank().over(distance_rank_window),
-    )
+ranked_trips = (
+    trip_driver_assignment
+    .withColumn("distance_row_number", F.row_number().over(distance_row_window))
+    .withColumn("distance_rank", F.rank().over(distance_rank_window))
+    .withColumn("distance_dense_rank", F.dense_rank().over(distance_rank_window))
 )
 
-# COMMAND ----------
-
-# DBTITLE 1,Inspect D010 distance rankings
-driver_ranked.filter(
-    F.col("driver_id") == "D010",
-).select(
+ranked_trips.filter(F.col("driver_id") == "D010").select(
     "driver_id",
     "trip_id",
     "trip_distance_miles",
-    "distance_row_number",  # derived column
-    "distance_rank",  # derived column
-    "distance_dense_rank",  # derived column
-).orderBy(
     "distance_row_number",
-).show(truncate=False)
+    "distance_rank",
+    "distance_dense_rank",
+).orderBy("distance_row_number").show(truncate=False)
 
 # COMMAND ----------
 
-# DBTITLE 1,Interpret the D010 tie
 # MAGIC %md
-# MAGIC The three ranking columns **do not** all agree for D010.
+# MAGIC D010's trips 22 and 79 both have **8.81 miles**:
 # MAGIC
-# MAGIC Trips 22 and 79 both have **8.81 miles**:
+# MAGIC - `rank()` and `dense_rank()` give both trips **4**.
+# MAGIC - `row_number()` gives trip 22 **4** and trip 79 **5**.
+# MAGIC - The next trip, at 7.65 miles, gets `rank()` **6** because two rows share rank 4,
+# MAGIC   but `dense_rank()` **5** because it leaves no gap.
 # MAGIC
-# MAGIC - `rank` and `dense_rank` both stay at **4** — the tie is preserved.
-# MAGIC - `row_number` uses **4** and **5** — unique positions, but distance alone
-# MAGIC   does not decide which trip comes first.
-# MAGIC - The next trip (7.65 miles) shows the gap: `rank` **6**, `dense_rank` **5**.
+# MAGIC The window aggregations in Section 1 use `partitionBy()` without `orderBy()`, so they
+# MAGIC calculate values across all of a driver's trips. Adding `orderBy()` changes Spark's
+# MAGIC default aggregation window to a cumulative calculation. You'll learn more about
+# MAGIC cumulative calculations in the next lesson.
+# MAGIC
+# MAGIC In SQL, the `row_number()` ranking is written as:
+# MAGIC
+# MAGIC ```sql
+# MAGIC ROW_NUMBER() OVER (
+# MAGIC     PARTITION BY driver_id
+# MAGIC     ORDER BY trip_distance_miles DESC, trip_id
+# MAGIC )
+# MAGIC ```
+# MAGIC
+# MAGIC `PARTITION BY` and `ORDER BY` correspond to `partitionBy()` and `orderBy()` in the
+# MAGIC PySpark window specification.
 
 # COMMAND ----------
 
-# DBTITLE 1,How do we keep the top rows per group?
+# DBTITLE 1,Section 3 - Keep the top rows per driver
 # MAGIC %md
-# MAGIC ## 4. How do we keep the top rows per group?
+# MAGIC ## 3. Keep the top rows per driver
 # MAGIC
-# MAGIC Ranking keeps every row. A later `filter()` on the ranking column keeps only
-# MAGIC the rows you want and changes the grain.
+# MAGIC **Question:** What are the two longest trips for each driver?
 # MAGIC
-# MAGIC For example, to keep the **top 2 longest trips per driver**, filter
-# MAGIC `distance_row_number <= 2`. With 12 drivers, that yields **24** rows.
-# MAGIC
-# MAGIC For D001, that should be trip **8** (12.75 miles) and trip **81**
-# MAGIC (12.31 miles).
-# MAGIC
-# MAGIC Module 8 **`08 - Top-N per Group and Sampling`** goes deeper on Top-N
-# MAGIC patterns.
+# MAGIC Ranking adds a column but keeps every row. To keep only the top two trips per driver,
+# MAGIC filter on `distance_row_number`.
 
 # COMMAND ----------
 
-# DBTITLE 1,Keep the top 2 longest trips per driver
-top2_trips_per_driver = driver_ranked.filter(
-    F.col("distance_row_number") <= 2,
-)
+top_two_per_driver = ranked_trips.filter(F.col("distance_row_number") <= 2)
 
-# COMMAND ----------
-
-# DBTITLE 1,Inspect top 2 trips
-top2_trips_per_driver.select(
+top_two_per_driver.orderBy("driver_id", "distance_row_number").select(
     "driver_id",
     "trip_id",
     "trip_distance_miles",
-    "distance_row_number",  # derived column
-).orderBy(
-    "driver_id",
     "distance_row_number",
-).show(truncate=False)
+).show(24, truncate=False)
 
 # COMMAND ----------
 
-# DBTITLE 1,Verify Top-2 grain
-top2_trips_per_driver_rows = top2_trips_per_driver.count()
-
-print(f"top-2 input: observed={driver_with_metrics_rows}, expected=100")
-print(f"top-2 output: observed={top2_trips_per_driver_rows}, expected=24")
-print("filter reduced driver-trip rows:", top2_trips_per_driver_rows < driver_with_metrics_rows)
-
-# COMMAND ----------
-
-# DBTITLE 1,Summary
 # MAGIC %md
-# MAGIC ## Summary
+# MAGIC The `filter()` reduces the result from 100 rows to **24**: two trips for each of the
+# MAGIC 12 drivers. For D001, they are trip 8 (12.75 miles) and trip 81 (12.31 miles).
 # MAGIC
-# MAGIC | Idea | Takeaway |
-# MAGIC |---|---|
-# MAGIC | `groupBy` vs window | `groupBy` returns one row per group; a window repeats the group metric on every detail row |
-# MAGIC | Partition-only aggregates | Add trip count, total distance, and average duration per driver without collapsing rows |
-# MAGIC | Ranking + ties | `row_number` unique positions; `rank` gaps on ties; `dense_rank` no gaps |
-# MAGIC | Filter after rank | `distance_row_number <= 2` keeps Top-2 per driver and changes grain (100 → 24) |
+# MAGIC `08 - Top-N per Group and Sampling` covers Top-N selection in more detail.
+
+# COMMAND ----------
+
+# DBTITLE 1,Key Takeaways
+# MAGIC %md
+# MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC **Next:** Module 8 **`07 - Running Totals and Lag and Lead`** adds ordered frames,
-# MAGIC running calculations, `first_value`, `last_value`, `lag`, and `lead`.
-# MAGIC Module 8 **`08 - Top-N per Group and Sampling`** goes deeper on Top-N and
-# MAGIC introduces sampling.
+# MAGIC - `groupBy().agg()` returns one row per group. A window aggregation adds the group
+# MAGIC   value to every row and keeps the original grain.
+# MAGIC - `Window.partitionBy()` defines the related rows, and `.over()` applies a function to
+# MAGIC   them.
+# MAGIC - Ranking functions need `orderBy()`. `row_number()` gives unique positions, `rank()`
+# MAGIC   leaves gaps after ties, and `dense_rank()` does not.
+# MAGIC - Add a unique column, such as `trip_id`, to make `row_number()` deterministic.
+# MAGIC - Filtering on a ranking column keeps the top rows per group.
+# MAGIC
+# MAGIC **Next:** `07 - Running Totals and Lag and Lead`
