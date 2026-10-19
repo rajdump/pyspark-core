@@ -32,11 +32,20 @@
 
 from pyspark.sql import functions as F
 
-trip_driver_assignment_table = "rideshare_dev.processed.trip_driver_assignment"
-
-trip_driver_assignment = spark.table(trip_driver_assignment_table)  # noqa: F821
+trip_driver_assignment = spark.table("rideshare_dev.processed.trip_driver_assignment")  # noqa: F821
 
 print("trip_driver_assignment rows:", trip_driver_assignment.count())
+
+
+D001_D002 = trip_driver_assignment.filter(
+    trip_driver_assignment["driver_id"].isin("D001", "D002")
+).orderBy("driver_id", "trip_id")
+
+D001_D002.select(
+    "driver_id",
+    "trip_id",
+    "service_type"
+).show(truncate=False)
 
 # COMMAND ----------
 
@@ -51,9 +60,9 @@ print("trip_driver_assignment rows:", trip_driver_assignment.count())
 
 # COMMAND ----------
 
-trip_driver_assignment.groupBy("driver_id").agg(
+D001_D002.groupBy("driver_id").agg(
     F.collect_list("service_type").alias("all_service_types"),
-).orderBy("driver_id").show(3, truncate=False)
+).orderBy("driver_id").show(truncate=False)
 
 # COMMAND ----------
 
@@ -74,7 +83,7 @@ trip_driver_assignment.groupBy("driver_id").agg(
 
 # COMMAND ----------
 
-trip_driver_assignment.groupBy("driver_id").agg(
+D001_D002.groupBy("driver_id").agg(
     F.collect_set("service_type").alias("unique_service_types"),
 ).orderBy("driver_id").show(3, truncate=False)
 
@@ -97,12 +106,12 @@ trip_driver_assignment.groupBy("driver_id").agg(
 
 # COMMAND ----------
 
-driver_service_types = trip_driver_assignment.groupBy("driver_id").agg(
+driver_service_types = D001_D002.groupBy("driver_id").agg(
     F.sort_array(F.collect_list("service_type")).alias("all_service_types"),
     F.sort_array(F.collect_set("service_type")).alias("unique_service_types"),
 )
 
-driver_service_types.orderBy("driver_id").show(12, truncate=False)
+driver_service_types.orderBy("driver_id").show(truncate=False)
 
 # COMMAND ----------
 
@@ -125,13 +134,13 @@ driver_service_types.orderBy("driver_id").show(12, truncate=False)
 
 # COMMAND ----------
 
-trip_driver_assignment.groupBy("driver_id").agg(
-    F.count("*").alias("trip_count"),
+trip_driver_assignment.agg(
+    F.count("*").alias("total_assignments"),
     F.countDistinct(
         "pickup_location_id",
-        "dropoff_location_id",
+        "dropoff_location_id"
     ).alias("distinct_routes"),
-).orderBy("driver_id").show(12)
+).show()
 
 # COMMAND ----------
 
