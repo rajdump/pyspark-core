@@ -70,7 +70,7 @@ trip_enriched.select(
 # MAGIC %md
 # MAGIC The source table contains NULL values in these columns:
 # MAGIC
-# MAGIC | Column(s) | NULL rows |
+# MAGIC | Column | NULL rows |
 # MAGIC |---|---|
 # MAGIC | `trip_date` | 6 |
 # MAGIC | `payment_method`| 1 |
@@ -81,7 +81,7 @@ trip_enriched.select(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC For each service type:
+# MAGIC Now apply the same three counts to each service type:
 # MAGIC
 # MAGIC - How many trips were completed? (`trip_count`)
 # MAGIC - How many of those trips have a recorded trip date? (`dated_trip_count`)
@@ -94,6 +94,12 @@ trip_enriched.groupBy("service_type").agg(
     F.count("trip_date").alias("dated_trip_count"),
     F.countDistinct("trip_date").alias("distinct_dates"),
 ).orderBy(F.col("trip_count").desc()).show()
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC `STANDARD` has 3 trips without a recorded date. `UNKNOWN` has no trips with a
+# MAGIC recorded date, so `countDistinct("trip_date")` also returns 0.
 
 # COMMAND ----------
 
@@ -121,6 +127,13 @@ trip_enriched.select(
 
 # COMMAND ----------
 
+# MAGIC %md
+# MAGIC `groupBy()` produces 6 groups, while `countDistinct()` returns 5 because it excludes NULL values.
+# MAGIC
+# MAGIC `unknown` and `NULL` are different: unknown is a text value, so `countDistinct()` includes it. `NULL` represents a missing value, so it is excluded.
+
+# COMMAND ----------
+
 # DBTITLE 1,Section 3 - Aggregates and NULL values
 # MAGIC %md
 # MAGIC ## 3. Aggregates and NULL values
@@ -144,7 +157,9 @@ trip_enriched.select(
 # MAGIC %md
 # MAGIC `F.avg("tip_amount")` divides by **104** non-NULL tips, not all **106** trips.
 # MAGIC
-# MAGIC Use `F.coalesce` before aggregation only when treating missing values as zero is justified by the business definition.
+# MAGIC `F.coalesce(col, F.lit(0))` replaces NULL with 0, so every trip is included in
+# MAGIC the average. Use it before aggregation only when treating missing values as zero
+# MAGIC is justified by the business definition.
 
 # COMMAND ----------
 
@@ -154,15 +169,14 @@ trip_enriched.select(
     F.count("*").alias("all_trips"),
     F.count(tip_or_zero).alias("trips_with_tip"),
     F.sum(tip_or_zero).alias("total_tip"),
-    F.avg(tip_or_zero).alias("avg_tip_amt"),
-    # Round to 6 decimal places to match the avg output scale.
-    F.round(F.sum(tip_or_zero) / F.count("*"), 6).alias("avg_tip_amt"),
+    F.avg(tip_or_zero).alias("avg_tip_amt")
 ).show(truncate=False)
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ### Edge case — all values in a group are NULL
+# MAGIC `trip_enriched` has no group where every value is NULL, so this small example creates one: both `cash` fares are NULL.
 
 # COMMAND ----------
 
@@ -188,9 +202,9 @@ edge_case_df.groupBy("payment_method").agg(
 # MAGIC %md
 # MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC - `count("*")` counts rows, `count(column)` counts non-NULL values, and `countDistinct(column)` counts distinct non-NULL values.
-# MAGIC - `groupBy` keeps a NULL key as its own group; `countDistinct` ignores NULL.
-# MAGIC - `sum`, `avg`, `min`, and `max` skip NULLs and return NULL for an all-NULL group.
+# MAGIC - `count("*")` counts all rows, `count(column)` counts non-NULL values, and `countDistinct(column)` counts distinct non-NULL values.
+# MAGIC - `groupBy()` creates a separate group for NULL values, while `countDistinct()` excludes NULL values.
+# MAGIC - `sum()`, `avg()`, `min()`, and `max()` skip NULL values and return NULL when every value in a group is NULL.
 # MAGIC - Replace NULL with zero before averaging only when zero matches the business meaning.
 # MAGIC
 # MAGIC **Next:** **`03 - Multi-column Keys and Filter Placement`** — grouping on
