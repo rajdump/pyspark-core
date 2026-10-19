@@ -1,21 +1,34 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 02 - NULL Handling in Aggregations
 # MAGIC
-# MAGIC See how NULL values and NULL grouping keys change counts, sums, and averages in `trip_enriched`.
+# MAGIC This notebook shows how NULL values affect `groupBy()` results in two ways:
+# MAGIC
+# MAGIC - **NULL in the grouping column:** Rows with NULL values are grouped together
+# MAGIC   into one group, shown as `null` in the result.
+# MAGIC - **NULL in a column being aggregated:** Functions such as `count(column)`,
+# MAGIC   `sum()`, and `avg()` ignore NULL values when calculating results.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Reason about NULL values and count semantics in aggregates
-# MAGIC - Reason about NULL grouping keys vs `countDistinct`
+# MAGIC - Compare the results of `count("*")`, `count(column)`, and `countDistinct(column)` when NULL values are present.
+# MAGIC - Explain why `groupBy()` treats NULL as a separate group, while `countDistinct()` ignores NULL values.
+# MAGIC - Explain why `sum()`, `avg()`, `min()`, and `max()` skip NULL values, and why they return NULL when every value in a group is NULL.
+# MAGIC - Identify when to replace NULL values with zero before aggregation and how this affects averages.
 
 # COMMAND ----------
 
 # DBTITLE 1,Setup
 # MAGIC %md
-# MAGIC ## Setup — load `trip_enriched`
+# MAGIC ## Setup
 # MAGIC
-# MAGIC Same managed table as Notebook `01`: one row per `trip_id` (106 rows).
+# MAGIC Attach **all-purpose compute**.
+# MAGIC
+# MAGIC This notebook uses the `trip_enriched` table created in Module 7 (Notebook `07`). It contains **one row per trip**: a total of 106 trips across 16 columns.
 
 # COMMAND ----------
 
@@ -30,23 +43,21 @@ print("trip_enriched rows:", trip_enriched.count())
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### Inherited NULLs
+# MAGIC ## 1. Comparing row counts, non-NULL counts, and distinct counts
+# MAGIC This code does not remove any rows from the DataFrame. It compares three types of counts:
 # MAGIC
-# MAGIC The source table contains NULL values in these columns:
+# MAGIC - `count("*")` counts all rows, including those containing NULL values.
+# MAGIC - `count(column)` counts only non-NULL values in the specified column.
+# MAGIC - `countDistinct(column)` counts distinct non-NULL values in the specified column.
 # MAGIC
-# MAGIC | Column(s) | NULL rows |
-# MAGIC |---|---|
-# MAGIC | `trip_date`, `hour_of_day` | 6 |
-# MAGIC | `payment_method`, `driver_payout_amount` | 1 |
-# MAGIC | `base_fare_amount` | 2 |
-# MAGIC | `tip_amount` | 2 |
-# MAGIC | `trip_distance_miles` | 3 |
+# MAGIC The difference between `count("*")` and `count(column)` gives the number of NULL values in that column.
 
 # COMMAND ----------
 
 trip_enriched.select(
     F.count("*").alias("rows"),
     F.count("trip_date").alias("trip_date"),
+    F.countDistinct("trip_date").alias("distinct_trip_dates"),
     F.count("payment_method").alias("payment_method"),
     F.count("base_fare_amount").alias("base_fare"),
     F.count("tip_amount").alias("tip"),
@@ -56,28 +67,25 @@ trip_enriched.select(
 
 # COMMAND ----------
 
-# DBTITLE 1,Section 1 - Counting with NULLs
 # MAGIC %md
-# MAGIC ## 1. Counting with NULLs — three counts, three answers
+# MAGIC The source table contains NULL values in these columns:
 # MAGIC
-# MAGIC | Expression | Question it answers | On `trip_date` |
-# MAGIC |---|---|---|
-# MAGIC | `F.count("*")` | How many **rows**? | **106** |
-# MAGIC | `F.count("trip_date")` | How many rows **have a value**? | **100** |
-# MAGIC | `F.countDistinct("trip_date")` | How many **different values**? | **14** |
-
-# COMMAND ----------
-
-trip_enriched.select(
-    F.count("*").alias("all_trips"),
-    F.count("trip_date").alias("trips_with_a_date"),
-    F.countDistinct("trip_date").alias("distinct_dates"),
-).show()
+# MAGIC | Column(s) | NULL rows |
+# MAGIC |---|---|
+# MAGIC | `trip_date` | 6 |
+# MAGIC | `payment_method`| 1 |
+# MAGIC | `base_fare_amount` | 2 |
+# MAGIC | `tip_amount` | 2 |
+# MAGIC | `trip_distance_miles` | 3 |
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Apply the same counts per service type.
+# MAGIC For each service type:
+# MAGIC
+# MAGIC - How many trips were completed? (`trip_count`)
+# MAGIC - How many of those trips have a recorded trip date? (`dated_trip_count`)
+# MAGIC - On how many distinct dates did those trips occur? (`distinct_dates`)
 
 # COMMAND ----------
 
@@ -89,19 +97,13 @@ trip_enriched.groupBy("service_type").agg(
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC Compare `trip_count` with `dated_trip_count`: the gap shows how many
-# MAGIC trips in each service type have a NULL `trip_date`.
-
-# COMMAND ----------
-
 # DBTITLE 1,Section 2 - NULL grouping keys
 # MAGIC %md
-# MAGIC ## 2. NULL grouping keys — `groupBy` vs `countDistinct`
+# MAGIC ## 2. NULL grouping keys — `groupBy()` vs. `countDistinct()`
 # MAGIC
-# MAGIC `groupBy` keeps rows with a NULL key as their own group. `countDistinct`
-# MAGIC ignores NULL, so it can report one value fewer than the number of groups.
-# MAGIC `payment_method` has one NULL row.
+# MAGIC When a grouping column contains NULL values, `groupBy()` places all rows with NULL into a separate group. However, `countDistinct()` ignores NULL values.
+# MAGIC
+# MAGIC In `trip_enriched`, the `payment_method` column contains one NULL value. We use this column to compare both behaviors: **`groupBy()` produces one additional group because it includes NULL, while `countDistinct()` excludes it.**
 
 # COMMAND ----------
 
@@ -112,15 +114,7 @@ trip_enriched.groupBy("payment_method").agg(
 
 # COMMAND ----------
 
-# 2. Count groups — includes the NULL group
-print(
-    "groupBy(payment_method) groups:",
-    trip_enriched.groupBy("payment_method").count().count(),
-)
-
-# COMMAND ----------
-
-# 3. Distinct values — countDistinct skips NULL
+# 2. Distinct values — countDistinct skips NULL
 trip_enriched.select(
     F.countDistinct("payment_method").alias("distinct_payment_method"),
 ).show()
@@ -140,21 +134,15 @@ trip_enriched.select(
     F.count("*").alias("all_trips"),
     F.count("tip_amount").alias("trips_with_tip"),
     F.sum("tip_amount").alias("total_tip"),
-    F.avg("tip_amount").alias("avg_skips_nulls"),
+    F.avg("tip_amount").alias("avg_tip_amt_skips_nulls"),
     # Round to 6 decimal places to match the avg output scale.
-    F.round(F.sum("tip_amount") / F.count("*"), 6).alias("avg_per_trip"),
+    F.round(F.sum("tip_amount") / F.count("*"), 6).alias("avg_tip_amt"),
 ).show(truncate=False)
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC `F.avg("tip_amount")` divides by **104** non-NULL tips, not all **106** trips.
-# MAGIC Choose the interpretation that matches the metric:
-# MAGIC
-# MAGIC | Meaning of a NULL tip | Calculation |
-# MAGIC |---|---|
-# MAGIC | Missing or unknown — exclude it | `F.avg("tip_amount")` uses the non-NULL count |
-# MAGIC | Known to represent zero — include it | Replace NULL with zero using `F.coalesce` before averaging |
 # MAGIC
 # MAGIC Use `F.coalesce` before aggregation only when treating missing values as zero is justified by the business definition.
 
@@ -163,9 +151,12 @@ trip_enriched.select(
 tip_or_zero = F.coalesce(F.col("tip_amount"), F.lit(0).cast("decimal(10,2)"))
 
 trip_enriched.select(
-    F.sum(tip_or_zero).alias("total_tip_unchanged"),
-    F.count(tip_or_zero).alias("trips_counted"),
-    F.avg(tip_or_zero).alias("avg_with_zeros"),
+    F.count("*").alias("all_trips"),
+    F.count(tip_or_zero).alias("trips_with_tip"),
+    F.sum(tip_or_zero).alias("total_tip"),
+    F.avg(tip_or_zero).alias("avg_tip_amt"),
+    # Round to 6 decimal places to match the avg output scale.
+    F.round(F.sum(tip_or_zero) / F.count("*"), 6).alias("avg_tip_amt"),
 ).show(truncate=False)
 
 # COMMAND ----------
