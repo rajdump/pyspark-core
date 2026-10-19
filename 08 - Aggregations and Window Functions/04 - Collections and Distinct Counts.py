@@ -6,16 +6,16 @@
 # MAGIC %md
 # MAGIC # 04 - Collections and Distinct Counts
 # MAGIC
-# MAGIC The previous notebooks in this module reduced each group to a single number — a count,
-# MAGIC a sum, or an average. This notebook extends grouped aggregations to collecting values
-# MAGIC into arrays and counting distinct value combinations.
+# MAGIC In earlier lessons, you learned how to use `groupBy()` with aggregate functions such as `count()`, `sum()`, `avg()`, `min()`, and `max()`. Each function returns a single summary value for each group.
+# MAGIC
+# MAGIC In this lesson, you'll learn how to use `groupBy()` with `collect_list()` and `collect_set()`. Instead of returning a single summary value, these functions collect the values within each group into an array.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Collect all grouped values into an array, keeping duplicates, with `collect_list()`.
-# MAGIC - Collect unique grouped values into an array with `collect_set()`.
-# MAGIC - Sort collected arrays for consistent comparison with `sort_array()`.
-# MAGIC - Count distinct value combinations across multiple columns with `countDistinct()`.
+# MAGIC - Collect every value in a group, including duplicates, with `collect_list()`.
+# MAGIC - Collect each distinct value in a group once with `collect_set()`.
+# MAGIC - Sort a collected array with `sort_array()` so results are easy to compare.
+# MAGIC - Count distinct combinations with `countDistinct()`.
 
 # COMMAND ----------
 
@@ -58,13 +58,12 @@ D001_D002.select(
 # MAGIC
 # MAGIC **Question:** Which service types did each driver handle?
 # MAGIC
-# MAGIC `collect_list()` gathers the `service_type` value from each row in a group into an
-# MAGIC array — one element per assignment. The same service type appears more than once when
-# MAGIC a driver handled multiple trips of that type.
+# MAGIC `collect_list()` collects the `service_type` values from all rows in each group into an array. If a driver handled multiple trips with the same service type, that value appears multiple times in the array.
 
 # COMMAND ----------
 
 D001_D002.groupBy("driver_id").agg(
+    F.count("*").alias("trip_count"),
     F.collect_list("service_type").alias("all_service_types"),
 ).orderBy("driver_id").show(truncate=False)
 
@@ -81,12 +80,12 @@ D001_D002.groupBy("driver_id").agg(
 # MAGIC
 # MAGIC **Question:** Which different service types did each driver handle?
 # MAGIC
-# MAGIC `collect_set()` returns the same kind of array but keeps each distinct value only once,
-# MAGIC regardless of how many times it appears in the group.
+# MAGIC `collect_set()` collects the `service_type` values from each group into an array, keeping each distinct value only once, even if it appears multiple times in the group.
 
 # COMMAND ----------
 
 D001_D002.groupBy("driver_id").agg(
+    F.count("*").alias("trip_count"),
     F.collect_set("service_type").alias("unique_service_types"),
 ).orderBy("driver_id").show(3, truncate=False)
 
@@ -102,12 +101,7 @@ D001_D002.groupBy("driver_id").agg(
 # MAGIC %md
 # MAGIC ## 3. Sort collected arrays with `sort_array()`
 # MAGIC
-# MAGIC `sort_array()` resolves the ordering problem: it sorts the elements inside an array,
-# MAGIC producing consistent output across runs. This makes the two arrays straightforward to
-# MAGIC compare side by side.
-# MAGIC
-# MAGIC `sort_array()` changes only the order of elements in an array. The sorted order is
-# MAGIC alphabetical; it does not represent the order in which trips occurred.
+# MAGIC `sort_array()` sorts the elements within an array alphabetically, making the results consistent and easier to compare across runs. The sorted order does not represent the order in which trips occurred.
 
 # COMMAND ----------
 
@@ -121,8 +115,7 @@ driver_service_types.orderBy("driver_id").show(truncate=False)
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC For D001, `all_service_types` contains 9 values, while `unique_service_types` contains
-# MAGIC only 3: `PREMIUM`, `STANDARD`, and `XL`.
+# MAGIC For `D001`, `all_service_types` contains 9 values, including duplicates, while `unique_service_types` contains only 3 distinct values: PREMIUM, STANDARD, and XL.
 
 # COMMAND ----------
 
@@ -133,13 +126,9 @@ driver_service_types.orderBy("driver_id").show(truncate=False)
 # MAGIC **Question:** How many distinct pickup-to-drop-off routes appear across all
 # MAGIC driver-trip assignments?
 # MAGIC
-# MAGIC Earlier notebooks used `countDistinct()` on a single column. Passing two columns counts
-# MAGIC distinct **combinations**: each unique pair of `pickup_location_id` and
-# MAGIC `dropoff_location_id` is one route. Direction matters — a trip from location A to B is
-# MAGIC a different route from B to A.
+# MAGIC In earlier notebooks, you used `countDistinct()` to count unique values in a single column.
 # MAGIC
-# MAGIC This aggregation runs across the entire `trip_driver_assignment` table without a
-# MAGIC `groupBy()`, returning a single summary row.
+# MAGIC In this example, you'll pass two columns, `pickup_location_id` and `dropoff_location_id`, to count distinct combinations. Each unique pickup-and-drop-off pair represents one route. Direction matters: A → B and B → A are different routes.
 
 # COMMAND ----------
 
@@ -154,19 +143,16 @@ trip_driver_assignment.agg(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC The table contains 100 driver-trip assignments but only 91 distinct pickup-to-drop-off
-# MAGIC routes. Assignments that share the same pickup and drop-off locations count as one route,
-# MAGIC regardless of which driver handled them.
+# MAGIC The table contains 100 driver-trip assignments but only 91 distinct pickup-to-drop-off routes. Assignments with the same pickup and drop-off locations are counted as one distinct route, even if different drivers handled them.
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC - `collect_list()` collects a group's values into an array, keeping duplicates.
-# MAGIC - `collect_set()` collects each distinct value once.
-# MAGIC - `sort_array()` sorts the elements inside a collected array for consistent,
-# MAGIC   comparable output.
-# MAGIC - `countDistinct()` counts distinct combinations when passed multiple columns.
+# MAGIC - `collect_list()` collects values from each group into an array, retaining duplicates.
+# MAGIC - `collect_set()` collects distinct values from each group into an array.
+# MAGIC - `sort_array()` sorts the elements within an array for consistent, readable output.
+# MAGIC - `countDistinct()` counts distinct combinations of values when multiple columns are provided.
 # MAGIC
 # MAGIC **Next:** **`05 - Pivot`** — reshape grouped results with `pivot`.
