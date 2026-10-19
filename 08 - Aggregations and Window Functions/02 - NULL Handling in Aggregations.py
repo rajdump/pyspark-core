@@ -195,6 +195,8 @@ edge_case_df.groupBy("payment_method").agg(
     F.count("base_fare_amount").alias("known_fares"),
     F.sum("base_fare_amount").alias("total_fare"),
     F.avg("base_fare_amount").alias("avg_fare"),
+    F.min("base_fare_amount").alias("min_fare"),
+    F.max("base_fare_amount").alias("max_fare"),
 ).show()
 
 # COMMAND ----------
