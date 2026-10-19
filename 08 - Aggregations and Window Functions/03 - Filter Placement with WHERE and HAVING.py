@@ -45,12 +45,12 @@ print("trip_enriched rows:", trip_enriched.count())
 # MAGIC
 # MAGIC **Question:** What is the total tip amount for each pickup borough, considering only trips where `tip_amount > 5`?
 # MAGIC
-# MAGIC
 # MAGIC ```sql
 # MAGIC SELECT pickup_borough, SUM(tip_amount) AS total_tip
 # MAGIC FROM trip_enriched
 # MAGIC WHERE tip_amount > 5
-# MAGIC GROUP BY pickup_borough;
+# MAGIC GROUP BY pickup_borough
+# MAGIC ORDER BY total_tip DESC;
 # MAGIC ```
 # MAGIC
 # MAGIC In PySpark, place `.filter()` before `groupBy()`:
@@ -73,7 +73,8 @@ trip_enriched.filter(F.col("tip_amount") > 5).groupBy("pickup_borough").agg(
 # MAGIC SELECT pickup_borough, SUM(tip_amount) AS total_tip
 # MAGIC FROM trip_enriched
 # MAGIC GROUP BY pickup_borough
-# MAGIC HAVING SUM(tip_amount) > 90;
+# MAGIC HAVING SUM(tip_amount) > 90
+# MAGIC ORDER BY total_tip DESC;
 # MAGIC ```
 # MAGIC
 # MAGIC The DataFrame API has no `.having()` method. Instead, place `.filter()` after
@@ -84,6 +85,13 @@ trip_enriched.filter(F.col("tip_amount") > 5).groupBy("pickup_borough").agg(
 trip_enriched.groupBy("pickup_borough").agg(
     F.round(F.sum("tip_amount"), 2).alias("total_tip"),
 ).filter(F.col("total_tip") > 90).orderBy(F.col("total_tip").desc()).show()
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC In the first example, only trips with tips greater than $5 contribute to each
+# MAGIC borough's total. In the second, all trips contribute to each borough's total, but
+# MAGIC only boroughs with total tips greater than $90 appear in the result.
 
 # COMMAND ----------
 
