@@ -74,6 +74,27 @@ trip_enriched.groupBy("pickup_borough", "service_type") \
 # MAGIC **Question:** Can each borough appear on one row, with a separate column for each
 # MAGIC service type?
 # MAGIC
+# MAGIC This is equivalent to the SQL query:
+# MAGIC
+# MAGIC ```sql
+# MAGIC SELECT *
+# MAGIC FROM (
+# MAGIC     SELECT pickup_borough, service_type, trip_id
+# MAGIC     FROM trip_enriched
+# MAGIC )
+# MAGIC PIVOT (
+# MAGIC     COUNT(trip_id)
+# MAGIC     FOR service_type IN (
+# MAGIC         'STANDARD',
+# MAGIC         'PREMIUM',
+# MAGIC         'XL',
+# MAGIC         'SHARED',
+# MAGIC         'UNKNOWN'
+# MAGIC     )
+# MAGIC )
+# MAGIC ORDER BY pickup_borough;
+# MAGIC ```
+# MAGIC
 # MAGIC In this example:
 # MAGIC
 # MAGIC - `groupBy("pickup_borough")` creates one row for each borough.
