@@ -201,33 +201,32 @@ comparison; `.where()` is an alias for `.filter()`.
 
 ### Next
 
-`04 - Collections, Percentiles, and Distinct Counts`
+`04 - Collections and Distinct Counts`
 
-## Notebook 04 — Collections, Percentiles, and Distinct Counts
+## Notebook 04 — Collections and Distinct Counts
 
 ### Context
 
-Collection aggregates, percentiles, and distinct counts.
+Collection aggregates and multi-column distinct counts, using a single driver
+profile story — no write.
 
 ### Learning objectives
 
 - Collect grouped values into an array, keeping duplicates, with
   `collect_list()`
 - Collect distinct grouped values into an array with `collect_set()`
-- Calculate approximate percentiles such as p50 and p90 with
-  `percentile_approx()`, and compare them with `avg()`
-- Count distinct combinations of values across columns with
-  `countDistinct()`
+- Count distinct combinations of values across columns with `countDistinct()`
 
 ### Lesson flow
 
-`collect_list` / `collect_set` (driver service types; NULLs skipped on
-`STANDARD` payment methods); `avg` vs approximate p50 / p90, overall and by
-service type; multi-column `countDistinct` on pickup-to-drop-off routes.
+`collect_list` on driver service types (one value per trip, repeats retained);
+`collect_set` on driver service types (each type once); `sort_array` applied to
+both to produce consistent, comparable arrays; two-column `countDistinct` on
+pickup-to-drop-off routes per driver.
 
 ### Expected state
 
-- Input: `trip_enriched`, `trip_driver_assignment`
+- Input: `trip_driver_assignment`
 - Output: none (no write)
 
 ### Next
