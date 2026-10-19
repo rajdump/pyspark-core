@@ -149,8 +149,14 @@ How NULL values and NULL keys change aggregate results — no write.
 
 ### Learning objectives
 
-- Reason about NULL values and count semantics in aggregates
-- Reason about NULL grouping keys vs `countDistinct`
+- Compare `count("*")`, `count(column)`, and `countDistinct(column)` when
+  NULL values are present
+- Explain why `groupBy()` treats NULL as its own group, while
+  `countDistinct()` ignores NULL
+- Explain why `sum()`, `avg()`, `min()`, and `max()` skip NULLs, and why
+  they return NULL when every value in a group is NULL
+- Identify when to replace NULL with zero before aggregation, and how that
+  changes the average
 
 ### Lesson flow
 

@@ -83,7 +83,7 @@ trip_enriched.select(
 # MAGIC %md
 # MAGIC Now apply the same three counts to each service type:
 # MAGIC
-# MAGIC - How many trips were completed? (`trip_count`)
+# MAGIC - How many trips belong to each service type? (`trip_count`)
 # MAGIC - How many of those trips have a recorded trip date? (`dated_trip_count`)
 # MAGIC - On how many distinct dates did those trips occur? (`distinct_dates`)
 
@@ -147,19 +147,24 @@ trip_enriched.select(
     F.count("*").alias("all_trips"),
     F.count("tip_amount").alias("trips_with_tip"),
     F.sum("tip_amount").alias("total_tip"),
-    F.avg("tip_amount").alias("avg_tip_amt_skips_nulls"),
+    F.avg("tip_amount").alias("avg_tip_non_null"),
     # Round to 6 decimal places to match the avg output scale.
-    F.round(F.sum("tip_amount") / F.count("*"), 6).alias("avg_tip_amt"),
+    F.round(F.sum("tip_amount") / F.count("*"), 6).alias("avg_tip_all_trips"),
 ).show(truncate=False)
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC `F.avg("tip_amount")` divides by **104** non-NULL tips, not all **106** trips.
+# MAGIC `F.avg("tip_amount")` calculates the average using 104 non-NULL tip values.
+# MAGIC Dividing the total tip amount by `count("*")` instead uses all 106 trips,
+# MAGIC producing a lower average.
 # MAGIC
-# MAGIC `F.coalesce(col, F.lit(0))` replaces NULL with 0, so every trip is included in
-# MAGIC the average. Use it before aggregation only when treating missing values as zero
-# MAGIC is justified by the business definition.
+# MAGIC The second calculation effectively treats missing tips as zero when calculating
+# MAGIC the average. Use this interpretation only when it matches the business
+# MAGIC definition.
+# MAGIC
+# MAGIC `F.coalesce` replaces NULL with 0 before averaging, so the next result matches
+# MAGIC `avg_tip_all_trips`.
 
 # COMMAND ----------
 
@@ -169,7 +174,7 @@ trip_enriched.select(
     F.count("*").alias("all_trips"),
     F.count(tip_or_zero).alias("trips_with_tip"),
     F.sum(tip_or_zero).alias("total_tip"),
-    F.avg(tip_or_zero).alias("avg_tip_amt")
+    F.avg(tip_or_zero).alias("avg_tip_all_trips"),
 ).show(truncate=False)
 
 # COMMAND ----------
