@@ -56,7 +56,7 @@ D001_D002.select(
 # MAGIC %md
 # MAGIC ## 1. Collect every service type with `collect_list()`
 # MAGIC
-# MAGIC **Question:** Which service types did D001 and D002 handle across their assignments?
+# MAGIC **Question:** Which service types did each driver handle?
 # MAGIC
 # MAGIC `collect_list()` gathers the `service_type` value from each row in a group into an
 # MAGIC array — one element per assignment. The same service type appears more than once when
@@ -71,8 +71,7 @@ D001_D002.groupBy("driver_id").agg(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Each array has one entry per assignment. Service types repeat in `all_service_types`
-# MAGIC wherever the driver handled more than one trip of that type.
+# MAGIC D001 handled 9 trips, so its array contains 9 values. `STANDARD` appears 6 times.
 
 # COMMAND ----------
 
@@ -94,10 +93,8 @@ D001_D002.groupBy("driver_id").agg(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC The `unique_service_types` arrays are shorter than the `all_service_types` arrays from
-# MAGIC Section 1 because duplicates are removed. Neither `collect_list()` nor `collect_set()`
-# MAGIC guarantees the order of values in its array, which makes results from two runs hard to
-# MAGIC compare directly.
+# MAGIC `collect_set()` removes repeated service types. Neither `collect_list()` nor
+# MAGIC `collect_set()` guarantees the order of values in the resulting array.
 
 # COMMAND ----------
 
@@ -109,8 +106,8 @@ D001_D002.groupBy("driver_id").agg(
 # MAGIC producing consistent output across runs. This makes the two arrays straightforward to
 # MAGIC compare side by side.
 # MAGIC
-# MAGIC `sort_array()` controls the order of values inside the array — it does not change which
-# MAGIC values are collected or how many rows appear in the result.
+# MAGIC `sort_array()` changes only the order of elements in an array. The sorted order is
+# MAGIC alphabetical; it does not represent the order in which trips occurred.
 
 # COMMAND ----------
 
@@ -124,10 +121,8 @@ driver_service_types.orderBy("driver_id").show(truncate=False)
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC For each driver, `all_service_types` lists every assignment's service type in sorted
-# MAGIC order, including repeats. `unique_service_types` lists each service type once, also
-# MAGIC sorted. The two arrays share the same distinct values; `all_service_types` is longer
-# MAGIC wherever the driver handled multiple trips of the same type.
+# MAGIC For D001, `all_service_types` contains 9 values, while `unique_service_types` contains
+# MAGIC only 3: `PREMIUM`, `STANDARD`, and `XL`.
 
 # COMMAND ----------
 
@@ -169,7 +164,7 @@ trip_driver_assignment.agg(
 # MAGIC ## Key Takeaways
 # MAGIC
 # MAGIC - `collect_list()` collects a group's values into an array, keeping duplicates.
-# MAGIC - `collect_set()` collects only distinct values, one per unique value in the group.
+# MAGIC - `collect_set()` collects each distinct value once.
 # MAGIC - `sort_array()` sorts the elements inside a collected array for consistent,
 # MAGIC   comparable output.
 # MAGIC - `countDistinct()` counts distinct combinations when passed multiple columns.
