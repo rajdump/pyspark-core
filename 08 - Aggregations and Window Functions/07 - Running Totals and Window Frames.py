@@ -52,7 +52,7 @@ print("Rows:", sample_trips.count())
 
 # DBTITLE 1,Section 1 - Total Fare per Borough
 # MAGIC %md
-# MAGIC ## 1. Total Fare per Borough with `partitionBy()`
+# MAGIC ## 1. Total fare per borough
 # MAGIC
 # MAGIC **Question:** What is the total `base_fare_amount` for each borough across all trips?
 
@@ -78,7 +78,7 @@ running_totals.select(
 
 # DBTITLE 1,Section 2 - Running total with unique orderBy
 # MAGIC %md
-# MAGIC ## 2. Running total with `orderBy()`
+# MAGIC ## 2. Running total after each trip
 # MAGIC
 # MAGIC **Question:** What is the cumulative `base_fare_amount` after each trip when ordered by `trip_date`, `hour_of_day`, and `trip_id`?
 
@@ -154,9 +154,9 @@ running_totals.select(
 
 # DBTITLE 1,Section 3 - Tied orderBy values without rowsBetween
 # MAGIC %md
-# MAGIC ## 3. What happens when `orderBy()` has tied values?
+# MAGIC ## 3. Running total when multiple rows share the same ordering value
 # MAGIC
-# MAGIC **Question:** What happens to `running_fare` if you order only by `trip_date` (without `rowsBetween()`)?
+# MAGIC **Question:** What changes if the running total is ordered only by trip_date? (without `rowsBetween()`)?
 
 # COMMAND ----------
 
@@ -245,7 +245,7 @@ range_vs_rows.select(
 # MAGIC %md
 # MAGIC ## 4. First and last value in each group
 # MAGIC
-# MAGIC **Question:** For each borough, what were the first trip's fare and the final trip's fare?
+# MAGIC **Question:** For each borough, what were the first trip's fare and the final trip's fare in the ordered trip sequence?
 
 # COMMAND ----------
 
