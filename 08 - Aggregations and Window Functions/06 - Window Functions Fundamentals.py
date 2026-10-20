@@ -6,10 +6,10 @@
 # MAGIC %md
 # MAGIC # 06 - Window Functions Fundamentals
 # MAGIC
-# MAGIC Both `groupBy().agg()` and window aggregations can calculate summaries such as trip counts, total trip distance, and average trip distance. The difference is in how they return the results.
+# MAGIC Both `groupBy().agg()` and window functions can calculate summaries such as trip counts, total trip distance, and average trip distance. The difference is in how they return the results.
 # MAGIC
 # MAGIC - `groupBy().agg()` groups rows and returns one summary row per group.
-# MAGIC - Window aggregations calculate summaries for a group of related rows while keeping every individual row. For example, each trip retains its own distance and also shows the total and average trip distance for its driver.
+# MAGIC - Window functions calculate summaries for a group of related rows while keeping every individual row. For example, each trip retains its own distance and also shows the total and average trip distance for its driver.
 # MAGIC
 # MAGIC In this lesson, you’ll compare the two approaches, then use window functions to rank trips within each driver and select the top trips per driver.
 # MAGIC
@@ -45,7 +45,7 @@ print("Total rows:", trip_driver_assignment.count())
 
 # DBTITLE 1,Section 1 - groupBy versus window aggregations
 # MAGIC %md
-# MAGIC ## 1. Compare `groupBy().agg()` and window aggregations
+# MAGIC ## 1. Compare `groupBy().agg()` and window functions
 # MAGIC
 # MAGIC **Question:** How many trips did each driver take, and what were their total and
 # MAGIC average trip distances?
@@ -72,9 +72,9 @@ driver_summary.orderBy("driver_id").show()
 # MAGIC total distance of 78.50 miles and an average of 8.72 miles. The individual trips are
 # MAGIC no longer visible.
 # MAGIC
-# MAGIC ### Using window aggregations
+# MAGIC ### Using window functions
 # MAGIC
-# MAGIC A window aggregation has two parts:
+# MAGIC A window functions has two parts:
 # MAGIC
 # MAGIC 1. Aggregate function: Defines what to calculate, such as `count()`, `sum()`, or `avg()`.
 # MAGIC 2. Window specification: Defines which rows are included in the calculation.
