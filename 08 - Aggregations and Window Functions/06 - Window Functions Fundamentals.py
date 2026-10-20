@@ -6,18 +6,18 @@
 # MAGIC %md
 # MAGIC # 06 - Window Functions Fundamentals
 # MAGIC
-# MAGIC In earlier lessons, you used `groupBy().agg()` to calculate summaries. Each group
-# MAGIC became one row in the result, and the individual rows were no longer visible.
+# MAGIC Both `groupBy().agg()` and window functions can calculate summaries such as trip counts, total trip distance, and average fares. The difference is in how they return the results.
 # MAGIC
-# MAGIC Window functions calculate values across a group of related rows while keeping every
-# MAGIC row. In this lesson, you'll compare the two approaches, then use window functions to
-# MAGIC rank rows and keep the top rows in each group.
+# MAGIC - `groupBy().agg()` combines rows into groups and returns one summary row per group.
+# MAGIC - Window functions calculate values across a group of related rows and return the calculated value for each row, without combining them. For example, every trip keeps its own fare and also shows its borough’s average fare.
+# MAGIC
+# MAGIC In this lesson, you’ll compare the two approaches, then use window functions to rank rows within each group and filter the ranked rows to keep the top rows per group.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
 # MAGIC - Compare `groupBy().agg()` with window aggregations.
-# MAGIC - Rank rows within each group with `row_number()`, `rank()`, and `dense_rank()`.
-# MAGIC - Filter rows using a window ranking.
+# MAGIC - Use `row_number()`, `rank()`, and `dense_rank()` to rank rows within each group.
+# MAGIC - Filter ranked rows to select the top rows from each group.
 
 # COMMAND ----------
 
