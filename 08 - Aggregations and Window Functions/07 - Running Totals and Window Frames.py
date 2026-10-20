@@ -53,6 +53,191 @@ print("Rows:", sample_trips.count())
 
 # COMMAND ----------
 
+partition_window = Window.partitionBy("pickup_borough")
+
+running_totals = (
+    sample_trips
+    .withColumn(
+        "borough_total_fare",
+        F.round(F.sum("base_fare_amount").over(partition_window), 2)
+    )
+)
+
+running_totals.select(
+    "pickup_borough",
+    "trip_date",
+    "hour_of_day",
+    "trip_id",
+    "base_fare_amount",
+    "borough_total_fare"
+).orderBy("pickup_borough", "trip_date", "hour_of_day", "trip_id").show(truncate=False)
+
+# COMMAND ----------
+
+partition_window = Window.partitionBy("pickup_borough")
+
+running_window = (
+    Window.partitionBy("pickup_borough")
+    .orderBy("trip_date", "hour_of_day", "trip_id")
+)
+
+running_totals = (
+    sample_trips
+    .withColumn(
+        "borough_total_fare",
+        F.round(F.sum("base_fare_amount").over(partition_window), 2),
+    )
+    .withColumn(
+        "running_fare",
+        F.round(F.sum("base_fare_amount").over(running_window), 2),
+    )
+)
+
+running_totals.select(
+    "pickup_borough",
+    "trip_date",
+    "hour_of_day",
+    "trip_id",
+    "base_fare_amount",
+    "borough_total_fare",
+    "running_fare",
+).orderBy("pickup_borough", "trip_date", "hour_of_day", "trip_id").show(truncate=False)
+
+# COMMAND ----------
+
+partition_window = Window.partitionBy("pickup_borough")
+
+running_window = (
+    Window.partitionBy("pickup_borough")
+    .orderBy("trip_date", "hour_of_day", "trip_id")
+    .rowsBetween(Window.unboundedPreceding, Window.currentRow)
+)
+
+running_totals = (
+    sample_trips
+    .withColumn(
+        "borough_total_fare",
+        F.round(F.sum("base_fare_amount").over(partition_window), 2),
+    )
+    .withColumn(
+        "running_fare",
+        F.round(F.sum("base_fare_amount").over(running_window), 2),
+    )
+)
+
+running_totals.select(
+    "pickup_borough",
+    "trip_date",
+    "hour_of_day",
+    "trip_id",
+    "base_fare_amount",
+    "borough_total_fare",
+    "running_fare",
+).orderBy("pickup_borough", "trip_date", "hour_of_day", "trip_id").show(truncate=False)
+
+# COMMAND ----------
+
+partition_window = Window.partitionBy("pickup_borough")
+
+running_window = (
+    Window.partitionBy("pickup_borough")
+    .orderBy("trip_date")
+)
+
+running_totals = (
+    sample_trips
+    .withColumn(
+        "borough_total_fare",
+        F.round(F.sum("base_fare_amount").over(partition_window), 2),
+    )
+    .withColumn(
+        "running_fare",
+        F.round(F.sum("base_fare_amount").over(running_window), 2),
+    )
+)
+
+running_totals.select(
+    "pickup_borough",
+    "trip_date",
+    "hour_of_day",
+    "trip_id",
+    "base_fare_amount",
+    "borough_total_fare",
+    "running_fare",
+).orderBy("pickup_borough", "trip_date", "hour_of_day", "trip_id").show(truncate=False)
+
+# COMMAND ----------
+
+default_range_window = (
+    Window.partitionBy("pickup_borough")
+    .orderBy("trip_date")
+)
+
+explicit_rows_window = (
+    Window.partitionBy("pickup_borough")
+    .orderBy("trip_date", "hour_of_day", "trip_id")
+    .rowsBetween(Window.unboundedPreceding, Window.currentRow)
+)
+
+range_vs_rows = (
+    sample_trips
+    .withColumn(
+        "running_fare_default_range",
+        F.round(F.sum("base_fare_amount").over(default_range_window), 2),
+    )
+    .withColumn(
+        "running_fare_rows",
+        F.round(F.sum("base_fare_amount").over(explicit_rows_window), 2),
+    )
+)
+
+range_vs_rows.select(
+    "pickup_borough",
+    "trip_date",
+    "hour_of_day",
+    "trip_id",
+    "base_fare_amount",
+    "running_fare_default_range",
+    "running_fare_rows",
+).orderBy("pickup_borough", "trip_date", "hour_of_day", "trip_id").show(truncate=False)
+
+# COMMAND ----------
+
+current_row_window = (
+    Window.partitionBy("pickup_borough")
+    .orderBy("trip_date", "hour_of_day", "trip_id")
+    .rowsBetween(Window.unboundedPreceding, Window.currentRow)
+)
+
+full_partition_window = (
+    Window.partitionBy("pickup_borough")
+    .orderBy("trip_date", "hour_of_day", "trip_id")
+    .rowsBetween(Window.unboundedPreceding, Window.unboundedFollowing)
+)
+
+first_and_last = (
+    sample_trips
+    .withColumn("first_fare", F.first_value("base_fare_amount").over(current_row_window))
+    .withColumn("last_fare_current_row", F.last_value("base_fare_amount").over(current_row_window))
+    .withColumn(
+        "last_fare_full_partition",
+        F.last_value("base_fare_amount").over(full_partition_window),
+    )
+)
+
+first_and_last.select(
+    "pickup_borough",
+    "trip_date",
+    "hour_of_day",
+    "trip_id",
+    "base_fare_amount",
+    "first_fare",
+    "last_fare_current_row",
+    "last_fare_full_partition",
+).orderBy("pickup_borough", "trip_date", "hour_of_day", "trip_id").show(truncate=False)
+
+# COMMAND ----------
+
 # DBTITLE 1,Section 1 - Partition total vs running total
 # MAGIC %md
 # MAGIC ## 1. Compare a partition total with a running total
