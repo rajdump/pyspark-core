@@ -6,12 +6,12 @@
 # MAGIC %md
 # MAGIC # 06 - Window Functions Fundamentals
 # MAGIC
-# MAGIC Both `groupBy().agg()` and window functions can calculate summaries such as trip counts, total trip distance, and average fares. The difference is in how they return the results.
+# MAGIC Both `groupBy().agg()` and window aggregations can calculate summaries such as trip counts, total trip distance, and average trip distance. The difference is in how they return the results.
 # MAGIC
-# MAGIC - `groupBy().agg()` combines rows into groups and returns one summary row per group.
-# MAGIC - Window functions calculate values across a group of related rows and return the calculated value for each row, without combining them. For example, every trip keeps its own fare and also shows its borough’s average fare.
+# MAGIC - `groupBy().agg()` groups rows and returns one summary row per group.
+# MAGIC - Window aggregations calculate summaries for a group of related rows while keeping every individual row. For example, each trip retains its own distance and also shows the total and average trip distance for its driver.
 # MAGIC
-# MAGIC In this lesson, you’ll compare the two approaches, then use window functions to rank rows within each group and filter the ranked rows to keep the top rows per group.
+# MAGIC In this lesson, you’ll compare the two approaches, then use window functions to rank trips within each driver and select the top trips per driver.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
@@ -74,14 +74,20 @@ driver_summary.orderBy("driver_id").show()
 # MAGIC
 # MAGIC ### Using window aggregations
 # MAGIC
-# MAGIC A window function needs a **window specification**, which defines the related rows
-# MAGIC for each calculation:
+# MAGIC A window aggregation has two parts:
 # MAGIC
-# MAGIC - `Window.partitionBy("driver_id")` puts each driver's rows in the same partition.
-# MAGIC - `.over(driver_window)` applies a function to the rows in that partition.
+# MAGIC 1. Aggregate function: Defines what to calculate, such as `count()`, `sum()`, or `avg()`.
+# MAGIC 2. Window specification: Defines which rows are included in the calculation.
 # MAGIC
-# MAGIC `count()`, `sum()`, and `avg()` calculate the same driver-level values as before, but
-# MAGIC the result is added to each row instead of combining the rows into one summary row.
+# MAGIC ```
+# MAGIC driver_window = Window.partitionBy("driver_id")F.sum("trip_distance_miles").over(driver_window)
+# MAGIC ```
+# MAGIC
+# MAGIC - `Window.partitionBy("driver_id")` defines one window partition per driver. Each contains all rows with the same `driver_id`, without combining them.
+# MAGIC - `.over(driver_window)` tells Spark to calculate the sum using the rows belonging to each trip's driver.
+# MAGIC
+# MAGIC For example, driver D001 has 9 trips covering a total of 78.50 miles. The window aggregation adds the total of 78.50 miles to each of D001's 9 rows, while each trip keeps its own distance.
+# MAGIC
 
 # COMMAND ----------
 
