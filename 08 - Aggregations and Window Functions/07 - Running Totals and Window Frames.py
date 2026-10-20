@@ -13,7 +13,7 @@
 # MAGIC ## Learning objectives
 # MAGIC
 # MAGIC - Calculate a running total using `orderBy()` and `rowsBetween(Window.unboundedPreceding, Window.currentRow)`.
-# MAGIC - Explain why `orderBy()` without `rowsBetween()` combines tied rows.
+# MAGIC - Explain why `orderBy()` without `rowsBetween()` gives tied rows the same cumulative total.
 # MAGIC - Retrieve the first and last values in each partition using `first_value()` and `last_value()`.
 
 # COMMAND ----------
@@ -50,9 +50,9 @@ print("Rows:", sample_trips.count())
 
 # COMMAND ----------
 
-# DBTITLE 1,Section 1 - Partition total
+# DBTITLE 1,Section 1 - Total Fare per Borough
 # MAGIC %md
-# MAGIC ## 1. Partition total with `partitionBy()`
+# MAGIC ## 1. Total Fare per Borough with `partitionBy()`
 # MAGIC
 # MAGIC **Question:** What is the total `base_fare_amount` for each borough across all trips?
 
@@ -73,11 +73,6 @@ running_totals.select(
     "base_fare_amount",
     "borough_total_fare",
 ).orderBy("pickup_borough", "trip_date", "hour_of_day", "trip_id").show(truncate=False)
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC Because the window has no `orderBy()`, Spark sums the entire partition at once (`148.25` for Brooklyn, `256.22` for Manhattan).
 
 # COMMAND ----------
 
@@ -197,7 +192,9 @@ running_totals.select(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Without `rowsBetween()`, `orderBy("trip_date")` combines all rows with the same date. All three Manhattan trips on `2026-03-01` (`15.09 + 73.62 + 6.49`) show `95.20` at once.
+# MAGIC When an aggregate window uses `orderBy()` without an explicit frame, Spark uses a `RANGE` frame by default. Rows with the same ordering value receive the same cumulative total.
+# MAGIC
+# MAGIC For Manhattan, all three trips on `2026-03-01` show `95.20`, the total fare for that date.
 # MAGIC
 # MAGIC Compare both side by side:
 
@@ -300,7 +297,7 @@ first_and_last.select(
 # MAGIC
 # MAGIC - `Window.partitionBy()` without `orderBy()` calculates the total across the entire partition.
 # MAGIC - Adding `orderBy()` and `rowsBetween(Window.unboundedPreceding, Window.currentRow)` calculates a row-by-row running total.
-# MAGIC - Using `orderBy()` without `rowsBetween()` combines rows that share the same sort value.
-# MAGIC - `last_value()` needs `rowsBetween(Window.unboundedPreceding, Window.unboundedFollowing)` to read the final row of the partition.
+# MAGIC - When an aggregate window uses `orderBy()` without an explicit frame, Spark uses a `RANGE` frame by default, so rows with the same ordering value receive the same cumulative total.
+# MAGIC - `last_value()` returns the last value in the window frame. To return the final value for the entire partition, extend the frame through `Window.unboundedFollowing`.
 # MAGIC
 # MAGIC **Next:** `08 - Lag and Lead`
