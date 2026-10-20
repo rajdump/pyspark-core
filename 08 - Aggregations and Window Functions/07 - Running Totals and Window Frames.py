@@ -1,556 +1,238 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 07 - Running Totals and Window Frames
 # MAGIC
-# MAGIC Ordered frames: running totals and `first_value` / `last_value`. May first
-# MAGIC aggregate to daily grain, then window over that.
+# MAGIC In Notebook `06`, `Window.partitionBy()` calculated a single summary across an entire group, so the same total appeared on every row in that group.
 # MAGIC
-# MAGIC `trip_enriched`.
+# MAGIC In this lesson, you will use `orderBy()` and `rowsBetween()` to control the **window frame**—the subset of rows in a partition included in each row's calculation—to compute running totals, first values, and last values.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Build windows for running calculations and partition edge values
-# COMMAND ----------
+# MAGIC - Calculate a running total using `orderBy()` and `rowsBetween(Window.unboundedPreceding, Window.currentRow)`.
+# MAGIC - Explain why `orderBy()` without `rowsBetween()` combines tied rows (`RANGE` vs `ROWS`).
+# MAGIC - Retrieve the first and last values in each partition using `first_value()` and `last_value()`.
 
-# MAGIC %md
-# MAGIC ## The problem: a running total shows future revenue
-# MAGIC
-# MAGIC Finance wants to see Manhattan's **cumulative fare revenue after each trip**.
-# MAGIC
-# MAGIC You already know how to create a window. This time, you add `orderBy()` so
-# MAGIC the trips are processed in sequence and then calculate a running `sum()`.
-# MAGIC
-# MAGIC But the result is wrong.
-# MAGIC
-# MAGIC For Manhattan's first three trips on `2026-03-01`:
-# MAGIC
-# MAGIC | `hour_of_day` | `trip_id` | `base_fare_amount` | `revenue_so_far` |
-# MAGIC | ------------: | --------: | -----------------: | ---------------: |
-# MAGIC |             2 |        36 |              15.09 |        **95.20** |
-# MAGIC |             5 |        52 |              73.62 |        **95.20** |
-# MAGIC |            17 |        46 |               6.49 |        **95.20** |
-# MAGIC
-# MAGIC The 2 a.m. trip should show only **15.09**, but it already shows the full
-# MAGIC day's **95.20**.
-# MAGIC
-# MAGIC The correct running totals are:
-# MAGIC
-# MAGIC **15.09 → 88.71 → 95.20**
-# MAGIC
-# MAGIC ### Why?
-# MAGIC
-# MAGIC All three trips have the same `trip_date`.
-# MAGIC
-# MAGIC So `orderBy("trip_date")` does not give Spark a clear row-by-row trip
-# MAGIC sequence.
-# MAGIC
-# MAGIC Because no frame was specified, Spark uses its default `RANGE` frame.
-# MAGIC `RANGE` includes rows with the same sort value together, so all three
-# MAGIC `2026-03-01` trips receive **95.20**.
-# MAGIC
-# MAGIC For a running total, we need two things:
-# MAGIC
-# MAGIC 1. A clear **row order**
-# MAGIC 2. A rule that defines **how far the calculation should look from the
-# MAGIC    current row**
-# MAGIC
-# MAGIC That second rule is called the **window frame**.
-# MAGIC
-# MAGIC For this running total, we want Spark to read:
-# MAGIC
-# MAGIC **first row → current row**
-# MAGIC
-# MAGIC ```python
-# MAGIC .rowsBetween(
-# MAGIC     Window.unboundedPreceding,
-# MAGIC     Window.currentRow
-# MAGIC )
-# MAGIC ```
-# MAGIC
-# MAGIC `unboundedPreceding` points to the first row in the group.
-# MAGIC
-# MAGIC `currentRow` points to the row Spark is currently calculating.
-# MAGIC
-# MAGIC As Spark moves through the ordered rows, `currentRow` moves with it, while
-# MAGIC `unboundedPreceding` stays fixed at the beginning.
-# MAGIC
-# MAGIC The frame fixes which rows are included. Section 1c adds the complete trip
-# MAGIC order needed for reproducible results.
-# MAGIC
-# MAGIC ## What this notebook teaches
-# MAGIC
-# MAGIC | Section | The question it answers | Concept |
-# MAGIC |---|---|---|
-# MAGIC | 1 | How do we calculate reliable running revenue for each borough? | Default `RANGE`; unstable vs stable `ROWS` |  # noqa: E501
-# MAGIC | 2 | What were each borough's first and final ordered fares? | `first_value` / `last_value`; current-row vs full frame |  # noqa: E501
-# MAGIC | 3 | How much has accumulated through each date? | Running totals on a 14-row daily series |  # noqa: E501
 # COMMAND ----------
 
 # DBTITLE 1,Setup
 # MAGIC %md
-# MAGIC ## Setup — load `trip_enriched` and keep the dated trips
+# MAGIC ## Setup
 # MAGIC
-# MAGIC Every example in this notebook sorts rows by `trip_date`.
+# MAGIC Attach **all-purpose compute**.
 # MAGIC
-# MAGIC Six trips (`101`–`106`) have no `trip_date`. Because Spark sorts NULL
-# MAGIC values **first** by default, those rows can appear before the dated trips
-# MAGIC and distort the ordering used in later examples.
-# MAGIC
-# MAGIC In Sections 1 and 2, the window partitions by `pickup_borough`. Manhattan
-# MAGIC has three undated trips (`101`, `104`, `106`), Brooklyn has two (`102`,
-# MAGIC `105`), and Queens has one (`103`). As a result, Manhattan's "first trip of
-# MAGIC the period" could be trip `101` — even though it has no date.
-# MAGIC
-# MAGIC In Section 3, the data is grouped by `trip_date`. The six undated
-# MAGIC trips form a separate NULL group, which sorts before `2026-03-01`.
-# MAGIC
-# MAGIC To keep the examples focused on window ordering, this notebook uses only
-# MAGIC the **100 dated trips**.
-# MAGIC
-# MAGIC | DataFrame       | Rows | Used for                      |
-# MAGIC | --------------- | ---: | ----------------------------- |
-# MAGIC | `trip_enriched` |  106 | Source table                  |
-# MAGIC | `dated_trip`    |  100 | Sections 1–3 |
-# MAGIC
-# MAGIC Filtering these six rows also removes the inherited NULLs relevant to this
-# MAGIC notebook. In `dated_trip`, the columns used here — `base_fare_amount`,
-# MAGIC `tip_amount`, `hour_of_day`, `pickup_borough`, and `service_type` — are
-# MAGIC fully populated.
-# MAGIC
-# MAGIC This keeps the notebook focused on **row order and window behavior**,
-# MAGIC rather than NULL handling.
-# MAGIC
-# MAGIC Column roles and data types are covered in Notebook **01**; the full NULL
-# MAGIC map is covered in Notebook **02**.
-# MAGIC
-# MAGIC Controlling where NULLs appear in a sort with `nullsFirst` and `nullsLast`
-# MAGIC is covered in Notebook **09**.
+# MAGIC This notebook uses the `trip_enriched` table created in Module 7 (Notebook `07`).
+# MAGIC To keep every output small enough to inspect row by row, the examples filter to
+# MAGIC **Brooklyn** and **Manhattan** trips on **`2026-03-01`** and **`2026-03-02`** (9 rows:
+# MAGIC 2 in Brooklyn and 7 in Manhattan).
 
 # COMMAND ----------
 
-# DBTITLE 1,Load and filter
 from pyspark.sql import functions as F
 from pyspark.sql.window import Window
 
-trip_enriched_table = "rideshare_dev.processed.trip_enriched"
+trip_enriched = spark.table("rideshare_dev.processed.trip_enriched")  # noqa: F821
 
-trip_enriched = spark.table(trip_enriched_table)  # noqa: F821
-dated_trip = trip_enriched.filter(F.col("trip_date").isNotNull())
+sample_trips = trip_enriched.filter(
+    F.col("pickup_borough").isin("Brooklyn", "Manhattan")
+    & F.col("trip_date").isin("2026-03-01", "2026-03-02")
+)
 
-print(f"trip_enriched: observed={trip_enriched.count()}, expected=106")
-print(f"dated_trip: observed={dated_trip.count()}, expected=100")
+sample_trips.select(
+    "pickup_borough",
+    "trip_date",
+    "hour_of_day",
+    "trip_id",
+    "base_fare_amount",
+).orderBy("pickup_borough", "trip_date", "hour_of_day", "trip_id").show(truncate=False)
+
+print("Rows:", sample_trips.count())
 
 # COMMAND ----------
 
-# DBTITLE 1,Section 1 - Reliable running revenue per borough
+# DBTITLE 1,Section 1 - Partition total vs running total
 # MAGIC %md
-# MAGIC ## 1. How do we calculate reliable running revenue for each borough?
+# MAGIC ## 1. Compare a partition total with a running total
 # MAGIC
-# MAGIC In Notebook 06, the calculation used **all trips in each partition**.
+# MAGIC **Question:** For each borough, what is the cumulative `base_fare_amount` after each trip?
 # MAGIC
-# MAGIC Finance's question is different. Each trip should now show the borough's
-# MAGIC **running revenue from the first trip through the current trip**.
+# MAGIC Compare two window specifications on the same `sum("base_fare_amount")` calculation:
 # MAGIC
-# MAGIC The partition stays the same:
+# MAGIC 1. **Partition total (`Window.partitionBy("pickup_borough")`):** Includes every row in the borough at once, so the full borough total repeats on every row.
+# MAGIC 2. **Running total (`orderBy(...)` + `rowsBetween(Window.unboundedPreceding, Window.currentRow)`):** Orders the trips within each borough and sums from the **first row** (`Window.unboundedPreceding`) up to the **current row** (`Window.currentRow`).
+
+# COMMAND ----------
+
+partition_window = Window.partitionBy("pickup_borough")
+
+running_window = (
+    Window.partitionBy("pickup_borough")
+    .orderBy("trip_date", "hour_of_day", "trip_id")
+    .rowsBetween(Window.unboundedPreceding, Window.currentRow)
+)
+
+running_totals = (
+    sample_trips
+    .withColumn(
+        "borough_total_fare",
+        F.round(F.sum("base_fare_amount").over(partition_window), 2),
+    )
+    .withColumn(
+        "running_fare",
+        F.round(F.sum("base_fare_amount").over(running_window), 2),
+    )
+)
+
+running_totals.select(
+    "pickup_borough",
+    "trip_date",
+    "hour_of_day",
+    "trip_id",
+    "base_fare_amount",
+    "borough_total_fare",
+    "running_fare",
+).orderBy("pickup_borough", "trip_date", "hour_of_day", "trip_id").show(truncate=False)
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC - **Brooklyn:** `borough_total_fare` is `148.25` on both rows, while `running_fare` grows from `55.65` to `148.25`.
+# MAGIC - **Manhattan:** `borough_total_fare` is `256.22` on all 7 rows, while `running_fare` starts fresh at `15.09` and adds each trip's fare until reaching `256.22` on the final row.
 # MAGIC
-# MAGIC ```python
-# MAGIC partitionBy("pickup_borough")
+# MAGIC Equivalent SQL query for `running_fare`:
+# MAGIC
+# MAGIC ```sql
+# MAGIC ROUND(
+# MAGIC     SUM(base_fare_amount) OVER (
+# MAGIC         PARTITION BY pickup_borough
+# MAGIC         ORDER BY trip_date, hour_of_day, trip_id
+# MAGIC         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+# MAGIC     ), 2
+# MAGIC ) AS running_fare
 # MAGIC ```
-# MAGIC
-# MAGIC The same calculation is applied to every borough, but the trips are
-# MAGIC processed separately within each borough.
-# MAGIC
-# MAGIC To calculate running revenue, Spark needs to know **the order of the trips
-# MAGIC within each borough** and **which trips to include when calculating the
-# MAGIC current row** — the frame.
-# MAGIC
-# MAGIC The next cells compare three scenarios: Spark's default `RANGE` frame, an
-# MAGIC explicit `ROWS` frame with tied dates, and an explicit `ROWS` frame with a
-# MAGIC stable trip order.
-# MAGIC
-# MAGIC | Subsection | Result | What it shows |
-# MAGIC | --- | --- | --- |
-# MAGIC | 1a — Default `RANGE` | `running_fare_revenue_default_range` | Same-date trips are included together |  # noqa: E501
-# MAGIC | 1b — Unstable `ROWS` | `running_fare_revenue_unstable` | One total per row, but same-date trip order is undefined |  # noqa: E501
-# MAGIC | 1c — Stable `ROWS` | `running_fare_revenue_stable` | One total per trip in a reproducible order |  # noqa: E501
-# MAGIC
-# MAGIC We display Manhattan so the three `2026-03-01` trips from the introduction
-# MAGIC appear again with all three results side by side.
 
 # COMMAND ----------
 
-# DBTITLE 1,Section 1a - Default RANGE
+# DBTITLE 1,Section 2 - Default RANGE vs explicit ROWS
 # MAGIC %md
-# MAGIC ### 1a. Why does every trip on the date receive the same total?
+# MAGIC ## 2. Why `rowsBetween()` matters when sort values tie
 # MAGIC
-# MAGIC First reproduce the result from the introduction. Order by `trip_date` and
-# MAGIC do not specify a frame. Spark therefore uses its default `RANGE` frame,
-# MAGIC which includes rows sharing the current date together.
+# MAGIC **Question:** What happens if you order by `trip_date` without specifying `rowsBetween()`?
+# MAGIC
+# MAGIC When a window includes `orderBy()` but omits `rowsBetween()`, Spark uses a **`RANGE` frame** by default. A `RANGE` frame groups all rows with the same `orderBy()` value together, so every trip on the same date receives the full total for that date.
+# MAGIC
+# MAGIC Adding `.rowsBetween(Window.unboundedPreceding, Window.currentRow)` switches to a **`ROWS` frame**, which accumulates one physical row at a time.
 
 # COMMAND ----------
 
-# DBTITLE 1,Default RANGE running revenue
-# Calculate each borough independently.
-borough_partition = Window.partitionBy("pickup_borough")
-
-# Leaving the frame unspecified reproduces the default RANGE behavior.
-default_range_window = borough_partition.orderBy("trip_date")
-
-trip_with_running_revenue = dated_trip.withColumn(
-    "running_fare_revenue_default_range",
-    F.round(
-        F.sum(F.col("base_fare_amount")).over(default_range_window),
-        2,
-    ),
+default_range_window = (
+    Window.partitionBy("pickup_borough")
+    .orderBy("trip_date")
 )
 
-trip_with_running_revenue.filter(
-    (F.col("pickup_borough") == "Manhattan") & (F.col("trip_date") == F.lit("2026-03-01"))
-).select(
-    "trip_date",
-    "hour_of_day",
-    "trip_id",
-    "base_fare_amount",
-    "running_fare_revenue_default_range",  # derived column
-).orderBy(
-    "hour_of_day",
-    "trip_id",
-).show(truncate=False)
-
-# COMMAND ----------
-
-# DBTITLE 1,Section 1b - Add a ROWS frame
-# MAGIC %md
-# MAGIC ### 1b. Does `rowsBetween` fix the running total?
-# MAGIC
-# MAGIC `rowsBetween` changes the calculation from date groups to physical rows.
-# MAGIC Spark now calculates one running total per trip.
-# MAGIC
-# MAGIC However, ordering only by `trip_date` still leaves same-date trip order
-# MAGIC undefined.
-
-# COMMAND ----------
-
-# DBTITLE 1,Unstable ROWS running revenue
-# The date-only order still leaves same-date trips tied.
-unstable_running_window = borough_partition.orderBy(
-    "trip_date",
-).rowsBetween(
-    Window.unboundedPreceding,
-    Window.currentRow,
+explicit_rows_window = (
+    Window.partitionBy("pickup_borough")
+    .orderBy("trip_date", "hour_of_day", "trip_id")
+    .rowsBetween(Window.unboundedPreceding, Window.currentRow)
 )
 
-trip_with_running_revenue = trip_with_running_revenue.withColumn(
-    "running_fare_revenue_unstable",
-    F.round(
-        F.sum(F.col("base_fare_amount")).over(unstable_running_window),
-        2,
-    ),
+range_vs_rows = (
+    sample_trips
+    .withColumn(
+        "running_fare_default_range",
+        F.round(F.sum("base_fare_amount").over(default_range_window), 2),
+    )
+    .withColumn(
+        "running_fare_rows",
+        F.round(F.sum("base_fare_amount").over(explicit_rows_window), 2),
+    )
 )
 
-trip_with_running_revenue.filter(
-    (F.col("pickup_borough") == "Manhattan") & (F.col("trip_date") == F.lit("2026-03-01"))
-).select(
-    "trip_date",
-    "hour_of_day",
-    "trip_id",
-    "base_fare_amount",
-    "running_fare_revenue_default_range",  # derived column
-    "running_fare_revenue_unstable",  # derived column
-).orderBy(
-    "hour_of_day",
-    "trip_id",
-).show(truncate=False)
-
-# COMMAND ----------
-
-# DBTITLE 1,Section 1c - Add a stable trip order
-# MAGIC %md
-# MAGIC ### 1c. How do we make the running total reproducible?
-# MAGIC
-# MAGIC Add `hour_of_day` to order trips within each date. Add the unique `trip_id`
-# MAGIC last to resolve trips that share both a date and an hour.
-
-# COMMAND ----------
-
-# DBTITLE 1,Stable ROWS running revenue
-# Define the complete order before attaching the cumulative frame.
-stable_running_window = borough_partition.orderBy(
-    "trip_date",
-    "hour_of_day",
-    "trip_id",
-).rowsBetween(
-    Window.unboundedPreceding,
-    Window.currentRow,
-)
-
-trip_with_running_revenue = trip_with_running_revenue.withColumn(
-    "running_fare_revenue_stable",
-    F.round(
-        F.sum(F.col("base_fare_amount")).over(stable_running_window),
-        2,
-    ),
-)
-
-trip_with_running_revenue.filter(
-    (F.col("pickup_borough") == "Manhattan") & (F.col("trip_date") == F.lit("2026-03-01"))
-).select(
-    "trip_date",
-    "hour_of_day",
-    "trip_id",
-    "base_fare_amount",
-    "running_fare_revenue_default_range",  # derived column
-    "running_fare_revenue_unstable",  # derived column
-    "running_fare_revenue_stable",  # derived column
-).orderBy(
-    "hour_of_day",
-    "trip_id",
-).show(truncate=False)
-
-# COMMAND ----------
-
-# DBTITLE 1,Section 1 result
-# MAGIC %md
-# MAGIC - **Default `RANGE`:** **95.20, 95.20, 95.20**
-# MAGIC - **Unstable `ROWS`:** one total per trip, but assignment may vary
-# MAGIC - **Stable `ROWS`:** **15.09 → 88.71 → 95.20**
-
-# COMMAND ----------
-
-# DBTITLE 1,Verify the window preserved every trip
-# Window columns add values without removing any of the 100 dated trips.
-running_revenue_rows = trip_with_running_revenue.count()
-
-print(f"window input/output: observed={running_revenue_rows}, expected=100")
-
-# COMMAND ----------
-
-# DBTITLE 1,Section 2 - First and final ordered fares
-# MAGIC %md
-# MAGIC ## 2. What were each borough's first and final ordered fares?
-# MAGIC
-# MAGIC An analyst wants every trip to show two reference values for its borough:
-# MAGIC the first fare and the final fare in the 14-day period.
-# MAGIC
-# MAGIC Reuse Section 1's stable order:
-# MAGIC `trip_date`, `hour_of_day`, then `trip_id`.
-# MAGIC
-# MAGIC | Subsection | Explicit `ROWS` frame | What happens |
-# MAGIC | --- | --- | --- |
-# MAGIC | 2a — Current-row frame | First row → current row | `first_value` stays fixed; `last_value` returns the current trip |  # noqa: E501
-# MAGIC | 2b — Full frame | First row → final row | `last_value` returns the borough's final ordered fare |  # noqa: E501
-
-# COMMAND ----------
-
-# DBTITLE 1,Section 2a - Current-row frame
-# MAGIC %md
-# MAGIC ### 2a. Why does `last_value` return the current trip's fare?
-# MAGIC
-# MAGIC Build one stable trip order and explicitly define the frame as:
-# MAGIC
-# MAGIC **first row → current row**
-
-# COMMAND ----------
-
-# DBTITLE 1,First and last value through the current row
-# Reuse the complete ordering pattern established in Section 1c.
-borough_trip_order_window = borough_partition.orderBy(
-    "trip_date",
-    "hour_of_day",
-    "trip_id",
-)
-
-# Both functions can read from the borough's first row through the current row.
-borough_current_row_window = borough_trip_order_window.rowsBetween(
-    Window.unboundedPreceding,
-    Window.currentRow,
-)
-
-trip_with_borough_edge_fares = dated_trip.withColumn(
-    "borough_first_base_fare",
-    F.first_value(F.col("base_fare_amount")).over(borough_current_row_window),
-).withColumn(
-    "borough_last_base_fare_current_row",
-    F.last_value(F.col("base_fare_amount")).over(borough_current_row_window),
-)
-
-trip_with_borough_edge_fares.filter(F.col("pickup_borough") == "Bronx").select(
+range_vs_rows.select(
     "pickup_borough",
     "trip_date",
     "hour_of_day",
     "trip_id",
     "base_fare_amount",
-    "borough_first_base_fare",  # derived column
-    "borough_last_base_fare_current_row",  # derived column
-).orderBy(
-    "trip_date",
-    "hour_of_day",
-    "trip_id",
-).show(truncate=False)
+    "running_fare_default_range",
+    "running_fare_rows",
+).orderBy("pickup_borough", "trip_date", "hour_of_day", "trip_id").show(truncate=False)
 
 # COMMAND ----------
 
-# DBTITLE 1,Section 2b - Full frame
 # MAGIC %md
-# MAGIC ### 2b. How do we return the borough's final ordered fare?
+# MAGIC Look at Manhattan's three trips on `2026-03-01` (`15.09`, `73.62`, and `6.49`):
 # MAGIC
-# MAGIC The 2a frame starts at the borough's first row but stops at the current
-# MAGIC row.
-# MAGIC
-# MAGIC That works for `first_value`: the first row never changes.
-# MAGIC
-# MAGIC It does not work for `last_value`: the last row currently visible is the
-# MAGIC current trip itself.
-# MAGIC
-# MAGIC Extend the frame through `Window.unboundedFollowing` so every trip can read
-# MAGIC the borough's final ordered row.
+# MAGIC - **`running_fare_default_range`:** All three rows share `trip_date = 2026-03-01`, so every one of them shows `95.20` (`15.09 + 73.62 + 6.49`).
+# MAGIC - **`running_fare_rows`:** Accumulates one row at a time (`15.09` → `88.71` → `95.20`).
 
 # COMMAND ----------
 
-# DBTITLE 1,Last value with the full frame
-# Open the frame from the borough's first row through its final ordered row.
-borough_full_frame_window = borough_trip_order_window.rowsBetween(
-    Window.unboundedPreceding,
-    Window.unboundedFollowing,
+# DBTITLE 1,Section 3 - First and last value in each group
+# MAGIC %md
+# MAGIC ## 3. Get the first and last value in each group
+# MAGIC
+# MAGIC **Question:** For each borough, what were the first trip's fare and the final trip's fare?
+# MAGIC
+# MAGIC - `first_value(column)` returns the value from the **first row** of the window frame.
+# MAGIC - `last_value(column)` returns the value from the **last row** of the window frame.
+# MAGIC
+# MAGIC If the window frame stops at `Window.currentRow`, the "last row" visible to Spark is the current row itself! To read the final row of the entire partition, extend the frame end to `Window.unboundedFollowing`.
+
+# COMMAND ----------
+
+current_row_window = (
+    Window.partitionBy("pickup_borough")
+    .orderBy("trip_date", "hour_of_day", "trip_id")
+    .rowsBetween(Window.unboundedPreceding, Window.currentRow)
 )
 
-trip_with_borough_edge_fares = trip_with_borough_edge_fares.withColumn(
-    "borough_last_base_fare_full_frame",
-    F.last_value(F.col("base_fare_amount")).over(borough_full_frame_window),
+full_partition_window = (
+    Window.partitionBy("pickup_borough")
+    .orderBy("trip_date", "hour_of_day", "trip_id")
+    .rowsBetween(Window.unboundedPreceding, Window.unboundedFollowing)
 )
 
-trip_with_borough_edge_fares.filter(F.col("pickup_borough") == "Bronx").select(
+first_and_last = (
+    sample_trips
+    .withColumn("first_fare", F.first_value("base_fare_amount").over(current_row_window))
+    .withColumn("last_fare_current_row", F.last_value("base_fare_amount").over(current_row_window))
+    .withColumn(
+        "last_fare_full_partition",
+        F.last_value("base_fare_amount").over(full_partition_window),
+    )
+)
+
+first_and_last.select(
     "pickup_borough",
     "trip_date",
     "hour_of_day",
     "trip_id",
     "base_fare_amount",
-    "borough_first_base_fare",  # derived column
-    "borough_last_base_fare_current_row",  # derived column
-    "borough_last_base_fare_full_frame",  # derived column
-).orderBy(
-    "trip_date",
-    "hour_of_day",
-    "trip_id",
-).show(truncate=False)
+    "first_fare",
+    "last_fare_current_row",
+    "last_fare_full_partition",
+).orderBy("pickup_borough", "trip_date", "hour_of_day", "trip_id").show(truncate=False)
 
 # COMMAND ----------
 
-# DBTITLE 1,Summarize first and final fare by borough
-# The full-frame values repeat within each borough, so one distinct row
-# summarizes the starting and ending fare for each partition.
-borough_edge_fare_summary = trip_with_borough_edge_fares.select(
-    "pickup_borough",
-    "borough_first_base_fare",
-    "borough_last_base_fare_full_frame",
-).distinct()
-
-borough_edge_fare_summary_rows = borough_edge_fare_summary.count()
-print(
-    "borough summary:",
-    f"observed={borough_edge_fare_summary_rows},",
-    "expected=5",
-)
-
-borough_edge_fare_summary.orderBy("pickup_borough").show(truncate=False)
-
-# COMMAND ----------
-
-# DBTITLE 1,Section 2 result
 # MAGIC %md
-# MAGIC - `first_value` works with the current-row frame because the frame
-# MAGIC   always begins at the borough's first row.
-# MAGIC - `last_value` needs the full frame to read the borough's final ordered row.
-# MAGIC - Staten Island has one dated trip, so its first and final values are the
-# MAGIC   same. That is the correct result.
+# MAGIC - **`first_fare`:** Shows the borough's first fare on every row (`55.65` for Brooklyn, `15.09` for Manhattan).
+# MAGIC - **`last_fare_current_row`:** Because the frame ends at `Window.currentRow`, it simply repeats each row's own `base_fare_amount`.
+# MAGIC - **`last_fare_full_partition`:** Because the frame extends to `Window.unboundedFollowing`, every row shows the borough's final trip fare (`92.60` for Brooklyn, `43.16` for Manhattan).
 
 # COMMAND ----------
 
-# DBTITLE 1,Section 3 - Accumulate through each date
+# DBTITLE 1,Key Takeaways
 # MAGIC %md
-# MAGIC ## 3. How much has accumulated through each date?
+# MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC The input contains **100 trips across 14 dates**.
+# MAGIC - A window with only `partitionBy()` calculates across all rows in the partition at once.
+# MAGIC - Adding `orderBy()` and `rowsBetween(Window.unboundedPreceding, Window.currentRow)` calculates a running total from the first row through the current row.
+# MAGIC - When `orderBy()` is used without `rowsBetween()`, Spark defaults to a `RANGE` frame that combines tied sort values; use `rowsBetween()` when you want row-by-row accumulation.
+# MAGIC - `first_value()` reads the first row in the window frame; `last_value()` requires `rowsBetween(Window.unboundedPreceding, Window.unboundedFollowing)` to read the partition's final row.
 # MAGIC
-# MAGIC For each `trip_date`, show:
-# MAGIC
-# MAGIC - Number of trips on that date
-# MAGIC - Fare revenue on that date
-# MAGIC - Trips accumulated from the first date through that date
-# MAGIC - Revenue accumulated from the first date through that date
-# MAGIC
-# MAGIC First collapse the trips into **14 daily rows**.
-# MAGIC
-# MAGIC Then order those rows by `trip_date` and calculate from:
-# MAGIC
-# MAGIC **first date → current date**
-# MAGIC
-# MAGIC No `partitionBy` is needed because all 14 dates belong to one continuous
-# MAGIC reporting period.
-
-# COMMAND ----------
-
-# DBTITLE 1,Build and verify the daily series
-# Collapse the trip-level input into one row per date.
-daily_summary = dated_trip.groupBy("trip_date").agg(
-    F.count("*").alias("trip_count"),
-    F.round(
-        F.sum(F.col("base_fare_amount")),
-        2,
-    ).alias("daily_base_fare"),
-)
-
-daily_summary_rows = daily_summary.count()
-print(f"daily summary: observed={daily_summary_rows}, expected=14")
-
-daily_summary.orderBy("trip_date").show(truncate=False)
-
-# COMMAND ----------
-
-# DBTITLE 1,Add running totals to the daily series
-# Accumulate values from the first date through the current date.
-daily_running_window = Window.orderBy("trip_date").rowsBetween(
-    Window.unboundedPreceding,
-    Window.currentRow,
-)
-
-daily_with_running_totals = daily_summary.withColumn(
-    "running_base_fare",
-    F.round(
-        F.sum(F.col("daily_base_fare")).over(daily_running_window),
-        2,
-    ),
-).withColumn(
-    "running_trip_count",
-    F.sum(F.col("trip_count")).over(daily_running_window),
-)
-
-daily_with_running_totals.orderBy("trip_date").show(truncate=False)
-
-# COMMAND ----------
-
-# DBTITLE 1,Section 3 result
-# MAGIC %md
-# MAGIC The output has **14 rows — one per `trip_date`**.
-# MAGIC
-# MAGIC - `trip_count` and `daily_base_fare` describe that date.
-# MAGIC - `running_trip_count` and `running_base_fare` describe the period from the
-# MAGIC   first date through that date.
-
-# COMMAND ----------
-
-# DBTITLE 1,Summary
-# MAGIC %md
-# MAGIC ## Summary
-# MAGIC
-# MAGIC | Idea | Takeaway |
-# MAGIC |---|---|
-# MAGIC | Default ordered frame | With `orderBy` and no frame, aggregates use `RANGE` — rows that share the sort key are evaluated together |  # noqa: E501
-# MAGIC | Running totals | Use `rowsBetween(unboundedPreceding, currentRow)` when each row should accumulate **physical** rows, not tied dates |  # noqa: E501
-# MAGIC | Trip-level order | After `trip_date`, add `hour_of_day` and `trip_id` so same-day trips sort the same way every run |  # noqa: E501
-# MAGIC | Edge values | `first_value` reads the partition start; `last_value` for the true final value needs `unboundedFollowing` |  # noqa: E501
-# MAGIC
-# MAGIC **Frame rule of thumb:** set an explicit `ROWS` frame for running aggregates
-# MAGIC and for `last_value`.
-# MAGIC
-# MAGIC **Next:** Module 8 **`08 - Lag and Lead`** — compare adjacent rows with `lag()` and `lead()`.
+# MAGIC **Next:** `08 - Lag and Lead`
