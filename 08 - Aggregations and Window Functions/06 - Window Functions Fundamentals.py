@@ -200,14 +200,10 @@ ranked_trips.filter(F.col("distance_dense_rank") <= 4).orderBy(
 # MAGIC %md
 # MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC - `groupBy().agg()` returns one row per group. A window aggregation adds the group
-# MAGIC   value to every row and keeps the original grain.
-# MAGIC - `Window.partitionBy()` defines the related rows, and `.over()` applies a function to
-# MAGIC   them.
-# MAGIC - `row_number()` assigns a unique number. `rank()` gives tied rows the same rank,
-# MAGIC   then skips positions (4, 4, 6). `dense_rank()` gives tied rows the same rank
-# MAGIC   with no gap.
-# MAGIC - Filtering ranked rows keeps the top rows in each group. Each result row still
-# MAGIC   represents one driver-trip assignment.
+# MAGIC - `groupBy().agg()` returns one summary row per group, while window functions add group-level values to every row and keep the original grain.
+# MAGIC - `Window.partitionBy()` defines the group of related rows, and `.over()` applies a function across that window.
+# MAGIC - Ranking functions require `orderBy()` in the window specification.
+# MAGIC - `row_number()` assigns a unique sequential number to each row; `rank()` gives tied rows the same rank and skips the next number; `dense_rank()` gives tied rows the same rank with no gap.
+# MAGIC - Filtering on a ranking column selects the top rows per group: `row_number()` returns at most `N` rows per group, while `rank()` and `dense_rank()` include all rows tied at the cutoff.
 # MAGIC
 # MAGIC **Next:** `07 - Running Totals and Lag and Lead`
