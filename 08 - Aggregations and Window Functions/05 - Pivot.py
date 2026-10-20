@@ -58,12 +58,6 @@ trip_enriched.groupBy("pickup_borough", "service_type") \
 
 # MAGIC %md
 # MAGIC There are **18 combinations of boroughs and service types**. 
-# MAGIC
-# MAGIC With 5 boroughs and 5 service types, there could be 25 combinations, but only 18 are included in the data. 
-# MAGIC
-# MAGIC For example, the Bronx has no `PREMIUM` trips, so there is no Bronx–PREMIUM entry.
-# MAGIC
-# MAGIC Each borough appears in a different number of rows: Manhattan has 5, while Staten Island has only 1 (`SHARED`). The counts are complete, but to compare service types across boroughs, you need to look at multiple rows.
 
 # COMMAND ----------
 
@@ -79,18 +73,11 @@ trip_enriched.groupBy("pickup_borough", "service_type") \
 # MAGIC ```sql
 # MAGIC SELECT *
 # MAGIC FROM (
-# MAGIC     SELECT pickup_borough, service_type, trip_id
-# MAGIC     FROM trip_enriched
+# MAGIC     SELECT pickup_borough, service_type, trip_idFROM trip_enriched
 # MAGIC )
 # MAGIC PIVOT (
 # MAGIC     COUNT(trip_id)
-# MAGIC     FOR service_type IN (
-# MAGIC         'STANDARD',
-# MAGIC         'PREMIUM',
-# MAGIC         'XL',
-# MAGIC         'SHARED',
-# MAGIC         'UNKNOWN'
-# MAGIC     )
+# MAGIC     FOR service_type IN ('STANDARD','PREMIUM','XL','SHARED','UNKNOWN')
 # MAGIC )
 # MAGIC ORDER BY pickup_borough;
 # MAGIC ```
@@ -118,42 +105,17 @@ trips_by_borough_wide.orderBy("pickup_borough").show()
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC The result now has **one row per pickup borough**, with separate columns for each
-# MAGIC service type.
-# MAGIC
-# MAGIC Manhattan has 22 `STANDARD` trips, 10 `PREMIUM`, 3 `XL`, 8 `SHARED`, and 1 `UNKNOWN`.
-# MAGIC These are the same counts calculated in Section 1, but arranged into columns instead
-# MAGIC of separate rows.
-# MAGIC
-# MAGIC The Bronx has no `PREMIUM` trips, so its `PREMIUM` value is `NULL`, not 0. There was
-# MAGIC no Bronx–PREMIUM row in Section 1 to count.
-
-# COMMAND ----------
-
 # DBTITLE 1,Section 3 - When not to use pivot
 # MAGIC %md
 # MAGIC ## 3. Choose a column to pivot
 # MAGIC
 # MAGIC Each distinct value of the pivot column becomes a separate output column. If the
 # MAGIC column has many distinct values, the result becomes very wide.
-# MAGIC
-# MAGIC Compare the number of distinct service types and trip IDs:
 
 # COMMAND ----------
 
 print("service_type distinct:", trip_enriched.select("service_type").distinct().count())
 print("trip_id distinct:", trip_enriched.select("trip_id").distinct().count())
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC `service_type` has **5 distinct values**, while `trip_id` has **106**.
-# MAGIC
-# MAGIC Pivoting by service type creates five columns, but pivoting by trip ID would create
-# MAGIC 106 columns, one per trip.
-# MAGIC
-# MAGIC Choose pivot columns with a small, meaningful set of values.
 
 # COMMAND ----------
 
