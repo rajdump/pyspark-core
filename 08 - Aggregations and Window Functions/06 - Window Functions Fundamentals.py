@@ -169,10 +169,15 @@ print("driver_metrics rows:", driver_metrics.count())
 # MAGIC | `rank()` | Gives tied rows the same rank, then leaves a gap |
 # MAGIC | `dense_rank()` | Gives tied rows the same rank, with no gap |
 # MAGIC
-# MAGIC `rank()` and `dense_rank()` order by distance only, so equal distances share a rank.
-# MAGIC `row_number()` also orders by `trip_id` to decide which tied trip comes first. Each
-# MAGIC driver has only one row per `trip_id`, so the order is the same on every run. Adding
-# MAGIC `trip_id` to the window for `rank()` and `dense_rank()` would remove the ties.
+# MAGIC When trips have the same distance, `row_number()` needs an additional ordering
+# MAGIC column to produce repeatable results. We use `trip_id` to break ties. For `rank()`
+# MAGIC and `dense_rank()`, we order only by distance so trips with equal distances receive
+# MAGIC the same rank. Adding `trip_id` to those windows would remove the ties.
+# MAGIC
+# MAGIC Aggregate windows without `orderBy()` calculate a value across the entire partition.
+# MAGIC Adding `orderBy()` changes the default window frame and can produce running
+# MAGIC aggregates instead. We keep aggregate and ranking windows separate. Window frames are
+# MAGIC covered in Notebook 07.
 
 # COMMAND ----------
 
@@ -180,14 +185,14 @@ distance_rank_window = Window.partitionBy("driver_id").orderBy(
     F.col("trip_distance_miles").desc()
 )
 
-distance_row_window = Window.partitionBy("driver_id").orderBy(
+distance_row_number_window = Window.partitionBy("driver_id").orderBy(
     F.col("trip_distance_miles").desc(),
-    F.col("trip_id"),
+    F.col("trip_id").asc(),
 )
 
 ranked_trips = (
     trip_driver_assignment
-    .withColumn("distance_row_number", F.row_number().over(distance_row_window))
+    .withColumn("distance_row_number", F.row_number().over(distance_row_number_window))
     .withColumn("distance_rank", F.rank().over(distance_rank_window))
     .withColumn("distance_dense_rank", F.dense_rank().over(distance_rank_window))
 )
@@ -211,11 +216,6 @@ ranked_trips.filter(F.col("driver_id") == "D010").select(
 # MAGIC - The next trip, at 7.65 miles, gets `rank()` **6** because two rows share rank 4,
 # MAGIC   but `dense_rank()` **5** because it leaves no gap.
 # MAGIC
-# MAGIC The window aggregations in Section 1 use `partitionBy()` without `orderBy()`, so they
-# MAGIC calculate values across all of a driver's trips. Adding `orderBy()` changes Spark's
-# MAGIC default aggregation window to a cumulative calculation. You'll learn more about
-# MAGIC cumulative calculations in the next lesson.
-# MAGIC
 # MAGIC In SQL, the `row_number()` ranking is written as:
 # MAGIC
 # MAGIC ```sql
@@ -236,8 +236,8 @@ ranked_trips.filter(F.col("driver_id") == "D010").select(
 # MAGIC
 # MAGIC **Question:** What are the two longest trips for each driver?
 # MAGIC
-# MAGIC Ranking adds a column but keeps every row. To keep only the top two trips per driver,
-# MAGIC filter on `distance_row_number`.
+# MAGIC Ranking keeps every row. Filtering on the ranking column selects the top rows from
+# MAGIC each group without changing what an individual row represents.
 
 # COMMAND ----------
 
@@ -253,8 +253,8 @@ top_two_per_driver.orderBy("driver_id", "distance_row_number").select(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC The `filter()` reduces the result from 100 rows to **24**: two trips for each of the
-# MAGIC 12 drivers. For D001, they are trip 8 (12.75 miles) and trip 81 (12.31 miles).
+# MAGIC All 12 drivers have at least two trips, so selecting the top two trips per driver
+# MAGIC returns 24 rows. For D001, they are trip 8 (12.75 miles) and trip 81 (12.31 miles).
 # MAGIC
 # MAGIC `08 - Top-N per Group and Sampling` covers Top-N selection in more detail.
 
@@ -268,9 +268,10 @@ top_two_per_driver.orderBy("driver_id", "distance_row_number").select(
 # MAGIC   value to every row and keeps the original grain.
 # MAGIC - `Window.partitionBy()` defines the related rows, and `.over()` applies a function to
 # MAGIC   them.
-# MAGIC - Ranking functions need `orderBy()`. `row_number()` gives unique positions, `rank()`
-# MAGIC   leaves gaps after ties, and `dense_rank()` does not.
-# MAGIC - Add a unique column, such as `trip_id`, to make `row_number()` deterministic.
-# MAGIC - Filtering on a ranking column keeps the top rows per group.
+# MAGIC - `row_number()` assigns a unique number. `rank()` gives tied rows the same rank,
+# MAGIC   then skips positions (4, 4, 6). `dense_rank()` gives tied rows the same rank
+# MAGIC   with no gap.
+# MAGIC - Filtering ranked rows keeps the top rows in each group. Each result row still
+# MAGIC   represents one driver-trip assignment.
 # MAGIC
 # MAGIC **Next:** `07 - Running Totals and Lag and Lead`
