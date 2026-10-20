@@ -6,13 +6,11 @@
 # MAGIC %md
 # MAGIC # 01 - GroupBy and Basic Aggregations
 # MAGIC
-# MAGIC In SQL, you summarize rows with `GROUP BY` and aggregate functions such as `COUNT` and `SUM`. PySpark does the same job with `groupBy()` and `agg()`.
-# MAGIC
-# MAGIC In this notebook, you summarize rideshare trips by service type.
+# MAGIC `groupBy()` function organizes rows with the same value into a single group. You can then use aggregate functions like count, sum, avg, etc to compute metrics for each group.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Understand how `groupBy()` changes the data from individual rows into grouped summaries.
+# MAGIC - Understand how `groupBy()` combines individual rows with the same value into one summary row per group.
 # MAGIC - Calculate multiple aggregates using `agg()` and assign meaningful column names.
 # MAGIC - Understand the difference between counting rows and counting distinct values.
 
