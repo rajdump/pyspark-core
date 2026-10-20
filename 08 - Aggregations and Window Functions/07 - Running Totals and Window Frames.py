@@ -1,15 +1,15 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # 07 - Running Totals and Lag and Lead
+# MAGIC # 07 - Running Totals and Window Frames
 # MAGIC
-# MAGIC Ordered frames: running totals and `lag` / `lead`. May first aggregate to
-# MAGIC daily grain, then window over that.
+# MAGIC Ordered frames: running totals and `first_value` / `last_value`. May first
+# MAGIC aggregate to daily grain, then window over that.
 # MAGIC
 # MAGIC `trip_enriched`.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Build windows for running calculations and row-to-row comparisons
+# MAGIC - Build windows for running calculations and partition edge values
 # COMMAND ----------
 
 # MAGIC %md
@@ -84,7 +84,6 @@
 # MAGIC | 1 | How do we calculate reliable running revenue for each borough? | Default `RANGE`; unstable vs stable `ROWS` |  # noqa: E501
 # MAGIC | 2 | What were each borough's first and final ordered fares? | `first_value` / `last_value`; current-row vs full frame |  # noqa: E501
 # MAGIC | 3 | How much has accumulated through each date? | Running totals on a 14-row daily series |  # noqa: E501
-# MAGIC | 4 | Did today beat yesterday? | `lag` / `lead` |
 # COMMAND ----------
 
 # DBTITLE 1,Setup
@@ -102,7 +101,7 @@
 # MAGIC `105`), and Queens has one (`103`). As a result, Manhattan's "first trip of
 # MAGIC the period" could be trip `101` — even though it has no date.
 # MAGIC
-# MAGIC In Sections 3 and 4, the data is grouped by `trip_date`. The six undated
+# MAGIC In Section 3, the data is grouped by `trip_date`. The six undated
 # MAGIC trips form a separate NULL group, which sorts before `2026-03-01`.
 # MAGIC
 # MAGIC To keep the examples focused on window ordering, this notebook uses only
@@ -111,7 +110,7 @@
 # MAGIC | DataFrame       | Rows | Used for                      |
 # MAGIC | --------------- | ---: | ----------------------------- |
 # MAGIC | `trip_enriched` |  106 | Source table                  |
-# MAGIC | `dated_trip`    |  100 | Sections 1–4 |
+# MAGIC | `dated_trip`    |  100 | Sections 1–3 |
 # MAGIC
 # MAGIC Filtering these six rows also removes the inherited NULLs relevant to this
 # MAGIC notebook. In `dated_trip`, the columns used here — `base_fare_amount`,
@@ -125,7 +124,7 @@
 # MAGIC map is covered in Notebook **02**.
 # MAGIC
 # MAGIC Controlling where NULLs appear in a sort with `nullsFirst` and `nullsLast`
-# MAGIC is covered in Notebook **08**.
+# MAGIC is covered in Notebook **09**.
 
 # COMMAND ----------
 
@@ -147,9 +146,7 @@ print(f"dated_trip: observed={dated_trip.count()}, expected=100")
 # MAGIC %md
 # MAGIC ## 1. How do we calculate reliable running revenue for each borough?
 # MAGIC
-# MAGIC In Notebook 06, the calculation used **all trips in each borough**. Every
-# MAGIC Manhattan trip kept its own fare while also showing Manhattan's average
-# MAGIC fare, so the same average appeared on every Manhattan row.
+# MAGIC In Notebook 06, the calculation used **all trips in each partition**.
 # MAGIC
 # MAGIC Finance's question is different. Each trip should now show the borough's
 # MAGIC **running revenue from the first trip through the current trip**.
@@ -542,79 +539,6 @@ daily_with_running_totals.orderBy("trip_date").show(truncate=False)
 
 # COMMAND ----------
 
-# DBTITLE 1,Section 4 - Compare with neighbouring days
-# MAGIC %md
-# MAGIC ## 4. Did today beat the previous day?
-# MAGIC
-# MAGIC A running total answers **"how much so far?"** Finance now wants each daily
-# MAGIC fare total beside the values from the rows immediately before and after it.
-# MAGIC
-# MAGIC - `lag(column, 1)` reads the column from one earlier row.
-# MAGIC - `lead(column, 1)` reads the column from one later row.
-# MAGIC
-# MAGIC Reuse the 14-row `daily_with_running_totals` series from Section 3 and order
-# MAGIC it by `trip_date`. No `partitionBy` is needed because all 14 dates belong to
-# MAGIC the same reporting period.
-# MAGIC
-# MAGIC The worked data contains every date from `2026-03-01` through
-# MAGIC `2026-03-14`, so the previous row is also the previous calendar day here.
-# MAGIC That is a property of this dataset—not a guarantee made by `lag`.
-# MAGIC
-# MAGIC Unlike a running aggregate, `lag` and `lead` use a fixed row offset. Their
-# MAGIC ordered window does not need `rowsBetween`.
-
-# COMMAND ----------
-
-# DBTITLE 1,Add previous, next, and change columns
-# lag and lead use row offsets in this ordered series; they do not use a
-# running ROWS frame.
-daily_order_window = Window.orderBy("trip_date")
-
-daily_with_comparisons = (
-    daily_with_running_totals.withColumn(
-        "previous_day_base_fare",
-        F.lag(F.col("daily_base_fare"), 1).over(daily_order_window),
-    )
-    .withColumn(
-        "next_day_base_fare",
-        F.lead(F.col("daily_base_fare"), 1).over(daily_order_window),
-    )
-    .withColumn(
-        "base_fare_change_vs_previous_day",
-        F.round(
-            F.col("daily_base_fare") - F.col("previous_day_base_fare"),
-            2,
-        ),
-    )
-)
-
-daily_with_comparisons.select(
-    "trip_date",
-    "trip_count",
-    "daily_base_fare",
-    "previous_day_base_fare",  # derived column
-    "base_fare_change_vs_previous_day",  # derived column
-    "next_day_base_fare",  # derived column
-).orderBy(
-    "trip_date",
-).show(truncate=False)
-
-# COMMAND ----------
-
-# DBTITLE 1,Interpret the boundaries and the offset
-# MAGIC %md
-# MAGIC - The first date has no previous row, so `previous_day_base_fare` and the
-# MAGIC   change column are NULL.
-# MAGIC - The final date has no later row, so `next_day_base_fare` is NULL.
-# MAGIC - A positive change means the current date earned more base fare than the
-# MAGIC   previous row; a negative change means it earned less.
-# MAGIC
-# MAGIC The offset is measured in **rows**, not calendar days. If `2026-03-08`
-# MAGIC were missing, the `lag` value for `2026-03-09` would come from
-# MAGIC `2026-03-07`, not from an automatically created March 8 row.
-
-# COMMAND ----------
-
 # DBTITLE 1,Summary
 # MAGIC %md
 # MAGIC ## Summary
@@ -625,13 +549,8 @@ daily_with_comparisons.select(
 # MAGIC | Running totals | Use `rowsBetween(unboundedPreceding, currentRow)` when each row should accumulate **physical** rows, not tied dates |  # noqa: E501
 # MAGIC | Trip-level order | After `trip_date`, add `hour_of_day` and `trip_id` so same-day trips sort the same way every run |  # noqa: E501
 # MAGIC | Edge values | `first_value` reads the partition start; `last_value` for the true final value needs `unboundedFollowing` |  # noqa: E501
-# MAGIC | Row offsets | `lag` / `lead` step by row within the partition — not calendar days; first/last rows in the partition get NULL |  # noqa: E501
 # MAGIC
 # MAGIC **Frame rule of thumb:** set an explicit `ROWS` frame for running aggregates
-# MAGIC and for `last_value`; `lag` and `lead` only need `partitionBy` + `orderBy`.
+# MAGIC and for `last_value`.
 # MAGIC
-# MAGIC NULL placement in ordered windows: Notebook **08** (`nullsFirst` /
-# MAGIC `nullsLast`).
-# MAGIC
-# MAGIC **Next:** Module 8 **`08 - Top-N per Group and Sampling`** — Top-N with
-# MAGIC `row_number`, NULL sort placement, and sampling.
+# MAGIC **Next:** Module 8 **`08 - Lag and Lead`** — compare adjacent rows with `lag()` and `lead()`.

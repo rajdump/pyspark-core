@@ -279,23 +279,23 @@ filter-after-rank preview → **08**.
 
 ### Next
 
-`07 - Running Totals and Lag and Lead`
+`07 - Running Totals and Window Frames`
 
-## Notebook 07 — Running Totals and Lag and Lead
+## Notebook 07 — Running Totals and Window Frames
 
 ### Context
 
-Ordered frames: running totals and `lag` / `lead`. May first aggregate to
-daily grain, then window over that.
+Ordered frames: running totals and `first_value` / `last_value`. May first
+aggregate to daily grain, then window over that.
 
 ### Learning objectives
 
-- Build windows for running calculations and row-to-row comparisons
+- Build windows for running calculations and partition edge values
 
 ### Lesson flow
 
 Default `RANGE` vs explicit `ROWS`; ordered `first_value` / `last_value`;
-daily running totals; `lag` / `lead`.
+daily running totals.
 
 ### Expected state
 
@@ -304,9 +304,33 @@ daily running totals; `lag` / `lead`.
 
 ### Next
 
-`08 - Top-N per Group and Sampling`
+`08 - Lag and Lead`
 
-## Notebook 08 — Top-N per Group and Sampling
+## Notebook 08 — Lag and Lead
+
+### Context
+
+Row-to-row comparisons across an ordered window using `lag()` and `lead()`.
+
+### Learning objectives
+
+- Compare adjacent rows using `lag()` and `lead()`
+
+### Lesson flow
+
+`lag()` and `lead()` on the 14-day daily summary; day-over-day difference;
+`NULL` boundary rows and row-offset vs calendar-day behavior.
+
+### Expected state
+
+- Input: `trip_enriched`
+- Output: none (no write)
+
+### Next
+
+`09 - Top-N per Group and Sampling`
+
+## Notebook 09 — Top-N per Group and Sampling
 
 ### Context
 
@@ -332,9 +356,9 @@ selection policy (`row_number <= N` vs `rank <= N`, secondary sort);
 
 ### Next
 
-`09 - Build KPI Tables`
+`10 - Build KPI Tables`
 
-## Notebook 09 — Build KPI Tables
+## Notebook 10 — Build KPI Tables
 
 ### Context
 

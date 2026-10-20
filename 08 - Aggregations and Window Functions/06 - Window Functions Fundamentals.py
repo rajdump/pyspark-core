@@ -206,4 +206,4 @@ ranked_trips.filter(F.col("distance_dense_rank") <= 4).orderBy(
 # MAGIC - `row_number()` assigns a unique sequential number to each row; `rank()` gives tied rows the same rank and skips the next number; `dense_rank()` gives tied rows the same rank with no gap.
 # MAGIC - Filtering on a ranking column selects the top rows per group: `row_number()` returns at most `N` rows per group, while `rank()` and `dense_rank()` include all rows tied at the cutoff.
 # MAGIC
-# MAGIC **Next:** `07 - Running Totals and Lag and Lead`
+# MAGIC **Next:** `07 - Running Totals and Window Frames`

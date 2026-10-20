@@ -1,6 +1,6 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # 08 - Top-N per Group and Sampling
+# MAGIC # 09 - Top-N per Group and Sampling
 # MAGIC
 # MAGIC Top-N per group, NULL sort placement, and sampling.
 # MAGIC
@@ -662,5 +662,5 @@ subset_b.select(
 # MAGIC | NULL ordering | Specify NULL placement when the sort column can be NULL |
 # MAGIC | Sampling | Use a seed when reproducibility matters |
 # MAGIC
-# MAGIC **Next:** Module 8 **`09 - Build KPI Tables`** — write three managed
+# MAGIC **Next:** Module 8 **`10 - Build KPI Tables`** — write three managed
 # MAGIC `kpi_*` Delta tables for Module 9.
