@@ -116,7 +116,9 @@ running_totals.select(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Adding `.rowsBetween(Window.unboundedPreceding, Window.currentRow)` to the same window gives the exact same result because `(trip_date, hour_of_day, trip_id)` is unique for every row:
+# MAGIC The previous example uses Spark's default window frame. We can explicitly define a row-based frame using `rowsBetween(Window.unboundedPreceding, Window.currentRow)`.
+# MAGIC
+# MAGIC Both examples produce the same running totals because the combination of `trip_date`, `hour_of_day`, and `trip_id` is unique for each trip.
 
 # COMMAND ----------
 
@@ -156,7 +158,7 @@ running_totals.select(
 # MAGIC %md
 # MAGIC ## 3. Running total when multiple rows share the same ordering value
 # MAGIC
-# MAGIC **Question:** What changes if the running total is ordered only by trip_date? (without `rowsBetween()`)?
+# MAGIC **Question:** How does the running total change when trips are ordered only by `trip_date`?
 
 # COMMAND ----------
 
@@ -241,9 +243,9 @@ range_vs_rows.select(
 
 # COMMAND ----------
 
-# DBTITLE 1,Section 4 - First and last value in each group
+# DBTITLE 1,Section 4 - First and last fare in each borough
 # MAGIC %md
-# MAGIC ## 4. First and last value in each group
+# MAGIC ## 4. First and last fare in each borough
 # MAGIC
 # MAGIC **Question:** For each borough, what were the first trip's fare and the final trip's fare in the ordered trip sequence?
 
