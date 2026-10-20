@@ -30,6 +30,9 @@
 # MAGIC This notebook uses the `trip_driver_assignment` table created in Module 7
 # MAGIC (Notebook `07`). Each row represents one driver-trip assignment: 100 assignments
 # MAGIC across 12 drivers.
+# MAGIC
+# MAGIC The examples use drivers **D001** and **D010** only: 17 assignments. D010 has two
+# MAGIC trips with the same distance, which the ranking section needs.
 
 # COMMAND ----------
 
@@ -38,8 +41,15 @@ from pyspark.sql.window import Window
 
 trip_driver_assignment = spark.table("rideshare_dev.processed.trip_driver_assignment")  # noqa: F821
 
-trip_driver_assignment.show(5, truncate=False)
-print("Total rows:", trip_driver_assignment.count())
+D001_D010 = trip_driver_assignment.filter(F.col("driver_id").isin("D001", "D010"))
+
+D001_D010.select(
+    "driver_id",
+    "trip_id",
+    "trip_distance_miles",
+).orderBy("driver_id", "trip_id").show(truncate=False)
+
+print("Rows:", D001_D010.count())
 
 # COMMAND ----------
 
@@ -57,7 +67,7 @@ print("Total rows:", trip_driver_assignment.count())
 
 # COMMAND ----------
 
-driver_summary = trip_driver_assignment.groupBy("driver_id").agg(
+driver_summary = D001_D010.groupBy("driver_id").agg(
     F.count("*").alias("driver_trip_count"),
     F.sum("trip_distance_miles").alias("driver_total_distance"),
     F.round(F.avg("trip_distance_miles"), 2).alias("driver_avg_distance"),
@@ -68,13 +78,15 @@ driver_summary.orderBy("driver_id").show()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC The 100 input rows become **12 rows**, one per driver. D001 took 9 trips, with a
-# MAGIC total distance of 78.50 miles and an average of 8.72 miles. The individual trips are
-# MAGIC no longer visible.
+# MAGIC The 17 input rows become **2 rows**, one per driver. The individual trips are no
+# MAGIC longer visible.
+# MAGIC
+# MAGIC - D001 took 9 trips, with a total distance of 78.50 miles and an average of 8.72 miles.
+# MAGIC - D010 took 8 trips, with a total distance of 69.55 miles and an average of 8.69 miles.
 # MAGIC
 # MAGIC ### Using window functions
 # MAGIC
-# MAGIC A window functions has two parts:
+# MAGIC A window aggregation has two parts:
 # MAGIC
 # MAGIC 1. Aggregate function: Defines what to calculate, such as `count()`, `sum()`, or `avg()`.
 # MAGIC 2. Window specification: Defines which rows are included in the calculation.
@@ -87,15 +99,14 @@ driver_summary.orderBy("driver_id").show()
 # MAGIC - `Window.partitionBy("driver_id")` defines one window partition per driver. Each contains all rows with the same `driver_id`, without combining them.
 # MAGIC - `.over(driver_window)` tells Spark to calculate the sum using the rows belonging to each trip's driver.
 # MAGIC
-# MAGIC For example, driver D001 has 9 trips covering a total of 78.50 miles. The window aggregation adds the total of 78.50 miles to each of D001's 9 rows, while each trip keeps its own distance.
-# MAGIC
+# MAGIC The window aggregation adds 78.50 miles to each of D001's 9 rows and 69.55 miles to each of D010's 8 rows. Each trip keeps its own distance.
 
 # COMMAND ----------
 
 driver_window = Window.partitionBy("driver_id")
 
 driver_metrics = (
-    trip_driver_assignment
+    D001_D010
     .withColumn("driver_trip_count", F.count("*").over(driver_window))
     .withColumn("driver_total_distance", F.sum("trip_distance_miles").over(driver_window))
     .withColumn(
@@ -104,28 +115,30 @@ driver_metrics = (
     )
 )
 
-driver_metrics.filter(F.col("driver_id") == "D001").select(
+driver_metrics.select(
     "driver_id",
     "trip_id",
     "trip_distance_miles",
     "driver_trip_count",
     "driver_total_distance",
     "driver_avg_distance",
-).orderBy("trip_id").show(truncate=False)
+).orderBy("driver_id", "trip_id").show(truncate=False)
 
 print("driver_metrics rows:", driver_metrics.count())
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC D001 still appears in **9 rows**. Each row keeps its own `trip_distance_miles` and
-# MAGIC shows the same driver-level summaries: 9 trips, 78.50 total miles, and 8.72 miles
-# MAGIC per trip on average. The complete result still contains all 100 rows.
+# MAGIC The result still has **17 rows**.
+# MAGIC
+# MAGIC - D001 still appears in **9 rows**. Each row keeps its own `trip_distance_miles` and shows 9 trips, 78.50 total miles, and 8.72 miles per trip on average.
+# MAGIC - D010 still appears in **8 rows**, with 8 trips, 69.55 total miles, and 8.69 miles per trip on average.
 # MAGIC
 # MAGIC | | `groupBy().agg()` | Window aggregations |
 # MAGIC |---|---|---|
-# MAGIC | Output rows | 12 | 100 |
+# MAGIC | Output rows | 2 | 17 |
 # MAGIC | D001 rows | 1 | 9 |
+# MAGIC | D010 rows | 1 | 8 |
 # MAGIC | Aggregate values | Once per driver | Repeated on each of the driver's rows |
 # MAGIC | Grain | One row per driver | One row per trip assignment |
 # MAGIC
@@ -151,7 +164,8 @@ print("driver_metrics rows:", driver_metrics.count())
 # MAGIC             PARTITION BY driver_id
 # MAGIC         ), 2
 # MAGIC     ) AS driver_avg_distance
-# MAGIC FROM rideshare_dev.processed.trip_driver_assignment;
+# MAGIC FROM rideshare_dev.processed.trip_driver_assignment
+# MAGIC WHERE driver_id IN ('D001', 'D010');
 # MAGIC ```
 # MAGIC
 # MAGIC `OVER (PARTITION BY driver_id)` in SQL corresponds to `Window.partitionBy("driver_id")`
@@ -198,24 +212,26 @@ distance_row_number_window = Window.partitionBy("driver_id").orderBy(
 )
 
 ranked_trips = (
-    trip_driver_assignment
+    D001_D010
     .withColumn("distance_row_number", F.row_number().over(distance_row_number_window))
     .withColumn("distance_rank", F.rank().over(distance_rank_window))
     .withColumn("distance_dense_rank", F.dense_rank().over(distance_rank_window))
 )
 
-ranked_trips.filter(F.col("driver_id") == "D010").select(
+ranked_trips.select(
     "driver_id",
     "trip_id",
     "trip_distance_miles",
     "distance_row_number",
     "distance_rank",
     "distance_dense_rank",
-).orderBy("distance_row_number").show(truncate=False)
+).orderBy("driver_id", "distance_row_number").show(truncate=False)
 
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC D001 has no tied distances, so `row_number()`, `rank()`, and `dense_rank()` match on every D001 row.
+# MAGIC
 # MAGIC D010's trips 22 and 79 both have **8.81 miles**:
 # MAGIC
 # MAGIC - `rank()` and `dense_rank()` give both trips **4**.
@@ -255,13 +271,16 @@ top_two_per_driver.orderBy("driver_id", "distance_row_number").select(
     "trip_id",
     "trip_distance_miles",
     "distance_row_number",
-).show(24, truncate=False)
+).show(truncate=False)
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC All 12 drivers have at least two trips, so selecting the top two trips per driver
-# MAGIC returns 24 rows. For D001, they are trip 8 (12.75 miles) and trip 81 (12.31 miles).
+# MAGIC Both drivers have at least two trips, so selecting the top two trips per driver
+# MAGIC returns 4 rows.
+# MAGIC
+# MAGIC - D001: trip 8 (12.75 miles) and trip 81 (12.31 miles).
+# MAGIC - D010: trip 64 (13.99 miles) and trip 69 (12.90 miles).
 # MAGIC
 # MAGIC `08 - Top-N per Group and Sampling` covers Top-N selection in more detail.
 
