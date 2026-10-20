@@ -133,6 +133,17 @@ trip_enriched.select(
 # MAGIC %md
 # MAGIC
 # MAGIC Replacing NULL with zero using `coalesce()`
+# MAGIC
+# MAGIC This is equivalent to the SQL query:
+# MAGIC
+# MAGIC ```sql
+# MAGIC SELECT
+# MAGIC     COUNT(*) AS all_trips,
+# MAGIC     COUNT(COALESCE(tip_amount, CAST(0 AS DECIMAL(10, 2)))) AS trips_with_tip,
+# MAGIC     SUM(COALESCE(tip_amount, CAST(0 AS DECIMAL(10, 2)))) AS total_tip,
+# MAGIC     AVG(COALESCE(tip_amount, CAST(0 AS DECIMAL(10, 2)))) AS avg_tip_all_trips
+# MAGIC FROM trip_enriched;
+# MAGIC ```
 
 # COMMAND ----------
 
