@@ -80,7 +80,8 @@ driver_summary.orderBy("driver_id").show()
 # MAGIC 2. Window specification: Defines which rows are included in the calculation.
 # MAGIC
 # MAGIC ```
-# MAGIC driver_window = Window.partitionBy("driver_id")F.sum("trip_distance_miles").over(driver_window)
+# MAGIC driver_window = Window.partitionBy("driver_id")
+# MAGIC F.sum("trip_distance_miles").over(driver_window)
 # MAGIC ```
 # MAGIC
 # MAGIC - `Window.partitionBy("driver_id")` defines one window partition per driver. Each contains all rows with the same `driver_id`, without combining them.
@@ -117,9 +118,9 @@ print("driver_metrics rows:", driver_metrics.count())
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC D001 still appears in **9 rows**. Each row keeps its own `trip_distance_miles`, and
-# MAGIC every row shows the same driver values: 9 trips, 78.50 miles, and 8.72 miles. The
-# MAGIC complete result still contains all 100 rows.
+# MAGIC D001 still appears in **9 rows**. Each row keeps its own `trip_distance_miles` and
+# MAGIC shows the same driver-level summaries: 9 trips, 78.50 total miles, and 8.72 miles
+# MAGIC per trip on average. The complete result still contains all 100 rows.
 # MAGIC
 # MAGIC | | `groupBy().agg()` | Window aggregations |
 # MAGIC |---|---|---|
