@@ -43,20 +43,19 @@ trip_enriched.show(106)
 
 # DBTITLE 1,Section 1 - Output grain
 # MAGIC %md
-# MAGIC ## 1. Output grain — what does one result row represent?
+# MAGIC ## 1. Output grain Before and After Grouping
 # MAGIC
-# MAGIC Before grouping, `trip_enriched` contains one row per trip.
+# MAGIC Before grouping, each row represents one trip. After grouping, each row represents one service type and its total trip count.
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC Equivalent SQL query:
 # MAGIC
-# MAGIC After applying `groupBy("service_type")` with an aggregation, the result contains one row per service type, summarizing all trips belonging to that service type.
-# MAGIC
-# MAGIC What one row of the result represents is called the **output grain**. 
-# MAGIC
-# MAGIC Here, the output grain is one row per service type.
-# MAGIC
-# MAGIC | | One row represents | Rows |
-# MAGIC |---|---|---|
-# MAGIC | `trip_enriched` | One trip | 106 |
-# MAGIC | After `groupBy("service_type")` | One service type | **?** |
+# MAGIC ```sql
+# MAGIC SELECT COUNT(DISTINCT service_type) AS service_type_count
+# MAGIC FROM trip_enriched
+# MAGIC ```
 
 # COMMAND ----------
 
@@ -66,12 +65,11 @@ trip_enriched.select("service_type").distinct().count()
 
 # MAGIC %md
 # MAGIC
-# MAGIC This is equivalent to the SQL query:
+# MAGIC Equivalent SQL query:
 # MAGIC
 # MAGIC ```sql
-# MAGIC SELECT service_type, COUNT(*) AS count
-# MAGIC FROM trip_enriched
-# MAGIC GROUP BY service_type
+# MAGIC SELECT service_type, COUNT(*) AS count 
+# MAGIC FROM trip_enriched GROUP BY service_type
 # MAGIC ```
 
 # COMMAND ----------
@@ -82,23 +80,23 @@ trip_enriched.groupBy("service_type").count().orderBy(F.col("count").desc()).sho
 
 # DBTITLE 1,Section 2 - groupBy and agg
 # MAGIC %md
-# MAGIC ## 2. Several aggregates in one `agg()` call
+# MAGIC ## 2. Calculate Multiple Aggregates per Group
 # MAGIC
-# MAGIC The `agg()` method lets you calculate multiple aggregate values for each group, such as the number of trips, total tip amount, and average trip distance.
+# MAGIC The `agg()` method allows you to calculate multiple aggregates for each group, like the number of trips, total tips, and average distance.
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC Apply aggregation's without naming the calculated columns.
 # MAGIC
-# MAGIC This is equivalent to the following SQL query:
+# MAGIC
+# MAGIC Equivalent SQL query:
 # MAGIC
 # MAGIC ```sql
-# MAGIC SELECT
-# MAGIC     service_type,
-# MAGIC     COUNT(*),
-# MAGIC     SUM(tip_amount),
-# MAGIC     AVG(trip_distance_miles)
+# MAGIC SELECT service_type, COUNT(*), SUM(tip_amount), AVG(trip_distance_miles)
 # MAGIC FROM trip_enriched
 # MAGIC GROUP BY service_type;
 # MAGIC ```
-# MAGIC
-# MAGIC First, run the aggregation without naming the calculated columns. Observe the column names Spark generates.
 
 # COMMAND ----------
 
@@ -107,6 +105,11 @@ trip_enriched.groupBy("service_type").agg(
     F.sum("tip_amount"),
     F.avg("trip_distance_miles"),
 ).show(truncate=False)
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC Apply aggregation's naming the calculated columns.
 
 # COMMAND ----------
 
@@ -122,15 +125,6 @@ service_summary.orderBy(F.col("trip_count").desc()).show()
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC Notice that the result contains the grouping key (`service_type`) and the
-# MAGIC calculated aggregates, not individual trip columns such as `trip_id`.
-# MAGIC Each group may contain many trips, so there is no single `trip_id` to show.
-# MAGIC Notebook `06` introduces window functions to keep trip-level detail
-# MAGIC alongside group totals.
-
-# COMMAND ----------
-
 # DBTITLE 1,Section 3 - Distinct counts
 # MAGIC %md
 # MAGIC ## 3. Counting rows vs. counting distinct values
@@ -139,8 +133,21 @@ service_summary.orderBy(F.col("trip_count").desc()).show()
 # MAGIC
 # MAGIC | PySpark | SQL | Question |
 # MAGIC |---|---|---|
-# MAGIC | `F.count("*")` | `COUNT(*)` | How many trips are in this group? |
-# MAGIC | `F.countDistinct("pickup_zone")` | `COUNT(DISTINCT pickup_zone)` | How many unique pickup zones do these trips start from? |
+# MAGIC | `F.count("*")` | `COUNT(*)` | Total number of trips in each service type |
+# MAGIC | `F.countDistinct("pickup_zone")` | `COUNT(DISTINCT pickup_zone)` | Number of different pickup zones in each service type |
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC
+# MAGIC Equivalent SQL query:
+# MAGIC
+# MAGIC ```sql
+# MAGIC SELECT service_type, COUNT(*) AS trip_count, COUNT(DISTINCT pickup_zone) AS distinct_pickup_zones
+# MAGIC FROM trip_enriched
+# MAGIC GROUP BY service_type
+# MAGIC ORDER BY trip_count DESC;
+# MAGIC ```
 
 # COMMAND ----------
 
