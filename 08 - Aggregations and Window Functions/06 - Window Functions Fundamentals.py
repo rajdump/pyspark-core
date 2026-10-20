@@ -153,7 +153,7 @@ ranked_trips.select(
 # MAGIC %md
 # MAGIC ## 3. Select the four longest trips per driver
 # MAGIC
-# MAGIC **Question:** What are the two longest trips for each driver?
+# MAGIC **Question:** What are the four longest trips for each driver?
 
 # COMMAND ----------
 
