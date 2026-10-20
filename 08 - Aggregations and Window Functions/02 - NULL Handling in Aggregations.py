@@ -8,9 +8,9 @@
 # MAGIC
 # MAGIC This notebook shows how NULL values affect `groupBy()` results in two ways:
 # MAGIC
-# MAGIC - **NULL in the grouping column:** Rows with NULL values are grouped together
+# MAGIC - **When grouping:** Rows with NULL values are grouped together
 # MAGIC   into one group, shown as `null` in the result.
-# MAGIC - **NULL in a column being aggregated:** Functions such as `count(column)`,
+# MAGIC - **When aggregating:** Functions such as `count(column)`,
 # MAGIC   `sum()`, and `avg()` ignore NULL values when calculating results.
 # MAGIC
 # MAGIC ## Learning objectives
@@ -43,14 +43,12 @@ print("trip_enriched rows:", trip_enriched.count())
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 1. Comparing row counts, non-NULL counts, and distinct counts
-# MAGIC This code does not remove any rows from the DataFrame. It compares three types of counts:
+# MAGIC ## 1. Counting with NULL values
+# MAGIC Spark provides three counting functions that handle NULL values differently.
 # MAGIC
 # MAGIC - `count("*")` counts all rows, including those containing NULL values.
 # MAGIC - `count(column)` counts only non-NULL values in the specified column.
 # MAGIC - `countDistinct(column)` counts distinct non-NULL values in the specified column.
-# MAGIC
-# MAGIC The difference between `count("*")` and `count(column)` gives the number of NULL values in that column.
 
 # COMMAND ----------
 
@@ -64,19 +62,6 @@ trip_enriched.select(
     F.count("trip_distance_miles").alias("distance"),
     F.count("ride_duration_mins").alias("duration"),
 ).show()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC The source table contains NULL values in these columns:
-# MAGIC
-# MAGIC | Column | NULL rows |
-# MAGIC |---|---|
-# MAGIC | `trip_date` | 6 |
-# MAGIC | `payment_method`| 1 |
-# MAGIC | `base_fare_amount` | 2 |
-# MAGIC | `tip_amount` | 2 |
-# MAGIC | `trip_distance_miles` | 3 |
 
 # COMMAND ----------
 
@@ -97,19 +82,11 @@ trip_enriched.groupBy("service_type").agg(
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC `STANDARD` has 3 trips without a recorded date. `UNKNOWN` has no trips with a
-# MAGIC recorded date, so `countDistinct("trip_date")` also returns 0.
-
-# COMMAND ----------
-
 # DBTITLE 1,Section 2 - NULL grouping keys
 # MAGIC %md
 # MAGIC ## 2. NULL grouping keys — `groupBy()` vs. `countDistinct()`
 # MAGIC
 # MAGIC When a grouping column contains NULL values, `groupBy()` places all rows with NULL into a separate group. However, `countDistinct()` ignores NULL values.
-# MAGIC
-# MAGIC In `trip_enriched`, the `payment_method` column contains one NULL value. We use this column to compare both behaviors: **`groupBy()` produces one additional group because it includes NULL, while `countDistinct()` excludes it.**
 
 # COMMAND ----------
 
@@ -136,10 +113,9 @@ trip_enriched.select(
 
 # DBTITLE 1,Section 3 - Aggregates and NULL values
 # MAGIC %md
-# MAGIC ## 3. Aggregates and NULL values
+# MAGIC ## 3. NULL values in aggregate functions
 # MAGIC
-# MAGIC Row arithmetic propagates NULL (`a + NULL` produces NULL), but aggregate
-# MAGIC functions such as `sum`, `avg`, `min`, and `max` skip NULL values.
+# MAGIC Aggregate functions such as sum(), avg(), min(), and max() ignore NULL values and calculate results using only non-NULL values.
 
 # COMMAND ----------
 
@@ -155,16 +131,8 @@ trip_enriched.select(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC `F.avg("tip_amount")` calculates the average using 104 non-NULL tip values.
-# MAGIC Dividing the total tip amount by `count("*")` instead uses all 106 trips,
-# MAGIC producing a lower average.
 # MAGIC
-# MAGIC The second calculation effectively treats missing tips as zero when calculating
-# MAGIC the average. Use this interpretation only when it matches the business
-# MAGIC definition.
-# MAGIC
-# MAGIC `F.coalesce` replaces NULL with 0 before averaging, so the next result matches
-# MAGIC `avg_tip_all_trips`.
+# MAGIC Replacing NULL with zero using `coalesce()`
 
 # COMMAND ----------
 
@@ -180,7 +148,7 @@ trip_enriched.select(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### Edge case — all values in a group are NULL
+# MAGIC ### Edge case — When all values in a group are NULL
 # MAGIC `trip_enriched` has no group where every value is NULL, so this small example creates one: both `cash` fares are NULL.
 
 # COMMAND ----------
