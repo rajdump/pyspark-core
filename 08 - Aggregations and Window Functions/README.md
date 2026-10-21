@@ -374,7 +374,7 @@ into weighted subsets with a seed.
 
 ### Expected state
 
-- Input: `trip_enriched`, `trip_driver_assignment`
+- Input: `trip_enriched`
 - Output: none (no write)
 
 ### Next
