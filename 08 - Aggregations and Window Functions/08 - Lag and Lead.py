@@ -8,13 +8,13 @@
 # MAGIC
 # MAGIC In the previous lesson, you used window frames to calculate running totals and to read the first and last fare in each borough.
 # MAGIC
-# MAGIC In this lesson, you will compare each trip with its neighbours. `lag()` reads a value from the previous row in the window, and `lead()` reads a value from the next row. You can then answer questions such as "How much did the fare change since the previous trip?" without joining the table to itself.
+# MAGIC In this lesson, you will use `lag()` and `lead()` to compare daily base fare totals with the previous and next available dates. `lag()` reads a value from the previous row in the window, and `lead()` reads a value from the next row. You can then answer questions such as "How much did the daily base fare change since the previous date?" without joining the table to itself.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
 # MAGIC - Read the previous trip's fare with `lag()` and the next trip's fare with `lead()`.
 # MAGIC - Calculate the change in fare between consecutive trips.
-# MAGIC - Explain why `lag()` and `lead()` need `orderBy()` but do not use `rowsBetween()`.
+# MAGIC - Explain how `orderBy()` determines which rows `lag()` and `lead()` access.
 # MAGIC - Handle the `null` returned for the first row (`lag()`) and the last row (`lead()`) in each partition.
 
 # COMMAND ----------
@@ -27,7 +27,7 @@
 # MAGIC
 # MAGIC This notebook uses the `trip_enriched` table created in Module 7 (Notebook 07), which contains 106 rows, one row per trip.
 # MAGIC
-# MAGIC Six trips `(101–106)`have no trip_date. The notebook keeps the 100 dated trips and calculates the `total base_fare_amount` for each day.
+# MAGIC Six trips (`101`–`106`) have no `trip_date`. The notebook keeps the 100 dated trips and calculates the total `base_fare_amount` for each day.
 
 # COMMAND ----------
 
@@ -54,7 +54,9 @@ daily_summary.orderBy("trip_date").show(truncate=False)
 # MAGIC %md
 # MAGIC ## 1. Did today beat the previous day?
 # MAGIC
-# MAGIC Running totals show how much revenue has been made so far. But the Finance team needs to look at daily changes in revenue. 
+# MAGIC The Finance team wants to compare daily base fare totals to see whether revenue increased or decreased.
+# MAGIC
+# MAGIC `lag()` retrieves the previous date's total, while `lead()` retrieves the next date's total. Subtracting the previous total from the current total gives the daily change.
 
 # COMMAND ----------
 
@@ -104,9 +106,9 @@ daily_with_comparisons.select(
 # MAGIC %md
 # MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC - `lag(column, n)` reads a value from `n` rows before the current row within the ordered window.
-# MAGIC - `lead(column, n)` reads a value from `n` rows after the current row within the ordered window.
-# MAGIC - Rows at the start or end of a partition have no previous or next row, so `lag()` and `lead()` return `NULL`.
+# MAGIC - `lag(column, n)` retrieves a value from `n` rows before the current row.
+# MAGIC - `lead(column, n)` retrieves a value from `n` rows after the current row.
+# MAGIC - `orderBy()` determines the row sequence. Offsets refer to row positions, not calendar-date intervals.
+# MAGIC - By default, `lag()` and `lead()` return `NULL` when the requested previous or next row does not exist within the partition.
 # MAGIC
-# MAGIC **Next:** Module 8 **`09 - Top-N per Group and Sampling`** — Top-N with
-# MAGIC `row_number`, NULL sort placement, and sampling.
+# MAGIC **Next:** `09 - Top-N per Group and Sampling`
