@@ -165,7 +165,7 @@ running_totals.select(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ###Default frame: same date, same cumulative total
+# MAGIC ### Default frame: same date, same cumulative total
 
 # COMMAND ----------
 
@@ -209,44 +209,50 @@ running_totals.select(
 
 # COMMAND ----------
 
-default_range_window = (
+date_rows_window = (
     Window.partitionBy("pickup_borough")
     .orderBy("trip_date")
+    .rowsBetween(Window.unboundedPreceding, Window.currentRow)
 )
 
-explicit_rows_window = (
+ordered_rows_window = (
     Window.partitionBy("pickup_borough")
     .orderBy("trip_date", "hour_of_day", "trip_id")
     .rowsBetween(Window.unboundedPreceding, Window.currentRow)
 )
 
-range_vs_rows = (
+running_totals = (
     sample_trips
     .withColumn(
-        "running_fare_default_range",
-        F.round(F.sum("base_fare_amount").over(default_range_window), 2),
+        "running_fare_by_date",
+        F.round(F.sum("base_fare_amount").over(date_rows_window), 2),
     )
     .withColumn(
-        "running_fare_rows",
-        F.round(F.sum("base_fare_amount").over(explicit_rows_window), 2),
+        "running_fare_by_trip_order",
+        F.round(F.sum("base_fare_amount").over(ordered_rows_window), 2),
     )
 )
 
-range_vs_rows.select(
+running_totals_ =  running_totals.select(
     "pickup_borough",
     "trip_date",
     "hour_of_day",
     "trip_id",
     "base_fare_amount",
-    "running_fare_default_range",
-    "running_fare_rows",
-).orderBy("pickup_borough", "trip_date", "hour_of_day", "trip_id").show(truncate=False)
+    "running_fare_by_date",
+    "running_fare_by_trip_order",
+).orderBy("pickup_borough", "trip_date", "hour_of_day", "trip_id")
+
+display(running_totals_)
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC - **`running_fare_default_range`:** Shows the daily cumulative total (`95.20` on all three `2026-03-01` rows).
-# MAGIC - **`running_fare_rows`:** Accumulates one row at a time (`15.09` → `88.71` → `95.20`).
+# MAGIC Both columns use `rowsBetween()`, so each total adds one trip at a time.
+# MAGIC
+# MAGIC `running_fare_by_date` is ordered only by `trip_date`. Trips that share a date have no fixed order, so trip `36` shows `21.58` and trip `46` shows `6.49`.
+# MAGIC
+# MAGIC `running_fare_by_trip_order` also orders by `hour_of_day` and `trip_id`, so Manhattan grows `15.09` → `88.71` → `95.20`.
 
 # COMMAND ----------
 
@@ -304,9 +310,11 @@ first_and_last.select(
 # MAGIC %md
 # MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC - `Window.partitionBy()` without `orderBy()` calculates the total across the entire partition.
-# MAGIC - Adding `orderBy()` and `rowsBetween(Window.unboundedPreceding, Window.currentRow)` calculates a row-by-row running total.
-# MAGIC - When an aggregate window uses `orderBy()` without an explicit frame, Spark uses a `RANGE` frame by default, so rows with the same ordering value receive the same cumulative total.
-# MAGIC - `last_value()` returns the last value in the window frame. To return the final value for the entire partition, extend the frame through `Window.unboundedFollowing`.
+# MAGIC - `Window.partitionBy()` without `orderBy()` writes the full partition total on every row in that partition.
+# MAGIC - With `orderBy()`, `rowsBetween(Window.unboundedPreceding, Window.currentRow)` adds one row at a time, from the first row in the partition through the current row.
+# MAGIC - When an aggregate window uses `orderBy()` without `rowsBetween()`, Spark uses a `RANGE` frame. Rows that share the same ordering value receive the same cumulative total.
+# MAGIC - `rowsBetween()` still adds one row at a time when ordering values tie, but the order of those tied rows is fixed only when `orderBy()` makes each row unique. Otherwise, the running totals for tied rows can change between runs.
+# MAGIC - `first_value()` reads the first value in the frame, and `last_value()` reads the last value in the frame.
+# MAGIC - A frame that ends at `Window.currentRow` makes `last_value()` return the current row's value. Extend the frame to `Window.unboundedFollowing` to return the final value in the partition.
 # MAGIC
 # MAGIC **Next:** `08 - Lag and Lead`
