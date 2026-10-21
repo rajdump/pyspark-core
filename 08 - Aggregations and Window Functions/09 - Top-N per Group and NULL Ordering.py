@@ -129,7 +129,7 @@ manhattan_ranked.filter(F.col("duration_rank") <= 4).select(
 # MAGIC %md
 # MAGIC ### Break ties deterministically with a secondary sort
 # MAGIC
-# MAGIC When `row_number()` must return the same 4 rows on every run, add a unique tie-breaker column such as `trip_id.asc()` to `orderBy()`.
+# MAGIC When `row_number()` must return the same 4 rows on every run, add a unique tie-breaker column such as `trip_id.asc()` to `orderBy()`
 
 # COMMAND ----------
 
