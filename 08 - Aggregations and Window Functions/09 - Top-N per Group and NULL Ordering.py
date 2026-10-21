@@ -73,10 +73,7 @@ top3_per_borough.select(
 # MAGIC
 # MAGIC **Question:** What are the 4 longest trips by duration (`ride_duration_mins`) in Manhattan, and how should a tie for 4th place be handled?
 # MAGIC
-# MAGIC In Manhattan, trips `9` and `40` both lasted `56` minutes and tie for 4th place:
-# MAGIC
-# MAGIC - `row_number() <= 4` keeps **at most 4 rows** (only one of the tied trips).
-# MAGIC - `rank() <= 4` keeps **all rows tied for 4th place** (5 rows).
+# MAGIC First, rank Manhattan trips by `ride_duration_mins` and inspect the top 6 rows. Notice that trips `9` and `40` both lasted `56` minutes and tie for 4th place.
 
 # COMMAND ----------
 
@@ -91,23 +88,41 @@ manhattan_ranked = (
     .withColumn("duration_rank", F.rank().over(duration_window))
 )
 
-print("row_number() <= 4 (keeps exactly 4 rows):")
+manhattan_ranked.select(
+    "pickup_borough",
+    "trip_id",
+    "ride_duration_mins",
+    "duration_row_number",
+    "duration_rank",
+).orderBy("duration_row_number").show(6, truncate=False)
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### Filter with `row_number() <= 4` (keeps at most 4 rows)
+
+# COMMAND ----------
+
 manhattan_ranked.filter(F.col("duration_row_number") <= 4).select(
     "pickup_borough",
     "trip_id",
     "ride_duration_mins",
     "duration_row_number",
-    "duration_rank",
 ).orderBy("duration_row_number").show(truncate=False)
 
-print("rank() <= 4 (keeps both tied rows at rank 4):")
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### Filter with `rank() <= 4` (keeps all rows tied for 4th place)
+
+# COMMAND ----------
+
 manhattan_ranked.filter(F.col("duration_rank") <= 4).select(
     "pickup_borough",
     "trip_id",
     "ride_duration_mins",
-    "duration_row_number",
     "duration_rank",
-).orderBy("duration_row_number").show(truncate=False)
+).orderBy("duration_rank").show(truncate=False)
 
 # COMMAND ----------
 
@@ -138,11 +153,6 @@ manhattan_deterministic.filter(F.col("duration_row_number") <= 4).select(
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC - With `F.col("trip_id").asc()` as the tie-breaker, trip `9` always receives `duration_row_number = 4` ahead of trip `40`.
-
-# COMMAND ----------
-
 # DBTITLE 1,Section 3 - NULL sort placement
 # MAGIC %md
 # MAGIC ## 3. Control `NULL` placement in window ordering
@@ -159,9 +169,9 @@ manhattan_deterministic.filter(F.col("duration_row_number") <= 4).select(
 # MAGIC | `desc_nulls_first()` | Largest to smallest | **First** |
 # MAGIC | `desc_nulls_last()` | Largest to smallest | **Last** (explicit) |
 # MAGIC
-# MAGIC ### Ascending order: `asc()` vs `asc_nulls_last()`
+# MAGIC ### Default `asc()` — `NULL` dates appear first
 # MAGIC
-# MAGIC In Manhattan, trips `101`, `104`, and `106` have a `NULL` `trip_date`.
+# MAGIC In Manhattan, trips `101`, `104`, and `106` have a `NULL` `trip_date`. With `asc()`, they receive ranks `1` to `3`.
 
 # COMMAND ----------
 
@@ -170,40 +180,42 @@ asc_default_window = Window.partitionBy("pickup_borough").orderBy(
     F.col("trip_id").asc(),
 )
 
+(
+    trip_enriched
+    .filter(F.col("pickup_borough") == "Manhattan")
+    .withColumn("date_row_number", F.row_number().over(asc_default_window))
+    .select("pickup_borough", "trip_id", "trip_date", "date_row_number")
+    .orderBy("date_row_number")
+    .show(6, truncate=False)
+)
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### `asc_nulls_last()` — earliest dated trips appear first
+
+# COMMAND ----------
+
 asc_nulls_last_window = Window.partitionBy("pickup_borough").orderBy(
     F.col("trip_date").asc_nulls_last(),
     F.col("trip_id").asc(),
 )
 
-manhattan_dates = (
+(
     trip_enriched
     .filter(F.col("pickup_borough") == "Manhattan")
-    .withColumn("rank_asc_default", F.row_number().over(asc_default_window))
-    .withColumn("rank_asc_nulls_last", F.row_number().over(asc_nulls_last_window))
+    .withColumn("date_row_number", F.row_number().over(asc_nulls_last_window))
+    .select("pickup_borough", "trip_id", "trip_date", "date_row_number")
+    .orderBy("date_row_number")
+    .show(6, truncate=False)
 )
-
-print("Default asc() — NULL dates appear first:")
-manhattan_dates.select(
-    "pickup_borough",
-    "trip_id",
-    "trip_date",
-    "rank_asc_default",
-).orderBy("rank_asc_default").show(6, truncate=False)
-
-print("asc_nulls_last() — earliest dated trips appear first:")
-manhattan_dates.select(
-    "pickup_borough",
-    "trip_id",
-    "trip_date",
-    "rank_asc_nulls_last",
-).orderBy("rank_asc_nulls_last").show(6, truncate=False)
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### Descending order: `desc_nulls_last()` vs `desc_nulls_first()`
+# MAGIC ### `desc_nulls_last()` — highest known tips appear first
 # MAGIC
-# MAGIC In Manhattan, trip `106` has a `NULL` `tip_amount`.
+# MAGIC In Manhattan, trip `106` has a `NULL` `tip_amount`. Both `desc()` and `desc_nulls_last()` place `NULL` tips at the bottom.
 
 # COMMAND ----------
 
@@ -212,33 +224,35 @@ desc_nulls_last_window = Window.partitionBy("pickup_borough").orderBy(
     F.col("trip_id").asc(),
 )
 
+(
+    trip_enriched
+    .filter(F.col("pickup_borough") == "Manhattan")
+    .withColumn("tip_row_number", F.row_number().over(desc_nulls_last_window))
+    .select("pickup_borough", "trip_id", "tip_amount", "tip_row_number")
+    .orderBy("tip_row_number")
+    .show(5, truncate=False)
+)
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### `desc_nulls_first()` — `NULL` tips appear first
+
+# COMMAND ----------
+
 desc_nulls_first_window = Window.partitionBy("pickup_borough").orderBy(
     F.col("tip_amount").desc_nulls_first(),
     F.col("trip_id").asc(),
 )
 
-manhattan_tips = (
+(
     trip_enriched
     .filter(F.col("pickup_borough") == "Manhattan")
-    .withColumn("rank_desc_nulls_last", F.row_number().over(desc_nulls_last_window))
-    .withColumn("rank_desc_nulls_first", F.row_number().over(desc_nulls_first_window))
+    .withColumn("tip_row_number", F.row_number().over(desc_nulls_first_window))
+    .select("pickup_borough", "trip_id", "tip_amount", "tip_row_number")
+    .orderBy("tip_row_number")
+    .show(5, truncate=False)
 )
-
-print("desc_nulls_last() (same as default desc()) — highest known tips appear first:")
-manhattan_tips.select(
-    "pickup_borough",
-    "trip_id",
-    "tip_amount",
-    "rank_desc_nulls_last",
-).orderBy("rank_desc_nulls_last").show(5, truncate=False)
-
-print("desc_nulls_first() — NULL tips appear first:")
-manhattan_tips.select(
-    "pickup_borough",
-    "trip_id",
-    "tip_amount",
-    "rank_desc_nulls_first",
-).orderBy("rank_desc_nulls_first").show(5, truncate=False)
 
 # COMMAND ----------
 
