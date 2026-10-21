@@ -254,9 +254,9 @@ desc_nulls_first_window = Window.partitionBy("service_type").orderBy(
 # MAGIC %md
 # MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC - To select the Top-N rows per group, compute a ranking column over a partitioned window and then `.filter()` on that rank.
-# MAGIC - `row_number() <= N` returns at most `N` rows per group; `rank() <= N` keeps all rows tied at the cutoff.
-# MAGIC - Add a unique tie-breaker column (such as `trip_id.asc()`) to `orderBy()` so `row_number()` returns a consistent result when values tie.
-# MAGIC - `asc()` places `NULL`s first by default, and `desc()` places `NULL`s last by default. Use `asc_nulls_last()`, `desc_nulls_first()`, or `desc_nulls_last()` to control `NULL` placement explicitly.
+# MAGIC - Rank rows within each group using a window, then `.filter()` on the rank column to keep the Top-N rows.
+# MAGIC - `row_number() <= N` keeps at most `N` rows per group; `rank() <= N` keeps all rows tied at `N`.
+# MAGIC - Add a unique column (like `trip_id.asc()`) to `orderBy()` to break ties consistently with `row_number()`.
+# MAGIC - By default, `asc()` puts `NULL`s first and `desc()` puts `NULL`s last. Use `asc_nulls_last()`, `desc_nulls_first()`, or `desc_nulls_last()` to change where `NULL`s appear.
 # MAGIC
 # MAGIC **Next:** `10 - Sampling`
