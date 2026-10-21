@@ -115,4 +115,4 @@ daily_with_comparisons.select(
 # MAGIC - `orderBy()` determines the row sequence. Offsets refer to row positions.
 # MAGIC - By default, `lag()` and `lead()` return `NULL` when the requested previous or next row does not exist within the partition.
 # MAGIC
-# MAGIC **Next:** `09 - Top-N per Group and Sampling`
+# MAGIC **Next:** `09 - Top-N per Group and NULL Ordering`
