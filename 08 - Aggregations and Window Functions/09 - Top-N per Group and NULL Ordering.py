@@ -67,12 +67,6 @@ top3_per_borough.select(
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC - `withColumn()` adds `distance_row_number` to all 106 rows without changing the row count.
-# MAGIC - `filter(F.col("distance_row_number") <= 3)` keeps up to 3 trips per borough (Staten Island has only 1 trip, so the result has 13 rows across the 5 boroughs).
-
-# COMMAND ----------
-
 # DBTITLE 1,Section 2 - Ties at the Top-N cutoff
 # MAGIC %md
 # MAGIC ## 2. Handle ties at the Top-N cutoff
