@@ -8,7 +8,11 @@
 # MAGIC
 # MAGIC In the previous lesson, you used window frames to calculate running totals and to read the first and last fare in each borough.
 # MAGIC
-# MAGIC In this lesson, you will use `lag()` and `lead()` to compare daily base fare totals with the previous and next available dates. `lag()` reads a value from the previous row in the window, and `lead()` reads a value from the next row. You can then answer questions such as "How much did the daily base fare change since the previous date?" without joining the table to itself.
+# MAGIC In this lesson, you will use `lag()` and `lead()` to compare daily base fare totals with the previous and next available dates. 
+# MAGIC
+# MAGIC `lag()` reads a value from the previous row in the window, and `lead()` reads a value from the next row. 
+# MAGIC
+# MAGIC You can then answer questions such as "How much did the daily base fare change since the previous date?" without joining the table to itself.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
@@ -108,7 +112,7 @@ daily_with_comparisons.select(
 # MAGIC
 # MAGIC - `lag(column, n)` retrieves a value from `n` rows before the current row.
 # MAGIC - `lead(column, n)` retrieves a value from `n` rows after the current row.
-# MAGIC - `orderBy()` determines the row sequence. Offsets refer to row positions, not calendar-date intervals.
+# MAGIC - `orderBy()` determines the row sequence. Offsets refer to row positions.
 # MAGIC - By default, `lag()` and `lead()` return `NULL` when the requested previous or next row does not exist within the partition.
 # MAGIC
 # MAGIC **Next:** `09 - Top-N per Group and Sampling`
