@@ -6,15 +6,17 @@
 # MAGIC %md
 # MAGIC # 07 - Running Totals and Window Frames
 # MAGIC
-# MAGIC In the previous lesson, you used `Window.partitionBy()` to calculate group totals and `orderBy()` to rank rows.
+# MAGIC In the previous lesson, you learned how to use window functions to summarize data for each driver and rank individual trips. 
 # MAGIC
-# MAGIC In this lesson, you will use `orderBy()` and `rowsBetween()` to calculate running totals, first values, and last values within each partition.
+# MAGIC In this lesson, you will use ordered windows to calculate running totals. You will also see how window frames affect which rows are included in these calculations.
+# MAGIC
+# MAGIC You will also read the first fare and the last fare in each partition.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Calculate a running total using `orderBy()` and `rowsBetween(Window.unboundedPreceding, Window.currentRow)`.
-# MAGIC - Explain why `orderBy()` without `rowsBetween()` gives tied rows the same cumulative total.
-# MAGIC - Retrieve the first and last values in each partition using `first_value()` and `last_value()`.
+# MAGIC - Calculate a running total with `rowsBetween(Window.unboundedPreceding, Window.currentRow)`.
+# MAGIC - Explain why an `orderBy()` window without `rowsBetween()` gives tied rows the same total.
+# MAGIC - Read the first and last fare with `first_value()`, `last_value()`, and `Window.unboundedFollowing`.
 
 # COMMAND ----------
 
@@ -162,6 +164,11 @@ running_totals.select(
 
 # COMMAND ----------
 
+# MAGIC %md
+# MAGIC ###Default frame: same date, same cumulative total
+
+# COMMAND ----------
+
 partition_window = Window.partitionBy("pickup_borough")
 
 running_window = (
@@ -198,7 +205,7 @@ running_totals.select(
 # MAGIC
 # MAGIC For Manhattan, all three trips on `2026-03-01` show `95.20`, the total fare for that date.
 # MAGIC
-# MAGIC Compare both side by side:
+# MAGIC ### Explicit row frame: one trip at a time
 
 # COMMAND ----------
 
