@@ -8,13 +8,13 @@
 # MAGIC
 # MAGIC In the previous lessons, you used window functions to rank rows, calculate running totals, and compare adjacent rows with `lag()` and `lead()`.
 # MAGIC
-# MAGIC In this lesson, you will select the Top-N rows per group, handle ties at the cutoff, and control where `NULL` values appear when sorting a window.
+# MAGIC In this lesson, you will rank trips by `trip_distance_miles` to select the Top-N rows per group, handle ties at the cutoff, and control where `NULL` distances appear when sorting.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
 # MAGIC - Select the Top-N rows per group by ranking with a window and filtering on the rank column.
-# MAGIC - Choose between `row_number()` and `rank()` when rows tie at the Top-N cutoff, and add a tie-breaker column for a deterministic order.
-# MAGIC - Control `NULL` placement in window `orderBy()` using `asc_nulls_last()`, `desc_nulls_first()`, and `desc_nulls_last()`.
+# MAGIC - Choose between `row_number()` and `rank()` when rows tie at the Top-N cutoff, and add a tie-breaker column for a consistent result.
+# MAGIC - Control `NULL` placement in `orderBy()` using `asc_nulls_last()`, `desc_nulls_first()`, and `desc_nulls_last()`.
 
 # COMMAND ----------
 
@@ -25,6 +25,8 @@
 # MAGIC Attach **all-purpose compute**.
 # MAGIC
 # MAGIC This notebook uses `rideshare_dev.processed.trip_enriched` created in Module 7 (Notebook `07`), which contains 106 rows (one row per trip).
+# MAGIC
+# MAGIC Three trips (`103`, `105`, and `106`) have a `NULL` `trip_distance_miles`.
 
 # COMMAND ----------
 
@@ -41,29 +43,29 @@ print("trip_enriched rows:", trip_enriched.count())
 # MAGIC %md
 # MAGIC ## 1. Keep the Top-N rows per group
 # MAGIC
-# MAGIC **Question:** What are the 3 longest trips by distance in each pickup borough?
+# MAGIC **Question:** What are the 2 longest trips (`trip_distance_miles`) for each `service_type`?
 # MAGIC
-# MAGIC First rank trips within each `pickup_borough`, then filter to keep rows where the rank is `3` or less.
+# MAGIC First rank trips by `trip_distance_miles` within each `service_type`, then filter to keep rows where the rank is `2` or less.
 
 # COMMAND ----------
 
-borough_distance_window = Window.partitionBy("pickup_borough").orderBy(
+service_distance_window = Window.partitionBy("service_type").orderBy(
     F.col("trip_distance_miles").desc()
 )
 
 ranked_by_distance = trip_enriched.withColumn(
     "distance_row_number",
-    F.row_number().over(borough_distance_window),
+    F.row_number().over(service_distance_window),
 )
 
-top3_per_borough = ranked_by_distance.filter(F.col("distance_row_number") <= 3)
+top2_per_service = ranked_by_distance.filter(F.col("distance_row_number") <= 2)
 
-top3_per_borough.select(
-    "pickup_borough",
+top2_per_service.select(
+    "service_type",
     "trip_id",
     "trip_distance_miles",
     "distance_row_number",
-).orderBy("pickup_borough", "distance_row_number").show(20, truncate=False)
+).orderBy("service_type", "distance_row_number").show(truncate=False)
 
 # COMMAND ----------
 
@@ -71,95 +73,85 @@ top3_per_borough.select(
 # MAGIC %md
 # MAGIC ## 2. Handle ties at the Top-N cutoff
 # MAGIC
-# MAGIC **Question:** What are the 4 longest trips by duration (`ride_duration_mins`) in Manhattan, and how should a tie for 4th place be handled?
+# MAGIC **Question:** In the `SHARED` service type, trips `20` and `96` are tied for 1st place at `8.87` miles. What happens when we ask for the **Top 1** longest `SHARED` trip?
 # MAGIC
-# MAGIC First, rank Manhattan trips by `ride_duration_mins` and inspect the top 6 rows. Notice that trips `9` and `40` both lasted `56` minutes and tie for 4th place.
+# MAGIC First, inspect the top 3 `SHARED` trips with both `row_number()` and `rank()`.
 
 # COMMAND ----------
 
-duration_window = Window.partitionBy("pickup_borough").orderBy(
-    F.col("ride_duration_mins").desc()
-)
-
-manhattan_ranked = (
+shared_ranked = (
     trip_enriched
-    .filter(F.col("pickup_borough") == "Manhattan")
-    .withColumn("duration_row_number", F.row_number().over(duration_window))
-    .withColumn("duration_rank", F.rank().over(duration_window))
+    .filter(F.col("service_type") == "SHARED")
+    .withColumn("distance_row_number", F.row_number().over(service_distance_window))
+    .withColumn("distance_rank", F.rank().over(service_distance_window))
 )
 
-manhattan_ranked.select(
-    "pickup_borough",
+shared_ranked.select(
+    "service_type",
     "trip_id",
-    "ride_duration_mins",
-    "duration_row_number",
-    "duration_rank",
-).orderBy("duration_row_number").show(6, truncate=False)
+    "trip_distance_miles",
+    "distance_row_number",
+    "distance_rank",
+).orderBy("distance_row_number").show(3, truncate=False)
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### Filter with `row_number() <= 4` (keeps at most 4 rows)
+# MAGIC ### Filter with `row_number() <= 1` (keeps strictly 1 row)
 
 # COMMAND ----------
 
-manhattan_ranked.filter(F.col("duration_row_number") <= 4).select(
-    "pickup_borough",
+shared_ranked.filter(F.col("distance_row_number") <= 1).select(
+    "service_type",
     "trip_id",
-    "ride_duration_mins",
-    "duration_row_number",
-).orderBy("duration_row_number").show(truncate=False)
+    "trip_distance_miles",
+    "distance_row_number",
+).show(truncate=False)
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### Filter with `rank() <= 4` (keeps all rows tied for 4th place)
+# MAGIC ### Filter with `rank() <= 1` (keeps all rows tied for 1st place)
 
 # COMMAND ----------
 
-manhattan_ranked.filter(F.col("duration_rank") <= 4).select(
-    "pickup_borough",
+shared_ranked.filter(F.col("distance_rank") <= 1).select(
+    "service_type",
     "trip_id",
-    "ride_duration_mins",
-    "duration_rank",
-).orderBy("duration_rank").show(truncate=False)
+    "trip_distance_miles",
+    "distance_rank",
+).show(truncate=False)
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### Break ties deterministically with a secondary sort
+# MAGIC ### Add a tie-breaker so `row_number()` returns a consistent result
 # MAGIC
-# MAGIC When `row_number()` must return the same 4 rows on every run, add a unique tie-breaker column such as `trip_id.asc()` to `orderBy()`
+# MAGIC Because trips `20` and `96` have the same distance (`8.87` miles), `row_number()` has no rule for which trip gets `1` and which gets `2`. Add `F.col("trip_id").asc()` as a second `orderBy()` column so trip `20` always gets `distance_row_number = 1`.
 
 # COMMAND ----------
 
-deterministic_duration_window = Window.partitionBy("pickup_borough").orderBy(
-    F.col("ride_duration_mins").desc(),
+consistent_distance_window = Window.partitionBy("service_type").orderBy(
+    F.col("trip_distance_miles").desc(),
     F.col("trip_id").asc(),
 )
 
-manhattan_deterministic = (
+(
     trip_enriched
-    .filter(F.col("pickup_borough") == "Manhattan")
-    .withColumn("duration_row_number", F.row_number().over(deterministic_duration_window))
+    .filter(F.col("service_type") == "SHARED")
+    .withColumn("distance_row_number", F.row_number().over(consistent_distance_window))
+    .filter(F.col("distance_row_number") <= 1)
+    .select("service_type", "trip_id", "trip_distance_miles", "distance_row_number")
+    .show(truncate=False)
 )
-
-manhattan_deterministic.filter(F.col("duration_row_number") <= 4).select(
-    "pickup_borough",
-    "trip_id",
-    "ride_duration_mins",
-    "duration_row_number",
-).orderBy("duration_row_number").show(truncate=False)
 
 # COMMAND ----------
 
 # DBTITLE 1,Section 3 - NULL sort placement
 # MAGIC %md
-# MAGIC ## 3. Control `NULL` placement in window ordering
+# MAGIC ## 3. Control `NULL` placement when sorting
 # MAGIC
-# MAGIC **Question:** When ordering Manhattan trips by earliest `trip_date` or highest `tip_amount`, how do we control whether `NULL` values appear first or last?
-# MAGIC
-# MAGIC Spark's default `NULL` placement depends on the sort direction:
+# MAGIC **Question:** In the `STANDARD` service type, trips `103`, `105`, and `106` have a `NULL` `trip_distance_miles`. Where do those `NULL` rows appear when we rank from shortest to longest (`asc()`) vs longest to shortest (`desc()`)?
 # MAGIC
 # MAGIC | Method | Sort order | `NULL` placement |
 # MAGIC |---|---|---|
@@ -169,89 +161,91 @@ manhattan_deterministic.filter(F.col("duration_row_number") <= 4).select(
 # MAGIC | `desc_nulls_first()` | Largest to smallest | **First** |
 # MAGIC | `desc_nulls_last()` | Largest to smallest | **Last** (explicit) |
 # MAGIC
-# MAGIC ### Default `asc()` — `NULL` dates appear first
+# MAGIC ### Default `asc()` — `NULL` distances appear first
 # MAGIC
-# MAGIC In Manhattan, trips `101`, `104`, and `106` have a `NULL` `trip_date`. With `asc()`, they receive ranks `1` to `3`.
+# MAGIC If you want the shortest `STANDARD` trips and use `.asc()`, the 3 `NULL` rows take ranks `1`, `2`, and `3`.
 
 # COMMAND ----------
 
-asc_default_window = Window.partitionBy("pickup_borough").orderBy(
-    F.col("trip_date").asc(),
+asc_default_window = Window.partitionBy("service_type").orderBy(
+    F.col("trip_distance_miles").asc(),
     F.col("trip_id").asc(),
 )
 
 (
     trip_enriched
-    .filter(F.col("pickup_borough") == "Manhattan")
-    .withColumn("date_row_number", F.row_number().over(asc_default_window))
-    .select("pickup_borough", "trip_id", "trip_date", "date_row_number")
-    .orderBy("date_row_number")
+    .filter(F.col("service_type") == "STANDARD")
+    .withColumn("distance_row_number", F.row_number().over(asc_default_window))
+    .select("service_type", "trip_id", "trip_distance_miles", "distance_row_number")
+    .orderBy("distance_row_number")
     .show(6, truncate=False)
 )
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### `asc_nulls_last()` — earliest dated trips appear first
+# MAGIC ### `asc_nulls_last()` — shortest known distances appear first
+# MAGIC
+# MAGIC Use `asc_nulls_last()` to push `NULL` distances to the bottom so real shortest trips rank first.
 
 # COMMAND ----------
 
-asc_nulls_last_window = Window.partitionBy("pickup_borough").orderBy(
-    F.col("trip_date").asc_nulls_last(),
+asc_nulls_last_window = Window.partitionBy("service_type").orderBy(
+    F.col("trip_distance_miles").asc_nulls_last(),
     F.col("trip_id").asc(),
 )
 
 (
     trip_enriched
-    .filter(F.col("pickup_borough") == "Manhattan")
-    .withColumn("date_row_number", F.row_number().over(asc_nulls_last_window))
-    .select("pickup_borough", "trip_id", "trip_date", "date_row_number")
-    .orderBy("date_row_number")
+    .filter(F.col("service_type") == "STANDARD")
+    .withColumn("distance_row_number", F.row_number().over(asc_nulls_last_window))
+    .select("service_type", "trip_id", "trip_distance_miles", "distance_row_number")
+    .orderBy("distance_row_number")
     .show(6, truncate=False)
 )
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### `desc_nulls_last()` — highest known tips appear first
+# MAGIC ### `desc_nulls_last()` — longest known distances appear first
 # MAGIC
-# MAGIC In Manhattan, trip `106` has a `NULL` `tip_amount`. Both `desc()` and `desc_nulls_last()` place `NULL` tips at the bottom.
+# MAGIC Both `desc()` and `desc_nulls_last()` place `NULL` distances at the bottom.
 
 # COMMAND ----------
 
-desc_nulls_last_window = Window.partitionBy("pickup_borough").orderBy(
-    F.col("tip_amount").desc_nulls_last(),
+desc_nulls_last_window = Window.partitionBy("service_type").orderBy(
+    F.col("trip_distance_miles").desc_nulls_last(),
     F.col("trip_id").asc(),
 )
 
 (
     trip_enriched
-    .filter(F.col("pickup_borough") == "Manhattan")
-    .withColumn("tip_row_number", F.row_number().over(desc_nulls_last_window))
-    .select("pickup_borough", "trip_id", "tip_amount", "tip_row_number")
-    .orderBy("tip_row_number")
-    .show(5, truncate=False)
+    .filter(F.col("service_type") == "STANDARD")
+    .withColumn("distance_row_number", F.row_number().over(desc_nulls_last_window))
+    .select("service_type", "trip_id", "trip_distance_miles", "distance_row_number")
+    .orderBy("distance_row_number")
+    .show(6, truncate=False)
 )
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### `desc_nulls_first()` — `NULL` tips appear first
+# MAGIC ### `desc_nulls_first()` — `NULL` distances appear first
 
 # COMMAND ----------
 
-desc_nulls_first_window = Window.partitionBy("pickup_borough").orderBy(
-    F.col("tip_amount").desc_nulls_first(),
+desc_nulls_first_window = Window.partitionBy("service_type").orderBy(
+    F.col("trip_distance_miles").desc_nulls_first(),
     F.col("trip_id").asc(),
 )
 
 (
     trip_enriched
-    .filter(F.col("pickup_borough") == "Manhattan")
-    .withColumn("tip_row_number", F.row_number().over(desc_nulls_first_window))
-    .select("pickup_borough", "trip_id", "tip_amount", "tip_row_number")
-    .orderBy("tip_row_number")
-    .show(5, truncate=False)
+    .filter(F.col("service_type") == "STANDARD")
+    .withColumn("distance_row_number", F.row_number().over(desc_nulls_first_window))
+    .select("service_type", "trip_id", "trip_distance_miles", "distance_row_number")
+    .orderBy("distance_row_number")
+    .show(6, truncate=False)
 )
 
 # COMMAND ----------
@@ -262,7 +256,7 @@ desc_nulls_first_window = Window.partitionBy("pickup_borough").orderBy(
 # MAGIC
 # MAGIC - To select the Top-N rows per group, compute a ranking column over a partitioned window and then `.filter()` on that rank.
 # MAGIC - `row_number() <= N` returns at most `N` rows per group; `rank() <= N` keeps all rows tied at the cutoff.
-# MAGIC - Add a unique secondary sort key (such as `trip_id.asc()`) to `orderBy()` so `row_number()` breaks ties deterministically.
-# MAGIC - `asc()` places `NULL`s first by default, and `desc()` places `NULL`s last by default. Use `asc_nulls_last()`, `desc_nulls_first()`, or `desc_nulls_last()` to make `NULL` placement explicit.
+# MAGIC - Add a unique tie-breaker column (such as `trip_id.asc()`) to `orderBy()` so `row_number()` returns a consistent result when values tie.
+# MAGIC - `asc()` places `NULL`s first by default, and `desc()` places `NULL`s last by default. Use `asc_nulls_last()`, `desc_nulls_first()`, or `desc_nulls_last()` to control `NULL` placement explicitly.
 # MAGIC
 # MAGIC **Next:** `10 - Sampling`
