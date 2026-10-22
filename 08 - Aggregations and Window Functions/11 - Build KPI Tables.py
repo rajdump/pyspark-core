@@ -1,25 +1,30 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 11 - Build KPI Tables
 # MAGIC
-# MAGIC Write-only: three managed `kpi_*` Delta tables for Module 9.
-# MAGIC
-# MAGIC Both managed tables (`trip_enriched`, `trip_driver_assignment`).
+# MAGIC Earlier lessons grouped trips, ranked rows, and drew samples. This lesson writes three managed KPI tables from those patterns for Module 9.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Apply the module patterns to write three managed `kpi_*` tables
+# MAGIC - Apply the module patterns to write three managed `kpi_*` tables.
+
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ##### LOAD: `trip_enriched` and `trip_driver_assignment`
+# MAGIC ## Setup
 # MAGIC
-# MAGIC Load the two managed tables created in Module 7:
+# MAGIC Attach **all-purpose compute**.
 # MAGIC
-# MAGIC - `trip_enriched` — used for the daily and pickup-zone KPIs
-# MAGIC - `trip_driver_assignment` — used for the driver productivity KPI
+# MAGIC Load the two managed tables created in Module 7 (Notebook `07`):
 # MAGIC
-# MAGIC We also check the source row counts before building the KPI tables.
+# MAGIC - `rideshare_dev.processed.trip_enriched` — 106 rows, one per trip; used for the daily and pickup-zone KPIs
+# MAGIC - `rideshare_dev.processed.trip_driver_assignment` — 100 rows, one per (`driver_id`, `trip_id`); used for the driver productivity KPI
+# MAGIC
+# MAGIC The next cell checks those source row counts before building the KPI tables.
 
 # COMMAND ----------
 
@@ -39,7 +44,7 @@ print(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### 1. What does daily trip activity look like?
+# MAGIC ## 1. What does daily trip activity look like?
 # MAGIC
 # MAGIC Finance wants a daily view of trip activity so it can compare volume,
 # MAGIC revenue, payouts, distance, and ride duration across days.
@@ -73,7 +78,7 @@ print(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ##### `1a: Keep dated trips and aggregate by day`
+# MAGIC ### Keep dated trips and aggregate by day
 # MAGIC
 # MAGIC First, remove rows where `trip_date` is NULL.
 # MAGIC
@@ -98,7 +103,7 @@ kpi_daily_trip_summary = dated_trip.groupBy("trip_date").agg(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ##### `1b: Preview the daily KPI`
+# MAGIC ### Preview the daily KPI
 # MAGIC
 # MAGIC Sort the result by `trip_date` so we can inspect the daily values in
 # MAGIC calendar order.
@@ -112,7 +117,7 @@ kpi_daily_trip_summary.orderBy("trip_date").show(14, truncate=False)
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ##### `1c: Write the daily KPI table`
+# MAGIC ### Write the daily KPI table
 # MAGIC
 # MAGIC Save the result as the managed table:
 # MAGIC
@@ -127,7 +132,7 @@ kpi_daily_trip_summary.write.mode("overwrite").saveAsTable(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ##### `1d: Verify the daily KPI`
+# MAGIC ### Verify the daily KPI
 # MAGIC
 # MAGIC Read the saved table back and verify its row count.
 # MAGIC
@@ -143,7 +148,7 @@ print(f"kpi_daily_trip_summary: {daily_out.count()} rows")  # expect 14
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### 2. Which pickup zones generate the most business?
+# MAGIC ## 2. Which pickup zones generate the most business?
 # MAGIC
 # MAGIC Operations wants to compare performance across pickup zones.
 # MAGIC
@@ -193,7 +198,7 @@ print(f"kpi_daily_trip_summary: {daily_out.count()} rows")  # expect 14
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ##### `2a: Aggregate by pickup zone`
+# MAGIC ### Aggregate by pickup zone
 # MAGIC
 # MAGIC Group the trips by:
 # MAGIC
@@ -231,7 +236,7 @@ kpi_zone_performance = trip_enriched.groupBy(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ##### `2b: Preview the zone KPI`
+# MAGIC ### Preview the zone KPI
 # MAGIC
 # MAGIC Sort by `pickup_borough` and `pickup_zone` so the output is easy to
 # MAGIC inspect.
@@ -248,7 +253,7 @@ kpi_zone_performance.orderBy(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ##### `2c: Write the zone KPI table`
+# MAGIC ### Write the zone KPI table
 # MAGIC
 # MAGIC Save the result as the managed table:
 # MAGIC
@@ -263,7 +268,7 @@ kpi_zone_performance.write.mode("overwrite").saveAsTable(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ##### `2d: Verify the zone KPI`
+# MAGIC ### Verify the zone KPI
 # MAGIC
 # MAGIC Read the saved table back and verify its row count.
 # MAGIC
@@ -279,7 +284,7 @@ print(f"kpi_zone_performance: {zone_out.count()} rows")  # expect 20
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### 3. Which drivers cover the most distance?
+# MAGIC ## 3. Which drivers cover the most distance?
 # MAGIC
 # MAGIC Fleet operations wants a productivity summary for every driver.
 # MAGIC
@@ -311,7 +316,7 @@ print(f"kpi_zone_performance: {zone_out.count()} rows")  # expect 20
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ##### `3a: Aggregate by driver`
+# MAGIC ### Aggregate by driver
 # MAGIC
 # MAGIC Group the trips by `driver_id` and calculate one productivity row for each
 # MAGIC driver.
@@ -333,7 +338,7 @@ driver_agg = trip_driver_assignment.groupBy("driver_id").agg(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ##### `3b: Rank drivers by total distance`
+# MAGIC ### Rank drivers by total distance
 # MAGIC
 # MAGIC The DataFrame now contains **one row per driver**.
 # MAGIC
@@ -354,7 +359,7 @@ kpi_driver_productivity = driver_agg.withColumn(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ##### `3c: Preview the driver KPI`
+# MAGIC ### Preview the driver KPI
 # MAGIC
 # MAGIC Sort by `distance_dense_rank` so the drivers with the greatest total
 # MAGIC distance appear first.
@@ -374,7 +379,7 @@ kpi_driver_productivity.orderBy(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ##### `3d: Write the driver KPI table`
+# MAGIC ### Write the driver KPI table
 # MAGIC
 # MAGIC Save the result as the managed table:
 # MAGIC
@@ -389,7 +394,7 @@ kpi_driver_productivity.write.mode("overwrite").saveAsTable(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ##### `3e: Verify the driver KPI`
+# MAGIC ### Verify the driver KPI
 # MAGIC
 # MAGIC Read the saved table back and verify its row count.
 # MAGIC
@@ -405,7 +410,7 @@ print(f"kpi_driver_productivity: {driver_out.count()} rows")  # expect 12
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Output
+# MAGIC ## Key Takeaways
 # MAGIC
 # MAGIC This notebook created three analytics-ready KPI tables:
 # MAGIC
