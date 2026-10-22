@@ -24,7 +24,7 @@
 # MAGIC
 # MAGIC Attach **all-purpose compute**.
 # MAGIC
-# MAGIC This notebook uses `rideshare_dev.processed.trip_enriched` created in Module 7 (Notebook `07`), which contains 106 rows (one row per trip).
+# MAGIC This notebook uses `rideshare_dev.processed.trip_enriched` created in Module 7, **07 - Build Unified Curated Tables**, which contains 106 rows (one row per trip).
 # MAGIC
 # MAGIC Three trips (`103`, `105`, and `106`) have a `NULL` `trip_distance_miles`.
 

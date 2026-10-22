@@ -19,7 +19,7 @@
 # MAGIC
 # MAGIC Attach **all-purpose compute**.
 # MAGIC
-# MAGIC Load the two managed tables created in Module 7 (Notebook `07`):
+# MAGIC Load the two managed tables created in Module 7, **07 - Build Unified Curated Tables**:
 # MAGIC
 # MAGIC - `rideshare_dev.processed.trip_enriched` — 106 rows, one per trip; used for the daily and pickup-zone KPIs
 # MAGIC - `rideshare_dev.processed.trip_driver_assignment` — 100 rows, one per (`driver_id`, `trip_id`); used for the driver productivity KPI
