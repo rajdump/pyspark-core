@@ -2,27 +2,20 @@
 # MAGIC %md
 # MAGIC # 01 - Dual API Foundations and When to Choose
 # MAGIC
-# MAGIC Choose among `%sql`, `spark.table`, `spark.sql`→DataFrame, and DF→temp view.
-# MAGIC No `GROUP BY`.
-# MAGIC
-# MAGIC `trip_enriched`.
+# MAGIC Query the same table with SQL and with the DataFrame API, and move results between them.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Choose among direct `%sql`, `spark.table`, `spark.sql`→DataFrame, and
-# MAGIC   DF→`createOrReplaceTempView` for a given task
+# MAGIC - Query a table with `%sql`.
+# MAGIC - Load a table with `spark.table()`.
+# MAGIC - Run SQL from Python with `spark.sql()`.
+# MAGIC - Query a DataFrame with SQL using `createOrReplaceTempView()`.
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Setup — load `trip_enriched`
+# MAGIC ## Setup
 # MAGIC
-# MAGIC We'll use `rideshare_dev.processed.trip_enriched` throughout — **106** trips,
-# MAGIC one row per `trip_id`. Load it as a DataFrame now so it is ready when we
-# MAGIC switch to the DataFrame API.
-# MAGIC
-# MAGIC Module 2 `06 - Querying DataFrames with SQL` introduced `%sql`,
-# MAGIC `spark.sql`, and temp views. Here we apply those patterns to Unity Catalog
-# MAGIC tables and compare the entry points side by side.
+# MAGIC Load `rideshare_dev.processed.trip_enriched` as a DataFrame. Expect 106 rows.
 
 # COMMAND ----------
 
@@ -35,13 +28,11 @@ print(f"trip_enriched: {trip_enriched.count()} rows")  # expect 106
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 1. Direct SQL on a Unity Catalog table
+# MAGIC ## 1. Query a table with `%sql`
 # MAGIC
-# MAGIC Because `trip_enriched` is a Unity Catalog table, `%sql` can query its
-# MAGIC three-part name (`catalog.schema.table`) directly — no DataFrame or temp
-# MAGIC view:
+# MAGIC A saved table can be queried directly by its full name, `rideshare_dev.processed.trip_enriched`. You don't need to load a DataFrame first.
 # MAGIC
-# MAGIC `rideshare_dev.processed.trip_enriched`
+# MAGIC The next two cells list the tables in the schema and show the table's columns.
 
 # COMMAND ----------
 
@@ -65,13 +56,9 @@ print(f"trip_enriched: {trip_enriched.count()} rows")  # expect 106
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 2. Same projection via DataFrame API
+# MAGIC ## 2. Run the same query with the DataFrame API
 # MAGIC
-# MAGIC Return the same four columns through the Setup DataFrame. The data has not
-# MAGIC changed — only the API used to express the query has changed.
-# MAGIC
-# MAGIC SQL used `SELECT` and `LIMIT`; the DataFrame API uses `.select()` and
-# MAGIC `.limit()`.
+# MAGIC Select the same four columns with `.select()` and `.limit()`. The data is the same; only the syntax changes.
 
 # COMMAND ----------
 
@@ -85,15 +72,11 @@ trip_enriched.select(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 3. SQL → DataFrame bridge
+# MAGIC ## 3. Run SQL from Python with `spark.sql()`
 # MAGIC
-# MAGIC `%sql` is convenient when the entire cell stays in SQL. Use `spark.sql(...)`
-# MAGIC when you want to write the query in SQL and continue with the result in
-# MAGIC Python — it returns a DataFrame.
+# MAGIC `%sql` works well when everything stays in SQL. Use `spark.sql()` when you want to write the query in SQL but keep working with the result in Python. It returns a DataFrame.
 # MAGIC
-# MAGIC Keep only trips with a known `tip_amount`.
-# MAGIC
-# MAGIC **Expected:** **104** rows.
+# MAGIC This query keeps only trips that have a tip. Expect 104 rows.
 
 # COMMAND ----------
 
@@ -111,24 +94,9 @@ known_tips.limit(5).show()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 4. Row-level `CASE WHEN`
+# MAGIC ## 4. Add a column with `CASE WHEN`
 # MAGIC
-# MAGIC We'll classify `tip_amount` into a new `tip_amount_band` column. This is a
-# MAGIC **row-level transformation**, so the dataset remains at **106** rows.
-# MAGIC
-# MAGIC These are absolute tip-amount bands, not the percentage-based `tip_band`
-# MAGIC used earlier in Module 6.
-# MAGIC
-# MAGIC | Condition | `tip_amount_band` |
-# MAGIC |---|---|
-# MAGIC | `tip_amount IS NULL` | `no_data` |
-# MAGIC | `tip_amount = 0` | `zero` |
-# MAGIC | `tip_amount <= 3` | `low` |
-# MAGIC | `tip_amount <= 6` | `medium` |
-# MAGIC | Otherwise | `high` |
-# MAGIC
-# MAGIC **Expected distribution:** `zero` **26** · `low` **40** · `medium` **20** ·
-# MAGIC `high` **18** · `no_data` **2**
+# MAGIC Create a `tip_amount_band` column in SQL. The next section builds the same column in PySpark.
 
 # COMMAND ----------
 
@@ -149,12 +117,11 @@ known_tips.limit(5).show()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 5. DataFrame → SQL bridge
+# MAGIC ## 5. Query a DataFrame with SQL
 # MAGIC
-# MAGIC Create the same `tip_amount_band` with `F.when(...)`, then register the
-# MAGIC DataFrame as the session temp view `trip_tip_band`. `%sql` can query that
-# MAGIC name even though the transform was built in PySpark (`%sql` resolves names,
-# MAGIC not Python variables).
+# MAGIC Build the same column with `F.when()`.
+# MAGIC
+# MAGIC `%sql` can't see Python variables, so it can't query this DataFrame directly. Register it as a temp view named `trip_tip_band` to give it a name SQL can use.
 
 # COMMAND ----------
 
@@ -181,44 +148,23 @@ print("Temp view registered: trip_tip_band")
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 6. When to choose
+# MAGIC ## 6. When to use each option
 # MAGIC
-# MAGIC | You want to… | Use | Why |
-# MAGIC |---|---|---|
-# MAGIC | Explore a UC table interactively | `%sql` + UC name | Table already has a SQL name |
-# MAGIC | Load then chain DF transforms | `spark.table("...")` | Load once; DF API for the rest |
-# MAGIC | Write SQL; keep result in Python | `spark.sql(...)` → DF | SQL query; DF for pipeline |
-# MAGIC | Query a DF with no catalog name | temp view → `%sql` | Session SQL name for the DF |
-# MAGIC
-# MAGIC ### Broader: SQL vs DataFrame for your logic
-# MAGIC
-# MAGIC | SQL works especially well for | DataFrame API works especially well for |
+# MAGIC | You want to… | Use |
 # MAGIC |---|---|
-# MAGIC | Ad-hoc exploration; stakeholder collaboration | Dynamic columns; programmatic pipelines |
-# MAGIC | `QUALIFY`, CTEs, `PIVOT`/`UNPIVOT` (concise SQL) | Runtime logic (loops over columns) |
-# MAGIC | Quick validation against known contracts | Refactoring and IDE-assisted development |
-# MAGIC | Shared with analysts who do not write Python | Unit-testable transforms (Module 16) |
-# MAGIC
-# MAGIC Both APIs can express equivalent Spark transformations.
-# MAGIC
-# MAGIC `06 - End-to-End SQL Pipeline` rebuilds the
-# MAGIC Module 8 KPI contracts in Spark SQL.
+# MAGIC | Explore a saved table quickly | `%sql` |
+# MAGIC | Load a table and continue in Python | `spark.table()` |
+# MAGIC | Write SQL but continue in Python | `spark.sql()` |
+# MAGIC | Query a DataFrame with SQL | `createOrReplaceTempView()` + `%sql` |
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Summary
+# MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC The same Spark data can move between SQL and the DataFrame API without
-# MAGIC changing the underlying dataset.
+# MAGIC - `%sql` queries a saved table by name.
+# MAGIC - `spark.table()` loads a table as a DataFrame.
+# MAGIC - `spark.sql()` runs SQL and returns a DataFrame.
+# MAGIC - `createOrReplaceTempView()` lets SQL query a DataFrame.
 # MAGIC
-# MAGIC - `%sql` → work directly in SQL
-# MAGIC - `spark.table(...)` → start from a catalog table in the DataFrame API
-# MAGIC - `spark.sql(...)` → write SQL and keep the result as a DataFrame
-# MAGIC - `createOrReplaceTempView(...)` → expose a DataFrame to SQL
-# MAGIC
-# MAGIC You also used SQL `CASE WHEN` for a row-level transformation without
-# MAGIC changing the dataset grain.
-# MAGIC
-# MAGIC **Next:** `02 - SQL Joins, Aggregations, and Filtering` adds SQL joins,
-# MAGIC `GROUP BY`, and `HAVING`.
+# MAGIC **Next:** `02 - SQL Joins, Aggregations, and Filtering`
