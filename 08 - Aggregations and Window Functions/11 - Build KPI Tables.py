@@ -52,7 +52,9 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # MAGIC - average trip distance
 # MAGIC - average ride duration
 # MAGIC
-# MAGIC Some trips have no `trip_date`, so they can't be assigned to a day. Remove them first, then group the remaining trips by `trip_date`.
+# MAGIC Some trips have no `trip_date`. If we group them as-is, Spark puts them in a separate `NULL` group, which isn't a real day.
+# MAGIC
+# MAGIC So remove those trips first, then group the rest by `trip_date`.
 
 # COMMAND ----------
 
@@ -122,7 +124,9 @@ print(f"kpi_daily_trip_summary: {daily_out.count()} rows")  # expect 14
 # MAGIC
 # MAGIC Tip percentage is the zone's total tips divided by its total base fare, × 100. If a zone's total base fare is 0, the result is NULL.
 # MAGIC
-# MAGIC This uses all trips, including a few with missing fare, tip, or distance values. `sum` and `avg` skip missing values, so those trips still count in the number of trips.
+# MAGIC All trips are included in the zone summary, even when some values are `NULL`.
+# MAGIC
+# MAGIC `count("*")` counts every trip. `sum()` and `avg()` skip only the `NULL` values in the column they're calculating.
 
 # COMMAND ----------
 
