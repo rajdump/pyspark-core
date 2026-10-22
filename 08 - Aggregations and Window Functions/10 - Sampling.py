@@ -128,7 +128,7 @@ stratified_sample.groupBy("service_type").count().orderBy("service_type").show(t
 
 # DBTITLE 1,Section 3 - randomSplit()
 # MAGIC %md
-# MAGIC ## 3. `randomSplit()` — Split a DataFrame into multiple subsets
+# MAGIC ## 3. `randomSplit()` — Split rows into separate parts
 # MAGIC
 # MAGIC **Question:** `sample()` and `sampleBy()` each return one set of rows. How do we split `trip_enriched` into two separate parts, about 70% and 30%, with no trip appearing in both?
 
