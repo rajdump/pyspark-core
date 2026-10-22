@@ -6,15 +6,18 @@
 # MAGIC %md
 # MAGIC # 10 - Sampling
 # MAGIC
-# MAGIC Before running a calculation across an entire dataset, you may want to inspect a smaller subset of rows or split the data into separate subsets.
+# MAGIC Production datasets can contain millions or billions of rows. During development, validation, or data-quality checks, processing the entire dataset every time may be unnecessary. 
 # MAGIC
-# MAGIC In this lesson, you will use `sample()`, `sampleBy()`, and `randomSplit()` on `trip_enriched` to draw repeatable samples using a fixed `seed`.
+# MAGIC A smaller, random subset is often enough to inspect the data, test pipeline logic, or prepare data for downstream analysis.
+# MAGIC
+# MAGIC In this lesson, you'll draw random subsets from `trip_enriched`
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Draw an approximate random fraction of rows with `sample()` and use a `seed` for repeatable results.
-# MAGIC - Sample specific fractions from each group with `sampleBy()`, and explain what happens to omitted group keys.
-# MAGIC - Split a DataFrame into weighted subsets with `randomSplit()`.
+# MAGIC - Use `sample()` to select a random portion of rows from a DataFrame, such as about 10%.
+# MAGIC - Use `sampleBy()` to select a different portion from each group, and see that any group you don't list is left out.
+# MAGIC - Use `randomSplit()` to divide a DataFrame into separate parts, such as about 70% and 30%, with no row appearing in both.
+# MAGIC - Use a `seed` so you get the same random rows each time you rerun the code.
 
 # COMMAND ----------
 
@@ -36,13 +39,13 @@ print("trip_enriched rows:", trip_enriched.count())
 
 # DBTITLE 1,Section 1 - sample()
 # MAGIC %md
-# MAGIC ## 1. `sample()` — Draw a random fraction of rows
+# MAGIC ## 1. `sample()` — Pick a random portion of rows
 # MAGIC
-# MAGIC **Question:** How do we select an approximate 10% sample of trips for a quick spot-check, and get the same rows every time we run the query?
+# MAGIC **Question:** How do we pick about 10% of trips at random for a quick look, and get the same trips every time we rerun the code?
 # MAGIC
-# MAGIC - `withReplacement=False` ensures each trip can be selected at most once.
-# MAGIC - `fraction=0.1` aims for about 10% of the rows (it is a per-row probability, not an exact row count).
-# MAGIC - `seed=42` makes the random selection repeatable on the same input data.
+# MAGIC - `withReplacement=False` — a trip can appear only once in the sample.
+# MAGIC - `fraction=0.1` — each row has a 10% chance of being picked, so the result is *about* 10%, not exactly 10%.
+# MAGIC - `seed=42` — returns the same rows on every run, as long as the input data hasn't changed.
 
 # COMMAND ----------
 
@@ -87,11 +90,11 @@ sampled_trips_rerun.select(
 
 # DBTITLE 1,Section 2 - sampleBy()
 # MAGIC %md
-# MAGIC ## 2. `sampleBy()` — Sample specific fractions per group
+# MAGIC ## 2. `sampleBy()` — Pick a different portion from each group
 # MAGIC
-# MAGIC **Question:** `sample()` selects rows across the whole table without looking at `service_type`. How do we sample each `service_type` at its own rate and exclude `UNKNOWN` trips?
+# MAGIC **Question:** `sample()` picks rows from the whole table without considering `service_type`. How do we pick a different percentage from each `service_type`, and leave out `UNKNOWN` trips?
 # MAGIC
-# MAGIC First, check the total number of trips in each `service_type`.
+# MAGIC First, count the trips in each `service_type`.
 
 # COMMAND ----------
 
@@ -100,7 +103,9 @@ trip_enriched.groupBy("service_type").count().orderBy("service_type").show(trunc
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Pass a `fractions` dictionary to `sampleBy()` with the sampling rate for each `service_type`. Any key omitted from `fractions` (such as `"UNKNOWN"`) receives a sampling fraction of `0` and is excluded.
+# MAGIC Pass a `fractions` dictionary to `sampleBy()`. Each key is a `service_type`, and its value specifies the probability of selecting each trip of that type. For example, `0.2` means each trip has a 20% chance of being selected, not that exactly 20% of trips will be returned.
+# MAGIC
+# MAGIC Any `service_type` missing from the dictionary, such as `"UNKNOWN"`, has a sampling fraction of `0`, so its trips are excluded.
 
 # COMMAND ----------
 
@@ -125,7 +130,7 @@ stratified_sample.groupBy("service_type").count().orderBy("service_type").show(t
 # MAGIC %md
 # MAGIC ## 3. `randomSplit()` — Split a DataFrame into multiple subsets
 # MAGIC
-# MAGIC **Question:** `sample()` and `sampleBy()` return a single subset. How do we split `trip_enriched` into two separate subsets (approximately 70% and 30%)?
+# MAGIC **Question:** `sample()` and `sampleBy()` each return one set of rows. How do we split `trip_enriched` into two separate parts, about 70% and 30%, with no trip appearing in both?
 
 # COMMAND ----------
 
@@ -141,9 +146,10 @@ print("30% subset rows:", trips_30.count())
 # MAGIC %md
 # MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC - `sample(withReplacement, fraction, seed)` selects an approximate fraction of rows from a DataFrame.
-# MAGIC - `sampleBy(col, fractions, seed)` samples each group key at its own rate; any key omitted from `fractions` gets a rate of `0`.
-# MAGIC - `randomSplit(weights, seed)` divides a DataFrame into non-overlapping subsets using the given weights.
-# MAGIC - Sampling fractions and split weights are probabilistic, so row counts are approximate; pass a `seed` to get repeatable results for the same input.
+# MAGIC - Use `sample()` to pick a random portion of rows, for example about 10%.
+# MAGIC - Use `sampleBy()` to pick a different portion from each group. Groups not listed in `fractions` are skipped.
+# MAGIC - Use `randomSplit()` to divide rows into separate parts, for example about 70% and 30%. Each row lands in exactly one part.
+# MAGIC - All three pick rows by chance, so counts are close to your target but not exact.
+# MAGIC - Add a `seed` to get the same rows every time you rerun, as long as the data hasn't changed.
 # MAGIC
 # MAGIC **Next:** `11 - Build KPI Tables`
