@@ -4,13 +4,13 @@
 # environment_version = "6"
 # ///
 # MAGIC %md
-# MAGIC # 11 - Build KPI Tables
+# MAGIC ## 11 - Build KPI Tables
 # MAGIC
-# MAGIC Earlier lessons grouped trips, ranked rows, and drew samples. This lesson writes three managed KPI tables from those patterns for Module 9.
+# MAGIC Earlier lessons showed how to calculate metrics such as the total tip amount and the average trip distance. Those results stayed in memory. This lesson writes them into three managed KPI tables for Module 9.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Apply the module patterns to write three managed `kpi_*` tables.
+# MAGIC - Write three managed `kpi_*` tables to store metrics that earlier lessons only calculated in memory.
 
 # COMMAND ----------
 
