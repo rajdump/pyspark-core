@@ -2,22 +2,20 @@
 # MAGIC %md
 # MAGIC # 03 - SQL Pivot, Unpivot, and Sampling
 # MAGIC
-# MAGIC Reshape trip counts between rows and columns with SQL, and take a random sample of a table.
+# MAGIC Use Spark SQL to reshape trip counts between rows and columns, then sample trip records.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Turn row values into columns with `PIVOT`.
-# MAGIC - Replace missing pivot values with `0`.
-# MAGIC - Turn columns back into rows with `UNPIVOT`.
-# MAGIC - Take a random sample with `TABLESAMPLE`.
+# MAGIC - Turn service types into columns with `PIVOT`.
+# MAGIC - Replace missing counts with `COALESCE`.
+# MAGIC - Turn service type columns back into rows with `UNPIVOT`.
+# MAGIC - Sample rows with `TABLESAMPLE`.
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Setup
 # MAGIC
-# MAGIC Load `rideshare_dev.processed.trip_enriched`. Expect 106 rows.
-# MAGIC
-# MAGIC This notebook counts trips by `pickup_borough` and `service_type`.
+# MAGIC Use `trip_enriched`, which contains **106 trips**, to count trips by pickup borough and service type.
 
 # COMMAND ----------
 
@@ -30,17 +28,9 @@ print(f"trip_enriched: {trip_enriched.count()} rows")  # expect 106
 # MAGIC %md
 # MAGIC ## 1. Count trips by borough and service type
 # MAGIC
-# MAGIC `GROUP BY` returns one row for each borough and service type pair that has at least one trip. A pair with no trips doesn't appear at all.
+# MAGIC Count trips for each existing combination of `pickup_borough` and `service_type`.
 # MAGIC
-# MAGIC For example, the Bronx has `STANDARD`, `XL`, and `SHARED` trips but no `PREMIUM` or `UNKNOWN` trips, so it appears in only three rows:
-# MAGIC
-# MAGIC | pickup_borough | service_type | trip_count |
-# MAGIC |---|---|---:|
-# MAGIC | Bronx | SHARED | 1 |
-# MAGIC | Bronx | STANDARD | 6 |
-# MAGIC | Bronx | XL | 3 |
-# MAGIC
-# MAGIC Expect 18 rows.
+# MAGIC `GROUP BY` returns **18 rows**. Combinations with no trips are absent from the result.
 
 # COMMAND ----------
 
@@ -58,15 +48,9 @@ print(f"trip_enriched: {trip_enriched.count()} rows")  # expect 106
 # MAGIC %md
 # MAGIC ## 2. Turn service types into columns with `PIVOT`
 # MAGIC
-# MAGIC `PIVOT` returns one row per borough and one column for each `service_type` listed in `IN (...)`. Each cell holds the trip count for that borough and service type.
+# MAGIC Use `PIVOT` to put the five service types into separate columns and count trips for each borough.
 # MAGIC
-# MAGIC Every pair now has a cell. A pair with no trips gets NULL:
-# MAGIC
-# MAGIC | pickup_borough | STANDARD | PREMIUM | XL | SHARED | UNKNOWN |
-# MAGIC |---|---:|---:|---:|---:|---:|
-# MAGIC | Bronx | 6 | NULL | 3 | 1 | NULL |
-# MAGIC
-# MAGIC Expect 5 rows, one per borough, with `pickup_borough` and 5 service type columns.
+# MAGIC The result has **5 rows, one per borough**. When a borough has no trips for a listed service type, its count is `NULL`.
 
 # COMMAND ----------
 
@@ -91,17 +75,11 @@ print(f"trip_enriched: {trip_enriched.count()} rows")  # expect 106
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 3. Replace NULL with `0` and save the result as a temp view
+# MAGIC ## 3. Replace missing counts with `0`
 # MAGIC
-# MAGIC Wrap each service type column in `COALESCE(..., 0)` so a pair with no trips shows `0` instead of NULL.
+# MAGIC Use `COALESCE()` to show `0` instead of `NULL` for service types with no trips in a borough.
 # MAGIC
-# MAGIC `CREATE OR REPLACE TEMP VIEW` saves the result as `borough_service_wide`, so later cells can query it by name. The view exists only for the current session.
-# MAGIC
-# MAGIC The first cell creates the view. The second cell queries it:
-# MAGIC
-# MAGIC | pickup_borough | STANDARD | PREMIUM | XL | SHARED | UNKNOWN |
-# MAGIC |---|---:|---:|---:|---:|---:|
-# MAGIC | Bronx | 6 | 0 | 3 | 1 | 0 |
+# MAGIC The first SQL cell creates a temporary view named `borough_service_wide`. The next cell queries that view to display the updated counts. The view is available in the current Spark session.
 
 # COMMAND ----------
 
@@ -142,23 +120,11 @@ print(f"trip_enriched: {trip_enriched.count()} rows")  # expect 106
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 4. Turn columns back into rows with `UNPIVOT`
+# MAGIC ## 4. Turn service type columns back into rows with `UNPIVOT`
 # MAGIC
-# MAGIC `UNPIVOT` turns the five service type columns back into rows. Each row has a `service_type` and its `trip_count`.
+# MAGIC `UNPIVOT` converts the five service type columns into two columns: `service_type` and `trip_count`.
 # MAGIC
-# MAGIC The Bronx now has five rows, including the two service types with no trips:
-# MAGIC
-# MAGIC | pickup_borough | service_type | trip_count |
-# MAGIC |---|---|---:|
-# MAGIC | Bronx | PREMIUM | 0 |
-# MAGIC | Bronx | SHARED | 1 |
-# MAGIC | Bronx | STANDARD | 6 |
-# MAGIC | Bronx | UNKNOWN | 0 |
-# MAGIC | Bronx | XL | 3 |
-# MAGIC
-# MAGIC Expect 25 rows: 5 boroughs × 5 service types. Step 1 returned 18 rows because pairs with no trips were missing.
-# MAGIC
-# MAGIC This is why Step 3 replaces NULL with `0`. `UNPIVOT` skips NULL cells by default, so unpivoting the Step 2 result would return 18 rows again.
+# MAGIC The result has **25 rows** (5 boroughs × 5 service types), including combinations with a count of `0`. By default, `UNPIVOT` excludes `NULL` values; replacing them with `0` in Step 3 keeps those combinations in the result.
 
 # COMMAND ----------
 
@@ -181,11 +147,11 @@ print(f"trip_enriched: {trip_enriched.count()} rows")  # expect 106
 # MAGIC %md
 # MAGIC ## 5. Take a random sample with `TABLESAMPLE`
 # MAGIC
-# MAGIC `TABLESAMPLE (25 PERCENT)` returns a random sample of about 25% of the rows. The percentage is approximate, so the row count isn't exactly a quarter of 106.
+# MAGIC `TABLESAMPLE (25 PERCENT)` samples approximately 25% of the trips. The number of rows returned is not guaranteed to be exactly one quarter of the input.
 # MAGIC
-# MAGIC Expect roughly 25 rows. The exact count and the rows themselves change each time you run the cell.
+# MAGIC Expect roughly 25 rows. The query has no seed, so the count and the sampled rows change each time you run it.
 # MAGIC
-# MAGIC To get the same rows on every run, add `REPEATABLE (seed)` after `TABLESAMPLE (...)`. In PySpark, pass a seed to `.sample()`, as in Module 8 `10 - Sampling`.
+# MAGIC To get the same rows on each run, add `REPEATABLE (seed)`. This works as long as the table hasn't changed.
 
 # COMMAND ----------
 
@@ -208,7 +174,6 @@ print(f"trip_enriched: {trip_enriched.count()} rows")  # expect 106
 # MAGIC | `UNPIVOT` | Row with `trip_count` of `0` |
 # MAGIC
 # MAGIC - `UNPIVOT` skips NULL cells by default, so replace NULL with `0` first if you want every pair as a row.
-# MAGIC - A temp view stores a result under a name that later `%sql` cells can query.
-# MAGIC - `TABLESAMPLE` returns an approximate random sample. Add `REPEATABLE (seed)` to get the same rows each run.
+# MAGIC - `TABLESAMPLE` returns an approximate random sample. Add `REPEATABLE (seed)` to get the same rows on each run.
 # MAGIC
 # MAGIC **Next:** `04 - SQL Windows and QUALIFY`
