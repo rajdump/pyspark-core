@@ -50,7 +50,7 @@ print(f"kpi_daily_trip_summary: {kpi_daily.count()} rows")  # expect 14
 # MAGIC
 # MAGIC ### 1. Rank zones by total tip
 # MAGIC
-# MAGIC `ROW_NUMBER()` numbers the zones in each borough, starting at 1 for the highest `total_tip`. `PARTITION BY pickup_borough` restarts the numbering for each borough.
+# MAGIC `ROW_NUMBER()` ranks the zones in each borough, starting at 1 for the highest `total_tip`. `PARTITION BY pickup_borough` restarts the ranking for each borough.
 # MAGIC
 # MAGIC Expect 20 rows, one per zone.
 
