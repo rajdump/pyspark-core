@@ -6,48 +6,25 @@
 # MAGIC %md
 # MAGIC # 04 - SQL Windows and QUALIFY
 # MAGIC
-# MAGIC Window `OVER` + `QUALIFY`, and running totals / `LAG` on daily KPI grain.
+# MAGIC Rewrite Module 8 window patterns in Spark SQL, and filter window results with `QUALIFY`.
 # MAGIC
-# MAGIC `kpi_zone_performance`, `kpi_daily_trip_summary`.
+# MAGIC Part 1 ranks zones within each borough, from `06 - Window Functions Fundamentals`. Part 2 calculates a running total, from `07 - Running Totals and Window Frames`, and compares each day with the previous day, from `08 - Lag and Lead`. `QUALIFY` is the new piece. The DataFrame API has no `.qualify()` method; in Module 8 you added the rank column, then filtered it with `.filter()`.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Rank and filter with window `OVER` + `QUALIFY`
-# MAGIC - Compute running totals / `LAG` on daily KPI grain
+# MAGIC - Rank rows within groups with `ROW_NUMBER() OVER (...)`.
+# MAGIC - Keep the top rows in each group with `QUALIFY`.
+# MAGIC - Calculate a running total with a window frame.
+# MAGIC - Compare each row with the previous one using `LAG`.
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Setup — load the KPI tables
+# MAGIC ## Setup
 # MAGIC
-# MAGIC This notebook uses two KPI tables created in Module 8.
+# MAGIC This notebook uses two KPI tables that Module 8 already built:
 # MAGIC
-# MAGIC Module 8 `06 - Window Functions Fundamentals` introduced ranking windows,
-# MAGIC `07 - Running Totals and Window Frames` covered running totals, and
-# MAGIC `08 - Lag and Lead` covered `LAG`.
-# MAGIC Here we apply those patterns with Spark SQL.
-# MAGIC
-# MAGIC The `kpi_zone_performance` table contains one row for each combination of
-# MAGIC `pickup_borough` and `pickup_zone` (**20** rows). Each row includes
-# MAGIC aggregated zone metrics such as `total_tip` and `trip_count`. We will
-# MAGIC compare zones within the same borough and rank them from highest to
-# MAGIC lowest based on these metrics.
-# MAGIC
-# MAGIC | pickup_borough | pickup_zone | total_tip | trip_count |
-# MAGIC |---|---|---:|---:|
-# MAGIC | Bronx | Zone A | 50 | 8 |
-# MAGIC | Bronx | Zone B | 30 | 5 |
-# MAGIC
-# MAGIC The `kpi_daily_trip_summary` table contains one row for each `trip_date`
-# MAGIC (**14** rows). Each row includes `total_distance_miles` for that day. We
-# MAGIC will order these daily records by date to calculate the running distance,
-# MAGIC bring in the previous day's distance with `LAG`, and measure the
-# MAGIC day-over-day change.
-# MAGIC
-# MAGIC | trip_date | total_distance_miles |
-# MAGIC |---|---:|
-# MAGIC | day 1 | 20 |
-# MAGIC | day 2 | 10 |
-# MAGIC | day 3 | 15 |
+# MAGIC - `kpi_zone_performance`: one row per borough and pickup zone, with zone metrics such as `total_tip`. Expect 20 rows.
+# MAGIC - `kpi_daily_trip_summary`: one row per `trip_date`, with `total_distance_miles` for that day. Expect 14 rows.
 
 # COMMAND ----------
 
@@ -68,13 +45,9 @@ print(f"kpi_daily_trip_summary: {kpi_daily.count()} rows")  # expect 14
 # MAGIC
 # MAGIC ### 1. Rank zones by total tip
 # MAGIC
-# MAGIC | pickup_borough | pickup_zone | total_tip | rn |
-# MAGIC |---|---|---:|---:|
-# MAGIC | Bronx | Zone A | 50 | 1 |
-# MAGIC | Bronx | Zone B | 30 | 2 |
-# MAGIC | Bronx | Zone C | 10 | 3 |
+# MAGIC `ROW_NUMBER()` numbers the zones in each borough, starting at 1 for the highest `total_tip`. `PARTITION BY pickup_borough` restarts the numbering for each borough.
 # MAGIC
-# MAGIC **Expected:** **20 rows**.
+# MAGIC Expect 20 rows, one per zone.
 
 # COMMAND ----------
 
@@ -93,16 +66,11 @@ print(f"kpi_daily_trip_summary: {kpi_daily.count()} rows")  # expect 14
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### 2. Keep the Top 2 zones with `QUALIFY`
+# MAGIC ### 2. Keep the top 2 zones with `QUALIFY`
 # MAGIC
-# MAGIC | pickup_borough | pickup_zone | total_tip | rn |
-# MAGIC |---|---|---:|---:|
-# MAGIC | Bronx | Zone A | 50 | 1 |
-# MAGIC | Bronx | Zone B | 30 | 2 |
+# MAGIC `QUALIFY` filters rows on the result of a window function, the same way `HAVING` filters on the result of an aggregate. Here it keeps the zones ranked 1 and 2 in each borough.
 # MAGIC
-# MAGIC Zone C (`rn` 3) is gone — no outer subquery needed.
-# MAGIC
-# MAGIC **Expected:** **9 rows** (Staten Island has only one zone).
+# MAGIC Expect 9 rows: two zones for each borough, except Staten Island, which has only one zone.
 
 # COMMAND ----------
 
@@ -125,31 +93,13 @@ print(f"kpi_daily_trip_summary: {kpi_daily.count()} rows")  # expect 14
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### 3. Same Top-N with a subquery
+# MAGIC ### 3. Write the same top-2 filter with a subquery
 # MAGIC
-# MAGIC | form | filter |
-# MAGIC |---|---|
-# MAGIC | `QUALIFY` | in the same query |
-# MAGIC | subquery | `WHERE rn <= 2` outside |
+# MAGIC This query keeps the same top 2 zones without `QUALIFY`. `WHERE` can't filter on a window function in the same query, so the subquery calculates `rn` first, and the outer query filters with `WHERE rn <= 2`.
 # MAGIC
-# MAGIC In Databricks, the `QUALIFY` clause is a way to keep Top-N results. If your
-# MAGIC SQL engine doesn't support `QUALIFY`, or if you need the `rn` column for
-# MAGIC later use, consider using a subquery.
+# MAGIC `QUALIFY` does the same filtering in one query, without the extra subquery.
 # MAGIC
-# MAGIC <br>
-# MAGIC
-# MAGIC ```sql
-# MAGIC WITH ranked AS (
-# MAGIC   SELECT ..., ROW_NUMBER() OVER (...) AS rn
-# MAGIC   FROM kpi_zone_performance
-# MAGIC )
-# MAGIC SELECT *
-# MAGIC FROM ranked
-# MAGIC WHERE rn <= 2
-# MAGIC -- later you could also: JOIN other_table ON ... using ranked
-# MAGIC ```
-# MAGIC
-# MAGIC **Expected:** same **9 rows**.
+# MAGIC Expect the same 9 rows.
 
 # COMMAND ----------
 
@@ -176,16 +126,9 @@ print(f"kpi_daily_trip_summary: {kpi_daily.count()} rows")  # expect 14
 # MAGIC
 # MAGIC ### 4. Running distance total
 # MAGIC
-# MAGIC | trip_date | total_distance_miles | running_distance |
-# MAGIC |---|---:|---:|
-# MAGIC | day 1 | 20 | 20 |
-# MAGIC | day 2 | 10 | 30 |
-# MAGIC | day 3 | 5 | 35 |
+# MAGIC `SUM(...) OVER (ORDER BY trip_date ...)` adds each day's distance to the total of all earlier days. The frame `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` covers every row from the first day up to the current day.
 # MAGIC
-# MAGIC Frame: `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`.
-# MAGIC
-# MAGIC **Expected:** **14 rows**; running distance
-# MAGIC **21.35 → 113.34 → … → 793.20**.
+# MAGIC Expect 14 rows. `running_distance` starts at 21.35, then 113.34, and ends at 793.20.
 
 # COMMAND ----------
 
@@ -203,18 +146,13 @@ print(f"kpi_daily_trip_summary: {kpi_daily.count()} rows")  # expect 14
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### 5. Previous day with `LAG`
+# MAGIC ### 5. Compare with the previous day using `LAG`
 # MAGIC
-# MAGIC | trip_date | total_distance_miles | prev_day | distance_change |
-# MAGIC |---|---:|---:|---:|
-# MAGIC | day 1 | 20 | NULL | NULL |
-# MAGIC | day 2 | 10 | 20 | −10 |
-# MAGIC | day 3 | 15 | 10 | +5 |
+# MAGIC `LAG(total_distance_miles, 1)` returns the previous day's distance. Subtracting it from the current day's distance gives `distance_change`.
 # MAGIC
-# MAGIC Day 1 has no previous row, so `prev_day` and `distance_change` are NULL.
+# MAGIC The first day has no previous row, so its `prev_day` and `distance_change` are NULL.
 # MAGIC
-# MAGIC **Expected:** `distance_change` begins with NULL, then
-# MAGIC **+70.64, −61.99, +25.52, ...**
+# MAGIC Expect `distance_change` to start with NULL, then 70.64, −61.99, 25.52.
 
 # COMMAND ----------
 
@@ -235,19 +173,13 @@ print(f"kpi_daily_trip_summary: {kpi_daily.count()} rows")  # expect 14
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### 6. Direction from `distance_change`
+# MAGIC ### 6. Label the direction of change
 # MAGIC
-# MAGIC | `distance_change` | `direction` |
-# MAGIC |---|---|
-# MAGIC | NULL | `n/a` |
-# MAGIC | greater than 0 | `up` |
-# MAGIC | less than 0 | `down` |
-# MAGIC | equal to 0 | `flat` |
+# MAGIC A `CASE` expression labels each day `up`, `down`, or `flat` based on `distance_change`. The inner query calculates `distance_change`, and the outer query labels it.
 # MAGIC
-# MAGIC Check NULL first so day 1 is `n/a`. Inner query builds
-# MAGIC `distance_change`; outer query applies `CASE`.
+# MAGIC The NULL check comes first. Otherwise, the first day's NULL `distance_change` would fail every comparison and fall through to `ELSE 'flat'`.
 # MAGIC
-# MAGIC **Expected:** same 14 daily rows with a `direction` label.
+# MAGIC Expect 14 rows. The first day is labeled `n/a`.
 
 # COMMAND ----------
 
@@ -282,23 +214,11 @@ print(f"kpi_daily_trip_summary: {kpi_daily.count()} rows")  # expect 14
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Summary
+# MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC **Part 1 — rank zones**
+# MAGIC - `ROW_NUMBER() OVER (PARTITION BY ... ORDER BY ...)` numbers rows within each group.
+# MAGIC - `QUALIFY` filters on window function results in the same query. Without it, calculate the window in a subquery and filter with `WHERE`.
+# MAGIC - A running total is a windowed `SUM` with the frame `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`.
+# MAGIC - `LAG` returns the previous row's value. The first row gets NULL, so check for NULL first in any `CASE` that uses it.
 # MAGIC
-# MAGIC | step | pattern |
-# MAGIC |---|---|
-# MAGIC | Rank within a borough | `ROW_NUMBER() OVER (PARTITION BY ... ORDER BY ...)` |
-# MAGIC | Keep Top-N in one query | `QUALIFY ... <= N` |
-# MAGIC | Same Top-N when you need `rn` later | subquery / CTE + `WHERE rn <= N` |
-# MAGIC
-# MAGIC **Part 2 — track distance**
-# MAGIC
-# MAGIC | step | pattern |
-# MAGIC |---|---|
-# MAGIC | Running total | windowed `SUM` + `ROWS` frame |
-# MAGIC | Previous day | `LAG` → `distance_change` |
-# MAGIC | Label the change | `CASE` → `up` / `down` / `flat` / `n/a` |
-# MAGIC
-# MAGIC **Next:** `05 - CTEs and Parameterized SQL` — named query steps and safe
-# MAGIC SQL parameters.
+# MAGIC **Next:** `05 - CTEs and Parameterized SQL`
