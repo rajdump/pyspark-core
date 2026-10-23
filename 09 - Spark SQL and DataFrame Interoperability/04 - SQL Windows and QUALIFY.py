@@ -8,7 +8,11 @@
 # MAGIC
 # MAGIC Rewrite Module 8 window patterns in Spark SQL, and filter window results with `QUALIFY`.
 # MAGIC
-# MAGIC Part 1 ranks zones within each borough, from `06 - Window Functions Fundamentals`. Part 2 calculates a running total, from `07 - Running Totals and Window Frames`, and compares each day with the previous day, from `08 - Lag and Lead`. `QUALIFY` is the new piece. The DataFrame API has no `.qualify()` method; in Module 8 you added the rank column, then filtered it with `.filter()`.
+# MAGIC In this lesson, Part 1 ranks zones within each borough, from Module 8 `06 - Window Functions Fundamentals`.
+# MAGIC
+# MAGIC Part 2 calculates a running total from `07 - Running Totals and Window Frames` and compares each day with the previous day from `08 - Lag and Lead`.
+# MAGIC
+# MAGIC `QUALIFY` is the new piece. The DataFrame API has no `.qualify()` method; in Module 8, you added the rank column, then filtered it with `.filter()`.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
@@ -16,6 +20,7 @@
 # MAGIC - Keep the top rows in each group with `QUALIFY`.
 # MAGIC - Calculate a running total with a window frame.
 # MAGIC - Compare each row with the previous one using `LAG`.
+
 # COMMAND ----------
 
 # MAGIC %md
