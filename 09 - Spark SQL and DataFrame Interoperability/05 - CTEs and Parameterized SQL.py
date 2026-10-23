@@ -22,7 +22,7 @@
 # MAGIC
 # MAGIC Load `rideshare_dev.processed.trip_enriched`. Expect 106 rows.
 # MAGIC
-# MAGIC This notebook compares each borough's total tip with the fleet total, first across all trips and then day by day for one borough.
+# MAGIC This notebook compares each borough's total tip with the fleet total, then repeats that share for one borough.
 
 # COMMAND ----------
 
@@ -163,60 +163,39 @@ for borough in boroughs:
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 5. Combine CTEs and named parameters
+# MAGIC ## 5. CTEs with a named parameter
 # MAGIC
-# MAGIC This applies the Section 2 share to each day, for one borough:
+# MAGIC This is the Section 4 share, written with CTEs instead of nested subqueries. `:borough` filters `borough_tips` only. `fleet_total` still sums every trip.
 # MAGIC
-# MAGIC - `borough_daily`: total tip per `trip_date` for the borough passed in `:borough`.
-# MAGIC - `fleet_daily`: total tip per `trip_date` across all boroughs.
-# MAGIC
-# MAGIC The `LEFT JOIN` keeps every date from `fleet_daily`. On a day with no trips from the borough, `borough_tip` would be NULL.
-# MAGIC
-# MAGIC `:min_tip` sets the minimum tip required for a trip to be included. `COALESCE(tip_amount, 0)` treats a NULL tip as `0` when applying this filter. With `min_tip` set to `0`, every dated trip is kept. Trips without a `trip_date` are left out of both CTEs.
-# MAGIC
-# MAGIC Expect 14 rows, one per date. A share of 100% means all tips that day came from the borough, as on 2026-03-01.
+# MAGIC Expect one row per run: Manhattan at 43.7% and Queens at 11.2%.
 
 # COMMAND ----------
 
-daily_share_sql = """
-WITH borough_daily AS (
+cte_share_sql = """
+WITH borough_tips AS (
   SELECT
-    trip_date,
-    max(pickup_borough) as pickup_borough,
-    SUM(tip_amount) AS borough_tip
+    pickup_borough,
+    SUM(tip_amount) AS total_tip
   FROM rideshare_dev.processed.trip_enriched
   WHERE pickup_borough = :borough
-    AND trip_date IS NOT NULL
-    AND COALESCE(tip_amount, 0) >= :min_tip
-  GROUP BY trip_date
+  GROUP BY pickup_borough
 ),
-fleet_daily AS (
-  SELECT
-    trip_date,
-    SUM(tip_amount) AS fleet_tip
+fleet_total AS (
+  SELECT SUM(tip_amount) AS fleet_tip
   FROM rideshare_dev.processed.trip_enriched
-  WHERE trip_date IS NOT NULL
-    AND COALESCE(tip_amount, 0) >= :min_tip
-  GROUP BY trip_date
 )
 SELECT
-  f.trip_date,
-  pickup_borough,
-  b.borough_tip,
+  b.pickup_borough,
+  b.total_tip,
   f.fleet_tip,
-  ROUND(100 * b.borough_tip / NULLIF(f.fleet_tip, 0), 1) AS tip_share_pct
-FROM fleet_daily AS f
-LEFT JOIN borough_daily AS b
-  ON f.trip_date = b.trip_date
-ORDER BY f.trip_date
+  ROUND(100 * b.total_tip / NULLIF(f.fleet_tip, 0), 1) AS tip_share_pct
+FROM borough_tips AS b
+CROSS JOIN fleet_total AS f
 """
 
-manhattan_daily = spark.sql(  # noqa: F821
-    daily_share_sql,
-    args={"borough": "Manhattan", "min_tip": 0},
-)
-print(f"manhattan_daily: {manhattan_daily.count()} rows")  # expect 14
-manhattan_daily.show(14, truncate=False)
+for borough in ["Manhattan", "Queens"]:
+    result = spark.sql(cte_share_sql, args={"borough": borough})  # noqa: F821
+    result.show()
 
 # COMMAND ----------
 
