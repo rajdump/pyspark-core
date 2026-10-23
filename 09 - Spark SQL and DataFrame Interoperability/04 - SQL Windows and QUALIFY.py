@@ -131,7 +131,9 @@ print(f"kpi_daily_trip_summary: {kpi_daily.count()} rows")  # expect 14
 # MAGIC
 # MAGIC ### 4. Running distance total
 # MAGIC
-# MAGIC `SUM(...) OVER (ORDER BY trip_date ...)` adds each day's distance to the total of all earlier days. The frame `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` covers every row from the first day up to the current day.
+# MAGIC `SUM(...) OVER (ORDER BY trip_date ...)` adds each day's distance to the total of all earlier days. 
+# MAGIC
+# MAGIC The frame `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` covers every row from the first day up to the current day.
 # MAGIC
 # MAGIC Expect 14 rows. `running_distance` starts at 21.35, then 113.34, and ends at 793.20.
 
