@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 03 - SQL Pivot, Unpivot, and Sampling
 # MAGIC
@@ -10,6 +14,7 @@
 # MAGIC - Replace missing counts with `COALESCE`.
 # MAGIC - Turn service type columns back into rows with `UNPIVOT`.
 # MAGIC - Sample rows with `TABLESAMPLE`.
+
 # COMMAND ----------
 
 # MAGIC %md
@@ -162,16 +167,10 @@ print(f"trip_enriched: {trip_enriched.count()} rows")  # expect 106
 # MAGIC %md
 # MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC How a borough and service type pair with no trips appears at each step:
+# MAGIC - SQL `PIVOT` has no `GROUP BY`. It groups by every column the inner query selects except the pivot column and the aggregated column, so select only the columns you need. PySpark defines the grouping column with `.groupBy()`.
+# MAGIC - SQL `COALESCE` and PySpark `.fillna(0)` can replace missing pivot counts with `0`.
+# MAGIC - SQL `UNPIVOT` excludes `NULL` values by default, while PySpark `.unpivot()` keeps them. Use `UNPIVOT INCLUDE NULLS` to keep them in SQL.
+# MAGIC - SQL `TABLESAMPLE (25 PERCENT)` and PySpark `.sample(fraction=0.25)` both sample approximately 25% of the rows. Use `REPEATABLE (42)` in SQL or `seed=42` in PySpark for repeatability.
 # MAGIC
-# MAGIC | Step | Pair with no trips |
-# MAGIC |---|---|
-# MAGIC | `GROUP BY` | No row |
-# MAGIC | `PIVOT` | NULL cell |
-# MAGIC | `COALESCE` | `0` |
-# MAGIC | `UNPIVOT` | Row with `trip_count` of `0` |
-# MAGIC
-# MAGIC - `UNPIVOT` skips NULL cells by default, so replace NULL with `0` first if you want every pair as a row.
-# MAGIC - `TABLESAMPLE` returns an approximate random sample. `REPEATABLE (seed)` makes it repeatable on an unchanged table.
 # MAGIC
 # MAGIC **Next:** `04 - SQL Windows and QUALIFY`
