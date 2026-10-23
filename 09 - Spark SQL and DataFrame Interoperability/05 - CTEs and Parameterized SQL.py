@@ -121,7 +121,7 @@ print(f"trip_enriched: {trip_enriched.count()} rows")  # expect 106
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 4. Pass a value with a named parameter
+# MAGIC ## 4. Nested subqueries with a named parameter
 # MAGIC
 # MAGIC To execute the same SQL with different values, use a named parameter like `:borough` in the query and provide its value through `args`. In PySpark, you use a Python variable in the filter.
 # MAGIC
