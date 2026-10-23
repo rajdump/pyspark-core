@@ -14,6 +14,7 @@
 # MAGIC - Combine several CTEs in one query.
 # MAGIC - Pass values into SQL with named parameters such as `:borough`.
 # MAGIC - Use CTEs and named parameters together.
+
 # COMMAND ----------
 
 # MAGIC %md
@@ -22,6 +23,7 @@
 # MAGIC Load `rideshare_dev.processed.trip_enriched`. Expect 106 rows.
 # MAGIC
 # MAGIC This notebook compares each borough's total tip with the fleet total, first across all trips and then day by day for one borough.
+
 # COMMAND ----------
 
 trip_enriched = spark.table("rideshare_dev.processed.trip_enriched")  # noqa: F821
@@ -31,13 +33,12 @@ print(f"trip_enriched: {trip_enriched.count()} rows")  # expect 106
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 1. Name a query step with a CTE
+# MAGIC ## 1. Common Table Expressions
 # MAGIC
 # MAGIC **How much total tip did each borough collect?**
 # MAGIC
-# MAGIC `WITH borough_tips AS (...)` names the result of the `GROUP BY` query. The final `SELECT` then reads from `borough_tips` like a table.
-# MAGIC
 # MAGIC Expect 5 rows, one per borough.
+
 # COMMAND ----------
 
 # MAGIC %sql
@@ -62,11 +63,10 @@ print(f"trip_enriched: {trip_enriched.count()} rows")  # expect 106
 # MAGIC The query defines two CTEs:
 # MAGIC
 # MAGIC - `borough_tips`: total tip per borough.
-# MAGIC - `fleet_total`: total tip across all trips, in a single row.
-# MAGIC
-# MAGIC Because `fleet_total` has one row, `CROSS JOIN` adds the fleet total to every borough row. The final `SELECT` then calculates `tip_share_pct`. `NULLIF(f.fleet_tip, 0)` returns NULL instead of dividing by zero.
+# MAGIC - `fleet_total`: total tip across all trips.
 # MAGIC
 # MAGIC Expect 5 rows, one per borough. The percentages show each borough's share of the fleet's total tip.
+
 # COMMAND ----------
 
 # MAGIC %sql
@@ -95,9 +95,8 @@ print(f"trip_enriched: {trip_enriched.count()} rows")  # expect 106
 # MAGIC %md
 # MAGIC ## 3. Write the same query with nested subqueries
 # MAGIC
-# MAGIC This query returns the same 5 rows without CTEs. The borough totals and the fleet total are written as subqueries inside `FROM`.
-# MAGIC
-# MAGIC The result is identical. The difference is organization: CTEs name each step and list the steps in order, which usually makes multi-step SQL easier to read and change.
+# MAGIC Without CTEs, SQL can use subqueries inside FROM to build the same result. 
+
 # COMMAND ----------
 
 # MAGIC %sql
@@ -124,15 +123,10 @@ print(f"trip_enriched: {trip_enriched.count()} rows")  # expect 106
 # MAGIC %md
 # MAGIC ## 4. Pass a value with a named parameter
 # MAGIC
-# MAGIC `:borough` is a named parameter, a placeholder in the SQL text. `spark.sql(borough_sql, args={"borough": "Manhattan"})` supplies its value when the query runs.
-# MAGIC
-# MAGIC The `WHERE pickup_borough = :borough` filter is inside the borough subquery only, so `fleet_tip` still covers every trip.
-# MAGIC
-# MAGIC The first cell runs the query for Manhattan. The second cell runs the same SQL for each borough in a list.
-# MAGIC
-# MAGIC Use named parameters instead of an f-string that pastes the value into the SQL text. Spark keeps a parameter's value separate from the query, which protects against SQL injection.
+# MAGIC To execute the same SQL with different values, use a named parameter like `:borough` in the query and provide its value through `args`. In PySpark, you use a Python variable in the filter.
 # MAGIC
 # MAGIC Expect one row per run: Manhattan at 43.7% and Queens at 11.2%.
+
 # COMMAND ----------
 
 borough_sql = """
@@ -181,6 +175,7 @@ for borough in boroughs:
 # MAGIC `:min_tip` sets the minimum tip required for a trip to be included. `COALESCE(tip_amount, 0)` treats a NULL tip as `0` when applying this filter. With `min_tip` set to `0`, every dated trip is kept. Trips without a `trip_date` are left out of both CTEs.
 # MAGIC
 # MAGIC Expect 14 rows, one per date. A share of 100% means all tips that day came from the borough, as on 2026-03-01.
+
 # COMMAND ----------
 
 daily_share_sql = """
