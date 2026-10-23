@@ -11,6 +11,7 @@
 # MAGIC - Summarize rows with `GROUP BY`.
 # MAGIC - Filter grouped results with `HAVING`.
 # MAGIC - Find rows with no match using `NOT EXISTS`.
+
 # COMMAND ----------
 
 # MAGIC %md
@@ -230,7 +231,7 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 7. Find trips with no driver using `NOT EXISTS`
+# MAGIC ## 7. Find trips with no driver
 # MAGIC
 # MAGIC `NOT EXISTS` keeps a trip when the subquery finds no matching `trip_id` in `trip_driver_assignment`.
 # MAGIC
