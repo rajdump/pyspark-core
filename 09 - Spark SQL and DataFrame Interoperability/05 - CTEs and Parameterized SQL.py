@@ -165,9 +165,7 @@ for borough in boroughs:
 # MAGIC %md
 # MAGIC ## 5. CTEs with a named parameter
 # MAGIC
-# MAGIC This is the Section 4 share, written with CTEs instead of nested subqueries. `:borough` filters `borough_tips` only. `fleet_total` still sums every trip.
-# MAGIC
-# MAGIC Expect one row per run: Manhattan at 43.7% and Queens at 11.2%.
+# MAGIC This Section written with CTEs instead of nested subqueries. 
 
 # COMMAND ----------
 
@@ -202,8 +200,7 @@ for borough in ["Manhattan", "Queens"]:
 # MAGIC %md
 # MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC - A CTE (`WITH name AS (...)`) names a query step, so later steps can read it like a table.
-# MAGIC - Several CTEs can be chained in one query. Each step has a name and appears in order, unlike nested subqueries.
-# MAGIC - Named parameters (`:name` with `args={...}`) pass values into SQL when the query runs. Use them instead of f-strings: they keep values separate from the SQL text and protect against SQL injection.
+# MAGIC - SQL uses CTEs to define named query steps, while PySpark uses DataFrame variables. A CTE can be reused within its defining SQL statement, whereas a DataFrame variable can be reused across notebook cells.
+# MAGIC - SQL named parameters `(:borough)` eceive values through args. In PySpark, Python variables can supply values directly to `.filter()` expressions.
 # MAGIC
 # MAGIC **Next:** `06 - End-to-End SQL Pipeline` calculates the same three Module 8 KPIs in Spark SQL.
