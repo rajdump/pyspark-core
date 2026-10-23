@@ -147,11 +147,9 @@ print(f"trip_enriched: {trip_enriched.count()} rows")  # expect 106
 # MAGIC %md
 # MAGIC ## 5. Take a random sample with `TABLESAMPLE`
 # MAGIC
-# MAGIC `TABLESAMPLE (25 PERCENT)` samples approximately 25% of the trips. The number of rows returned is not guaranteed to be exactly one quarter of the input.
+# MAGIC `TABLESAMPLE (25 PERCENT)` returns roughly 25% of the trips, so expect about 25 rows. Without a seed, each run can return a different sample.
 # MAGIC
-# MAGIC Expect roughly 25 rows. The query has no seed, so the count and the sampled rows change each time you run it.
-# MAGIC
-# MAGIC To get the same rows on each run, add `REPEATABLE (seed)`. This works as long as the table hasn't changed.
+# MAGIC Add `REPEATABLE (seed)` to get the same sample on each run while the table is unchanged.
 
 # COMMAND ----------
 
@@ -174,6 +172,6 @@ print(f"trip_enriched: {trip_enriched.count()} rows")  # expect 106
 # MAGIC | `UNPIVOT` | Row with `trip_count` of `0` |
 # MAGIC
 # MAGIC - `UNPIVOT` skips NULL cells by default, so replace NULL with `0` first if you want every pair as a row.
-# MAGIC - `TABLESAMPLE` returns an approximate random sample. Add `REPEATABLE (seed)` to get the same rows on each run.
+# MAGIC - `TABLESAMPLE` returns an approximate random sample. `REPEATABLE (seed)` makes it repeatable on an unchanged table.
 # MAGIC
 # MAGIC **Next:** `04 - SQL Windows and QUALIFY`
