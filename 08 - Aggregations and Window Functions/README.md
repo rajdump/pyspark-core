@@ -55,8 +55,8 @@ KPI column formulas: see Shared paths and assets below.
 `11 - Build KPI Tables.py` writes Unity Catalog managed Delta tables with
 `.mode("overwrite").saveAsTable(...)`. Module 9
 `04 - SQL Windows and QUALIFY.py` reads the daily and zone tables. Module 9
-`06 - End-to-End SQL Pipeline.py` rebuilds all three KPI contracts in Spark
-SQL from the source tables (read-only).
+`06 - End-to-End SQL Pipeline.py` calculates the same three KPIs in Spark
+SQL from the source tables. It only runs the queries.
 
 | Table | Grain / rows | Source |
 |---|---|---|

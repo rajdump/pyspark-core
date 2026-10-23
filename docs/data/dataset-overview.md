@@ -304,8 +304,8 @@ managed `kpi_*` tables (`saveAsTable`).
 (session temp views only).
 [Module 9 README](../../09%20-%20Spark%20SQL%20and%20DataFrame%20Interoperability/README.md).
 
-Notebook **06** rebuilds the three Module 8 KPI contracts in Spark SQL from
-the Module 7 tables — read-only.
+Notebook **06** calculates the same three Module 8 KPIs in Spark SQL from
+the Module 7 tables. It only runs the queries.
 
 ### Module 10 — Delta Lake Foundations
 

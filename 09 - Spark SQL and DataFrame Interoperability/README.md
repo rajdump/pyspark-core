@@ -19,7 +19,7 @@ By the end of this module, you'll be able to:
   totals / `LAG` on daily KPI grain
 - Compose multi-step logic with CTEs and safe named `:params` (not
   f-string SQL)
-- Rebuild Module 8 KPI contracts in Spark SQL (read-only; no writes)
+- Rebuild the three Module 8 KPI calculations in Spark SQL
 
 ## Prerequisites
 
@@ -53,8 +53,10 @@ Module 8 [`README.md`](../08%20-%20Aggregations%20and%20Window%20Functions/READM
 | Reads | Unity Catalog managed tables listed above |
 | Writes | **None** to managed tables — session temp views only (`03 - SQL Pivot, Unpivot, and Sampling.py`) |
 
-`06 - End-to-End SQL Pipeline.py` rebuilds the three KPI contracts in Spark
-SQL from `trip_enriched` and `trip_driver_assignment`. Read-only — no writes.
+`06 - End-to-End SQL Pipeline.py` calculates the same three Module 8 KPIs
+in Spark SQL from `trip_enriched` and `trip_driver_assignment`. It only
+runs the queries; it does not write `kpi_daily_trip_summary`,
+`kpi_zone_performance`, or `kpi_driver_productivity`.
 
 **Cleanup:** Module 5 `99 - Rideshare Project Cleanup and Reset.py` Level 4
 drops these managed tables with the rest of `rideshare_dev`. This module
@@ -201,21 +203,28 @@ params (anti f-string) → CTE + params.
 
 ### Context
 
-Phase II synthesis: rebuild Module 8 KPI contracts in Spark SQL. Read-only.
+Calculate the three Module 8 KPIs in Spark SQL, with the same formulas.
+Queries only.
 
 ### Learning objectives
 
-- Rebuild Module 8 KPI contracts in Spark SQL (read-only; no writes)
+- Rebuild the three Module 8 KPI calculations in Spark SQL
 
 ### Lesson flow
 
-Rebuild daily / zone / driver KPIs in `%sql` (layered steps). No writes.
-Phase II synthesis; next is Module 10 (Phase III).
+Daily summary: drop NULL `trip_date` (**100** rows), then `GROUP BY
+trip_date` (**14**). Zone summary: group by pickup zone, then add
+`tip_percent_of_base` (**20**, all **106** trips). Driver summary: CTE
+`driver_agg` (**12**), then `DENSE_RANK` by total distance. Does not write
+the Module 8 `kpi_*` tables. Formulas: Module 8 Shared paths and assets.
 
 ### Expected state
 
 - Input: `trip_enriched`, `trip_driver_assignment`
-- Output: none — no writes. KPI contracts: Module 8 Shared paths and assets.
+- Output: none — does not write `kpi_daily_trip_summary`,
+  `kpi_zone_performance`, or `kpi_driver_productivity`
+- Expected rows: dated trips **100**; daily **14**; zones **20**; drivers
+  **12**
 
 ### Next
 

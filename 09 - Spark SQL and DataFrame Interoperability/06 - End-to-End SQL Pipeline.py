@@ -2,22 +2,23 @@
 # MAGIC %md
 # MAGIC # 06 - End-to-End SQL Pipeline
 # MAGIC
-# MAGIC Phase II synthesis: rebuild Module 8 KPI contracts in Spark SQL. Read-only.
-# MAGIC
-# MAGIC `trip_enriched`, `trip_driver_assignment`.
+# MAGIC Module 8 `11 - Build KPI Tables` built three KPI tables with the DataFrame API. This notebook calculates the same three KPIs in Spark SQL, with the same formulas. It only runs the queries; it doesn't write any tables.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Rebuild Module 8 KPI contracts in Spark SQL (read-only; no writes)
+# MAGIC - Rebuild the three Module 8 KPI calculations in Spark SQL.
+
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Setup — load source tables
+# MAGIC ## Setup
 # MAGIC
-# MAGIC We'll use two managed tables:
+# MAGIC Load the two managed tables created in Module 7, **07 - Build Unified Curated Tables**:
 # MAGIC
-# MAGIC - `trip_enriched` — daily and pickup-zone KPIs (**106** trips)
-# MAGIC - `trip_driver_assignment` — driver productivity KPI (**100** trips)
+# MAGIC - `rideshare_dev.processed.trip_enriched` — 106 rows, one row per trip.
+# MAGIC - `rideshare_dev.processed.trip_driver_assignment` — 100 rows, one row per `driver_id`, `trip_id`.
+# MAGIC
+# MAGIC The next cell checks those source row counts.
 
 # COMMAND ----------
 
@@ -34,10 +35,7 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # MAGIC %md
 # MAGIC ## 1. What does daily trip activity look like?
 # MAGIC
-# MAGIC Finance wants a daily view of trip activity so it can compare volume,
-# MAGIC revenue, payouts, distance, and ride duration across days.
-# MAGIC
-# MAGIC For each day, we will calculate:
+# MAGIC Finance wants a daily summary of trips. For each day, calculate:
 # MAGIC
 # MAGIC - number of trips
 # MAGIC - total base fare
@@ -47,18 +45,18 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # MAGIC - average trip distance
 # MAGIC - average ride duration
 # MAGIC
-# MAGIC The output grain is **one row per `trip_date`**. The dataset covers
-# MAGIC **14 dated days**, so the result should contain **14 rows**.
+# MAGIC Some trips have no `trip_date`. If we group them as-is, SQL puts them in a separate `NULL` group, which isn't a real day.
 # MAGIC
-# MAGIC Trips **101–106** have a NULL `trip_date`, so we remove them before
-# MAGIC grouping.
+# MAGIC So remove those trips first, then group the rest by `trip_date`.
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ### 1a — Keep dated trips
 # MAGIC
-# MAGIC First, keep only rows where `trip_date` is not NULL.
+# MAGIC Keep only rows where `trip_date` is not NULL.
+# MAGIC
+# MAGIC Expect 100 rows.
 
 # COMMAND ----------
 
@@ -72,9 +70,9 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # MAGIC %md
 # MAGIC ### 1b — Aggregate by day
 # MAGIC
-# MAGIC Same filter, now `GROUP BY trip_date` and calculate the daily measures.
+# MAGIC Use the same `WHERE` filter, then group by `trip_date` and calculate the daily measures. Sort by `trip_date` to see the days in calendar order.
 # MAGIC
-# MAGIC **Expected:** **14 rows**.
+# MAGIC The data covers 14 days, so expect 14 rows.
 
 # COMMAND ----------
 
@@ -98,37 +96,29 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # MAGIC %md
 # MAGIC ## 2. Which pickup zones generate the most business?
 # MAGIC
-# MAGIC Operations wants to compare performance across pickup zones.
+# MAGIC Operations wants to compare pickup zones. For each zone, calculate:
 # MAGIC
-# MAGIC For each pickup zone, we will calculate:
-# MAGIC
-# MAGIC - trip count
+# MAGIC - number of trips
 # MAGIC - total base fare
 # MAGIC - total tips
-# MAGIC - tip percentage (`tip_percent_of_base`)
+# MAGIC - tip percentage
 # MAGIC - average trip distance
 # MAGIC - average ride duration
 # MAGIC
-# MAGIC The output grain is **one row per (`pickup_borough`, `pickup_zone`)**.
-# MAGIC There are **20 pickup zones**, so the result should contain **20 rows**.
+# MAGIC Tip percentage is calculated as total tips divided by total base fare, multiplied by 100. The calculation is performed only when the total base fare is greater than zero; otherwise, the result is `NULL`.
 # MAGIC
-# MAGIC This calculation uses **all 106 trips**. `SUM` and `AVG` skip NULL
-# MAGIC measure values rather than treating them as zero.
+# MAGIC All trips are included in the zone summary, even when some values are `NULL`.
 # MAGIC
-# MAGIC `tip_percent_of_base` is a ratio of **sums**
-# MAGIC (`total_tip / total_base_fare × 100`), not an average of trip-level
-# MAGIC percentages. Apply it only when total base fare is greater than **0**;
-# MAGIC otherwise the result is NULL.
+# MAGIC `COUNT(*)` counts every trip. `SUM()` and `AVG()` skip only the `NULL` values in the column they're calculating.
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ### 2a — Aggregate by pickup zone
 # MAGIC
-# MAGIC Group by `pickup_borough` and `pickup_zone`. Calculate volume and fare
-# MAGIC totals for each zone.
+# MAGIC Group by `pickup_borough` and `pickup_zone`, and calculate the trip count, total base fare, and total tips. Each zone has one `pickup_location_id`, so `MAX(pickup_location_id)` returns that ID.
 # MAGIC
-# MAGIC **Expected:** **20 rows**.
+# MAGIC There are 20 pickup zones, so expect 20 rows.
 
 # COMMAND ----------
 
@@ -147,9 +137,11 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### 2b — Add tip percent and averages
+# MAGIC ### 2b — Add tip percentage and averages
 # MAGIC
-# MAGIC Keep the same grouping. Add `tip_percent_of_base` and the two averages.
+# MAGIC Keep the same grouping, and add `tip_percent_of_base` and the two averages. The `CASE` applies the greater-than-zero check.
+# MAGIC
+# MAGIC Expect the same 20 rows.
 
 # COMMAND ----------
 
@@ -176,31 +168,23 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # MAGIC %md
 # MAGIC ## 3. Which drivers cover the most distance?
 # MAGIC
-# MAGIC Fleet operations wants a productivity summary for every driver.
-# MAGIC
-# MAGIC For each driver, we will calculate:
+# MAGIC Fleet operations wants a productivity summary for each driver. For each driver, calculate:
 # MAGIC
 # MAGIC - number of trips
 # MAGIC - total distance driven
 # MAGIC - average ride duration
 # MAGIC - service types handled
 # MAGIC
-# MAGIC Then rank drivers across the fleet by **total distance driven**.
-# MAGIC
-# MAGIC The source is `trip_driver_assignment` (**100** trips, **12** drivers).
-# MAGIC The output grain is **one row per `driver_id`**.
-# MAGIC
-# MAGIC A CTE holds the per-driver aggregation (`05 - CTEs and Parameterized SQL`).
-# MAGIC The outer query adds `DENSE_RANK` (`04 - SQL Windows and QUALIFY`).
+# MAGIC `COLLECT_SET` gathers each driver's distinct service types into a list, and `SORT_ARRAY` puts them in alphabetical order.
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ### 3a — Aggregate by driver
 # MAGIC
-# MAGIC Name the per-driver aggregation `driver_agg`, then select from it.
+# MAGIC A CTE named `driver_agg` holds the per-driver totals, and the outer query selects from it. Each `driver_id` has one name, so `MAX(driver_name)` returns that name.
 # MAGIC
-# MAGIC **Expected:** **12 rows**.
+# MAGIC There are 12 drivers, so expect 12 rows.
 
 # COMMAND ----------
 
@@ -225,9 +209,9 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # MAGIC %md
 # MAGIC ### 3b — Rank drivers by total distance
 # MAGIC
-# MAGIC Same CTE. The outer query adds a fleet-wide `DENSE_RANK` ordered by
-# MAGIC `total_distance_miles` descending. Drivers with the same total distance
-# MAGIC receive the same rank.
+# MAGIC Same CTE. The outer query ranks all drivers from highest to lowest total distance with `DENSE_RANK`. Drivers with the same total get the same rank.
+# MAGIC
+# MAGIC Sort by rank to see the drivers who covered the most distance first. Expect 12 rows.
 
 # COMMAND ----------
 
@@ -259,18 +243,16 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Summary — Module 9
+# MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC The three KPI contracts from Module 8 `11 - Build KPI Tables` can be
-# MAGIC expressed in Spark SQL — **same logic, different API**.
+# MAGIC This notebook calculated the same three KPIs as Module 8 `11 - Build KPI Tables`, in Spark SQL:
 # MAGIC
-# MAGIC | Notebook | Focus |
-# MAGIC |---|---|
-# MAGIC | `01 - Dual API Foundations and When to Choose` | Bridges + row-level `CASE` |
-# MAGIC | `02 - SQL Joins, Aggregations, and Filtering` | JOIN, `GROUP BY`, `HAVING` |
-# MAGIC | `03 - SQL Pivot, Unpivot, and Sampling` | Reshape + `TABLESAMPLE` |
-# MAGIC | `04 - SQL Windows and QUALIFY` | Ranking, running totals, `LAG` |
-# MAGIC | `05 - CTEs and Parameterized SQL` | Named steps + `:params` |
-# MAGIC | `06 - End-to-End SQL Pipeline` | KPI rebuild in SQL |
+# MAGIC | Module 8 table | Answers | Rows |
+# MAGIC |---|---|---:|
+# MAGIC | `kpi_daily_trip_summary` | What does daily trip activity look like? | 14 days |
+# MAGIC | `kpi_zone_performance` | Which pickup zones generate the most business? | 20 zones |
+# MAGIC | `kpi_driver_productivity` | Which drivers cover the most distance? | 12 drivers |
+# MAGIC
+# MAGIC The formulas match Module 8. Module 8 saved each result with `saveAsTable()`; this notebook only runs the queries.
 # MAGIC
 # MAGIC **Next:** Module 10 — Delta Lake for Managed Tables.

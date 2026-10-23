@@ -206,4 +206,4 @@ for borough in ["Manhattan", "Queens"]:
 # MAGIC - Several CTEs can be chained in one query. Each step has a name and appears in order, unlike nested subqueries.
 # MAGIC - Named parameters (`:name` with `args={...}`) pass values into SQL when the query runs. Use them instead of f-strings: they keep values separate from the SQL text and protect against SQL injection.
 # MAGIC
-# MAGIC **Next:** `06 - End-to-End SQL Pipeline` rebuilds the Module 8 KPI contracts in Spark SQL.
+# MAGIC **Next:** `06 - End-to-End SQL Pipeline` calculates the same three Module 8 KPIs in Spark SQL.
