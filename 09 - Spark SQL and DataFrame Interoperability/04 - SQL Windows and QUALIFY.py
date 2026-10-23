@@ -223,9 +223,7 @@ print(f"kpi_daily_trip_summary: {kpi_daily.count()} rows")  # expect 14
 # MAGIC %md
 # MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC - `ROW_NUMBER() OVER (PARTITION BY ... ORDER BY ...)` numbers rows within each group.
-# MAGIC - `QUALIFY` filters on window function results in the same query. Without it, calculate the window in a subquery and filter with `WHERE`.
-# MAGIC - A running total is a windowed `SUM` with the frame `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`.
-# MAGIC - `LAG` returns the previous row's value. The first row gets NULL, so check for NULL first in any `CASE` that uses it.
+# MAGIC - In SQL, each query writes its window inside `OVER (...)`. In PySpark, you define a window once as a variable and reuse it across the notebook with `.over()`.
+# MAGIC - SQL `QUALIFY` filters on a window result, such as a rank, in the same query. Without it, SQL needs a subquery, because `WHERE` runs before window functions. PySpark needs neither: add the rank with `.withColumn()`, then filter it with `.filter()`.
 # MAGIC
 # MAGIC **Next:** `05 - CTEs and Parameterized SQL`
