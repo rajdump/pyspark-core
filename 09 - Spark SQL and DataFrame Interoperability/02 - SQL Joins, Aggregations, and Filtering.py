@@ -2,32 +2,26 @@
 # MAGIC %md
 # MAGIC # 02 - SQL Joins, Aggregations, and Filtering
 # MAGIC
-# MAGIC Layered SQL: projection through `HAVING`, including a deliberate ambiguous
-# MAGIC reference.
-# MAGIC
-# MAGIC `trip_enriched`, `trip_driver_assignment`.
+# MAGIC Build one SQL query step by step: add columns, join a second table, group the result, and filter the groups.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Write SQL joins with qualified aliases, `CASE WHEN`, `COALESCE`, `GROUP BY`,
-# MAGIC   and `HAVING` (including compound predicates)
+# MAGIC - Add calculated columns with `CASE WHEN` and `COALESCE`.
+# MAGIC - Join two tables and qualify column names with table aliases.
+# MAGIC - Summarize rows with `GROUP BY`.
+# MAGIC - Filter grouped results with `HAVING`.
+# MAGIC - Find rows with no match using `NOT EXISTS`.
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Setup — load both tables
+# MAGIC ## Setup
 # MAGIC
-# MAGIC We'll use two managed tables:
+# MAGIC Load the two tables used in this notebook:
 # MAGIC
-# MAGIC - `trip_enriched` — **106 trips**
-# MAGIC - `trip_driver_assignment` — driver assignments for **100 trips**
+# MAGIC - `trip_enriched`: one row per trip. Expect 106 rows.
+# MAGIC - `trip_driver_assignment`: one row per trip that has a driver. Expect 100 rows.
 # MAGIC
-# MAGIC Trips **101–106** have no driver assignment.
-# MAGIC
-# MAGIC Both tables contain `service_type`. Once we join them, we'll need to make
-# MAGIC clear which table that column comes from.
-# MAGIC
-# MAGIC Module 7 covered join patterns. Module 8 `01 - GroupBy and Basic
-# MAGIC Aggregations` covered aggregations. Here we apply those ideas with Spark SQL.
+# MAGIC Trips 101–106 have no driver assignment.
 
 # COMMAND ----------
 
@@ -42,27 +36,16 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Main arc — build the query step by step
+# MAGIC ## 1. Start with the trip columns
 # MAGIC
-# MAGIC We'll start with trip-level data and add one SQL concept at a time until we
-# MAGIC reach a driven-trip tier summary.
+# MAGIC Select the four columns the query needs. Each step after this adds one piece to the same query.
 # MAGIC
-# MAGIC Each step keeps the previous logic and adds one new piece. The final step
-# MAGIC uses `HAVING` to filter the aggregated result.
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ### Step 1 — Start with the base columns
+# MAGIC Some values are NULL. Keep them for now:
 # MAGIC
-# MAGIC Begin with the trip-level columns we'll need throughout the query.
+# MAGIC - `tip_amount` is NULL for trips 103 and 106.
+# MAGIC - `base_fare_amount` is NULL for trips 104 and 106.
 # MAGIC
-# MAGIC For now, keep the NULL values visible:
-# MAGIC
-# MAGIC - `tip_amount` is NULL for trips **103** and **106**
-# MAGIC - `base_fare_amount` is NULL for trips **104** and **106**
-# MAGIC
-# MAGIC No filtering, joining, or grouping yet — the result remains at **106 rows**.
+# MAGIC Expect 106 rows.
 
 # COMMAND ----------
 
@@ -73,12 +56,9 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### Step 2 — Classify `service_type` into a tier
+# MAGIC ## 2. Group service types into tiers with `CASE WHEN`
 # MAGIC
-# MAGIC Add a row-level `CASE WHEN`, using the same conditional pattern introduced in
-# MAGIC `01 - Dual API Foundations and When to Choose`.
-# MAGIC
-# MAGIC Classify each `service_type` into a broader `tier`:
+# MAGIC Add a `tier` column based on `service_type`:
 # MAGIC
 # MAGIC | `service_type` | `tier` |
 # MAGIC |---|---|
@@ -86,8 +66,7 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # MAGIC | `STANDARD`, `XL` | `standard` |
 # MAGIC | Anything else | `other` |
 # MAGIC
-# MAGIC Each trip gets a `tier` label — still **106 rows**. Grain changes only when
-# MAGIC we `GROUP BY` later.
+# MAGIC `CASE WHEN` adds a value to each row. It doesn't add or remove rows, so expect 106 rows.
 
 # COMMAND ----------
 
@@ -107,22 +86,13 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### Step 3 — Replace NULL tips with `COALESCE`
+# MAGIC ## 3. Replace NULL tips with `COALESCE`
 # MAGIC
-# MAGIC Add `COALESCE(tip_amount, 0) AS safe_tip`.
+# MAGIC `COALESCE(tip_amount, 0)` returns `tip_amount` when it has a value and `0` when it is NULL. Name the result `safe_tip`.
 # MAGIC
-# MAGIC `COALESCE` returns the first non-NULL value. Here that means:
+# MAGIC Check trips 103 and 106: `tip_amount` is still NULL, and `safe_tip` is `0`.
 # MAGIC
-# MAGIC - keep the original `tip_amount` when it has a value
-# MAGIC - use `0` when `tip_amount` is NULL
-# MAGIC
-# MAGIC Look at trips **103** and **106**:
-# MAGIC
-# MAGIC - `tip_amount` remains NULL — the original value
-# MAGIC - `safe_tip` shows `0` — the substituted value
-# MAGIC
-# MAGIC `COALESCE` does not remove rows, so the result remains at **106 rows**.
-# MAGIC Apply it before the JOIN while the NULL-tip rows are still present.
+# MAGIC Expect 106 rows.
 
 # COMMAND ----------
 
@@ -143,19 +113,11 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### Step 4 — Join the driver assignment table
+# MAGIC ## 4. Join the driver assignment table
 # MAGIC
-# MAGIC Restrict the result to **driven trips** by joining
-# MAGIC `trip_driver_assignment` on `trip_id`.
+# MAGIC Join `trip_driver_assignment` on `trip_id` to keep only trips that have a driver. The table aliases are `t` for `trip_enriched` and `d` for `trip_driver_assignment`.
 # MAGIC
-# MAGIC We need the assignment table to keep only trips that have a matching
-# MAGIC driver assignment; the selected columns still come from `trip_enriched`.
-# MAGIC
-# MAGIC Both tables contain `service_type`. After the JOIN, a bare `service_type`
-# MAGIC is no longer specific enough — Spark cannot tell which table we mean.
-# MAGIC
-# MAGIC The next query intentionally leaves `service_type` unqualified so you can
-# MAGIC see the ambiguous column reference error.
+# MAGIC Both tables have a `service_type` column. This query uses `service_type` without an alias, so Spark can't tell which table it means. Run it and read the error.
 
 # COMMAND ----------
 
@@ -177,22 +139,13 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC #### Fix the ambiguous reference
+# MAGIC ### Fix the error
 # MAGIC
-# MAGIC Qualify the column with the table alias:
+# MAGIC Add the `t.` alias to `service_type`, and to the other `trip_enriched` columns so every column's source is clear.
 # MAGIC
-# MAGIC `t.service_type`
+# MAGIC An `INNER JOIN` keeps only trips with a match in both tables. Expect 100 rows: trips 101–106 are removed.
 # MAGIC
-# MAGIC Qualify the other trip columns with `t.` as well so their source is clear.
-# MAGIC
-# MAGIC The `INNER JOIN` keeps only trips that have a matching driver assignment.
-# MAGIC
-# MAGIC **Expected:** **100 rows** — trips **101–106** have no assignment and are
-# MAGIC removed.
-# MAGIC
-# MAGIC Trips **103** and **106** (NULL tips earlier) are among those undriven
-# MAGIC trips. After this JOIN, `COALESCE` no longer changes any remaining tip
-# MAGIC values.
+# MAGIC Trips 103 and 106 were among those removed, so no remaining trip has a NULL tip. `safe_tip` now equals `tip_amount` on every row.
 
 # COMMAND ----------
 
@@ -214,24 +167,19 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### Step 5 — Aggregate by tier
+# MAGIC ## 5. Summarize by tier with `GROUP BY`
 # MAGIC
-# MAGIC Until now, the query returned one row per driven trip.
+# MAGIC So far the query returns one row per trip. `GROUP BY tier` returns one row per tier instead.
 # MAGIC
-# MAGIC `GROUP BY tier` changes the result to one row per **tier**.
+# MAGIC For each tier, calculate the trip count, average tip, and total base fare. Spark SQL lets you use the `tier` alias in `GROUP BY`.
 # MAGIC
-# MAGIC For each tier, calculate trip count, average tip, and total base fare.
+# MAGIC Expect 3 rows:
 # MAGIC
-# MAGIC Spark SQL allows the `tier` alias from the `SELECT` list in `GROUP BY`, so
-# MAGIC we write `GROUP BY tier`.
-# MAGIC
-# MAGIC **Expected:**
-# MAGIC
-# MAGIC | `tier` | `trip_count` | `total_base_fare` |
-# MAGIC |---|---:|---:|
-# MAGIC | `high` | 15 | 966.75 |
-# MAGIC | `standard` | 64 | 1970.15 |
-# MAGIC | `other` | 21 | 308.68 |
+# MAGIC | `tier` | `trip_count` | `avg_tip` | `total_base_fare` |
+# MAGIC |---|---:|---:|---:|
+# MAGIC | `high` | 15 | 5.73 | 966.75 |
+# MAGIC | `standard` | 64 | 2.93 | 1970.15 |
+# MAGIC | `other` | 21 | 1.09 | 308.68 |
 
 # COMMAND ----------
 
@@ -253,18 +201,13 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### Step 6 — Filter aggregated groups with `HAVING`
+# MAGIC ## 6. Filter groups with `HAVING`
 # MAGIC
-# MAGIC `WHERE` filters individual rows **before** aggregation.
+# MAGIC `WHERE` filters rows before grouping. `HAVING` filters groups after grouping.
 # MAGIC
-# MAGIC `HAVING` filters the grouped result **after** aggregation.
+# MAGIC Keep only tiers with a total base fare above 500.
 # MAGIC
-# MAGIC Keep only tiers whose total base fare is greater than `500`.
-# MAGIC
-# MAGIC **Expected:** **2 rows** — `other` is removed (total base fare **308.68**).
-# MAGIC
-# MAGIC Module 8 `03 - Filter Placement with WHERE and HAVING` covered the same
-# MAGIC filter-placement idea with the DataFrame API.
+# MAGIC Expect 2 rows. `other` is removed because its total is 308.68.
 
 # COMMAND ----------
 
@@ -287,15 +230,11 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Side path — find trips with no driver assignment
+# MAGIC ## 7. Find trips with no driver using `NOT EXISTS`
 # MAGIC
-# MAGIC Not every question needs aggregation.
+# MAGIC `NOT EXISTS` keeps a trip when the subquery finds no matching `trip_id` in `trip_driver_assignment`.
 # MAGIC
-# MAGIC To find trips that have **no matching driver assignment**, use
-# MAGIC `NOT EXISTS`. The condition keeps a trip when no matching `trip_id` exists
-# MAGIC in `trip_driver_assignment`.
-# MAGIC
-# MAGIC **Expected:** **6 trips** — `101` through `106`.
+# MAGIC Expect 6 rows: trips 101–106.
 
 # COMMAND ----------
 
@@ -312,28 +251,18 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC `LEFT ANTI JOIN` expresses the same business question: keep left-side rows
-# MAGIC that have no match on the right. Module 7 used the anti-join pattern in the
-# MAGIC DataFrame API; here `NOT EXISTS` is the SQL form.
+# MAGIC `LEFT ANTI JOIN` returns the same result. Both keep rows from the left table that have no match in the right table.
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Summary
+# MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC We built one SQL query from trip-level data into a driven-trip tier summary:
+# MAGIC - `CASE WHEN` and `COALESCE` add columns without changing the row count.
+# MAGIC - After a join, qualify shared column names with a table alias, such as `t.service_type`.
+# MAGIC - An `INNER JOIN` keeps only rows that match in both tables.
+# MAGIC - `GROUP BY` returns one row per group.
+# MAGIC - `WHERE` filters rows before grouping; `HAVING` filters groups after.
+# MAGIC - `NOT EXISTS` finds rows with no match in another table.
 # MAGIC
-# MAGIC `SELECT` → `CASE WHEN` → `COALESCE` → `JOIN` → `GROUP BY` → `HAVING`
-# MAGIC
-# MAGIC Key takeaways:
-# MAGIC
-# MAGIC - `CASE WHEN` adds row-level categories without changing the grain
-# MAGIC - `COALESCE` substitutes a value without removing the row
-# MAGIC - An `INNER JOIN` keeps trips with matching driver assignments
-# MAGIC - Qualify shared column names after a JOIN, such as `t.service_type`
-# MAGIC - `GROUP BY tier` changes the result from trip grain to tier grain
-# MAGIC - `HAVING` filters aggregated groups
-# MAGIC - `NOT EXISTS` finds rows that have no matching record
-# MAGIC
-# MAGIC **Next:** `03 - SQL Pivot, Unpivot, and Sampling` — `PIVOT` / `UNPIVOT`
-# MAGIC reshape and `TABLESAMPLE`.
+# MAGIC **Next:** `03 - SQL Pivot, Unpivot, and Sampling`
