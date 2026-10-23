@@ -259,4 +259,4 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # MAGIC
 # MAGIC The formulas match Module 8. Module 8 saved each result with `saveAsTable()`; this notebook only runs the queries.
 # MAGIC
-# MAGIC **Next:** Module 10 — Delta Lake for Managed Tables.
+# MAGIC **Next:** Module 10 — Delta Lake Foundations (`01 - Parquet Rewrite vs Delta UPDATE`)
