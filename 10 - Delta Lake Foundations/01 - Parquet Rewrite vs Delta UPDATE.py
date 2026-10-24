@@ -21,13 +21,6 @@
 from decimal import Decimal
 
 from pyspark.sql import functions as F
-from pyspark.sql.types import (
-    DecimalType,
-    LongType,
-    StringType,
-    StructField,
-    StructType,
-)
 
 parquet_path = (
     "/Volumes/rideshare_dev/processed/output_files/practice/"
@@ -38,15 +31,13 @@ delta_path = (
     "fare_correction_delta/"
 )
 
-extract_schema = StructType(
-    [
-        StructField("trip_id", LongType(), False),
-        StructField("service_type", StringType(), False),
-        StructField("payment_method", StringType(), False),
-        StructField("base_fare_amount", DecimalType(10, 2), False),
-        StructField("tip_amount", DecimalType(10, 2), False),
-    ]
-)
+extract_schema = """
+trip_id bigint NOT NULL,
+service_type string NOT NULL,
+payment_method string NOT NULL,
+base_fare_amount decimal(10,2) NOT NULL,
+tip_amount decimal(10,2) NOT NULL
+"""
 
 trips_extract = spark.createDataFrame(
     [
@@ -61,11 +52,6 @@ trips_extract = spark.createDataFrame(
 dbutils.fs.rm(parquet_path, True)
 dbutils.fs.rm(delta_path, True)
 
-print(f"parquet_path = {parquet_path}")
-print(f"delta_path = {delta_path}")
-print("rows in extract =", trips_extract.count())
-display(trips_extract.orderBy("trip_id"))
-
 # COMMAND ----------
 
 # MAGIC %md
@@ -76,17 +62,22 @@ display(trips_extract.orderBy("trip_id"))
 
 # COMMAND ----------
 
+# Write the four rows to the Parquet folder.
 (
     trips_extract.write.format("parquet")
     .mode("overwrite")
     .save(parquet_path)
 )
 
-print("Parquet folder listing:")
+# COMMAND ----------
+
+# Show the folder contents.
 display(dbutils.fs.ls(parquet_path))
 
+# COMMAND ----------
+
+# Load the Parquet data and show the rows.
 parquet_trips = spark.read.format("parquet").load(parquet_path)
-print(f"parquet rows = {parquet_trips.count()} (expect 4)")
 display(parquet_trips.orderBy("trip_id"))
 
 # COMMAND ----------
@@ -113,6 +104,7 @@ display(parquet_trips.orderBy("trip_id"))
 
 # COMMAND ----------
 
+# Set trip 1003's tip to 10.00 and overwrite the folder.
 parquet_corrected = parquet_trips.withColumn(
     "tip_amount",
     F.when(
@@ -127,11 +119,15 @@ parquet_corrected = parquet_trips.withColumn(
     .save(parquet_path)
 )
 
+# COMMAND ----------
+
+# Load the overwritten folder and show the rows.
 parquet_after = spark.read.format("parquet").load(parquet_path)
-print(f"parquet rows after overwrite = {parquet_after.count()} (expect 4)")
 display(parquet_after.orderBy("trip_id"))
 
-print("Parquet folder after overwrite (still no _delta_log):")
+# COMMAND ----------
+
+# Show the folder contents after the overwrite.
 display(dbutils.fs.ls(parquet_path))
 
 # COMMAND ----------
@@ -139,17 +135,17 @@ display(dbutils.fs.ls(parquet_path))
 # MAGIC %md
 # MAGIC **4** rows remain. Trip **1003** is **10.00**. Spark rewrote Parquet files
 # MAGIC at the folder. There is still no `_delta_log`.
+# MAGIC
+# MAGIC In production, a failed or overlapping overwrite can leave a bad folder
+# MAGIC (mixed old and new part files) with no log to roll back.
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Parquet limitations
 # MAGIC
-# MAGIC Two limits show up in production:
-# MAGIC
-# MAGIC - There is **no** transactional `UPDATE` on a Parquet folder. The next
-# MAGIC   cell is expected to fail.
-# MAGIC - In production, a failed or overlapping overwrite can leave a bad folder (mixed old and new part files) with no log to roll back.
+# MAGIC An `UPDATE` fails on a Parquet file. Parquet has no direct support for it.
+# MAGIC The next cell fails.
 
 # COMMAND ----------
 
@@ -172,6 +168,7 @@ spark.sql(
 
 # COMMAND ----------
 
+# Write the original four rows to the Delta folder.
 (
     trips_extract.write.format("delta")
     .mode("overwrite")
@@ -179,14 +176,16 @@ spark.sql(
     .save(delta_path)
 )
 
-print("Delta folder listing:")
-display(dbutils.fs.ls(delta_path))
+# COMMAND ----------
 
-print("_delta_log listing:")
+# Show the Delta folder and _delta_log.
+display(dbutils.fs.ls(delta_path))
 display(dbutils.fs.ls(f"{delta_path}_delta_log"))
 
+# COMMAND ----------
+
+# Load the Delta data and show the rows.
 delta_trips = spark.read.format("delta").load(delta_path)
-print(f"delta rows = {delta_trips.count()} (expect 4)")
 display(delta_trips.orderBy("trip_id"))
 
 # COMMAND ----------
@@ -207,6 +206,7 @@ display(delta_trips.orderBy("trip_id"))
 
 # COMMAND ----------
 
+# Correct trip 1003 with UPDATE.
 spark.sql(
     f"""
     UPDATE delta.`{delta_path}`
@@ -224,8 +224,8 @@ spark.sql(
 
 # COMMAND ----------
 
+# Load the Delta data and show the rows.
 delta_after = spark.read.format("delta").load(delta_path)
-print(f"delta rows after UPDATE = {delta_after.count()} (expect 4)")
 display(delta_after.orderBy("trip_id"))
 
 # COMMAND ----------
@@ -237,10 +237,8 @@ display(delta_after.orderBy("trip_id"))
 
 # COMMAND ----------
 
-print("Delta data files after UPDATE (leftover files may remain):")
+# Show the folder contents after the UPDATE.
 display(dbutils.fs.ls(delta_path))
-
-print("_delta_log after UPDATE:")
 display(dbutils.fs.ls(f"{delta_path}_delta_log"))
 
 # COMMAND ----------
