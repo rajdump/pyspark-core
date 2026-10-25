@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 01 - Parquet Rewrite vs Delta UPDATE
 # MAGIC
@@ -10,6 +14,7 @@
 # MAGIC - Show why a one-row fare correction is a full Parquet rewrite
 # MAGIC - Apply the same correction as a Delta `UPDATE` that records the change in
 # MAGIC   `_delta_log`
+
 # COMMAND ----------
 
 # MAGIC %md
@@ -56,9 +61,6 @@ dbutils.fs.rm(delta_path, True)
 
 # MAGIC %md
 # MAGIC ## Write four rows as Parquet
-# MAGIC
-# MAGIC Original extract: **1003** tip is **6.00**. After write: **4** rows, part
-# MAGIC files, **no** `_delta_log`. Ignore `.crc` files in listings.
 
 # COMMAND ----------
 
@@ -92,15 +94,15 @@ display(parquet_trips.orderBy("trip_id"))
 # MAGIC ## Business requirement — correct trip 1003
 # MAGIC
 # MAGIC Operations needs trip **1003**'s tip changed from **6.00** to **10.00**.
-# MAGIC Keep all **4** rows. No inserts. No deletes.
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Parquet update — read, modify, overwrite
 # MAGIC
-# MAGIC Parquet has no row `UPDATE`. The pattern is: read the folder, change the
-# MAGIC column with `when` / `otherwise`, overwrite the same path.
+# MAGIC Parquet files are `immutable` and do not support row-level UPDATE operations directly. 
+# MAGIC
+# MAGIC To change a value, read the Parquet data, use when() / otherwise() to modify the required rows, and overwrite the data at the original path.
 
 # COMMAND ----------
 
@@ -133,11 +135,11 @@ display(dbutils.fs.ls(parquet_path))
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC **4** rows remain. Trip **1003** is **10.00**. Spark rewrote Parquet files
-# MAGIC at the folder. There is still no `_delta_log`.
+# MAGIC Spark rewrote the Parquet files, but there is still no `_delta_log`. 
 # MAGIC
-# MAGIC In production, a failed or overlapping overwrite can leave a bad folder
-# MAGIC (mixed old and new part files) with no log to roll back.
+# MAGIC In production, a failed or concurrent overwrite can leave the folder in an inconsistent state, with missing files or a mix of old and new data. 
+# MAGIC
+# MAGIC Without a `transaction log`, there is no built-in way to roll back the operation.
 
 # COMMAND ----------
 
@@ -155,16 +157,15 @@ spark.sql(
     SET tip_amount = 10.00
     WHERE trip_id = 1003
     """
-)  # Expected: AnalysisException
+) 
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Same data as Delta
 # MAGIC
-# MAGIC Write the **original** four rows (tip **6.00**, not the Parquet overwrite)
-# MAGIC with `format("delta")`. Deletion vectors **off**. `ls`: data files plus
-# MAGIC `_delta_log/`.
+# MAGIC > **Note:** This lab turns off deletion vectors with
+# MAGIC > `delta.enableDeletionVectors = false`. We'll cover why in a later lesson.
 
 # COMMAND ----------
 
@@ -180,6 +181,10 @@ spark.sql(
 
 # Show the Delta folder and _delta_log.
 display(dbutils.fs.ls(delta_path))
+
+# COMMAND ----------
+
+# Show the _delta_log.
 display(dbutils.fs.ls(f"{delta_path}_delta_log"))
 
 # COMMAND ----------
@@ -191,18 +196,26 @@ display(delta_trips.orderBy("trip_id"))
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC You should see Parquet data files **and** `_delta_log/`. Trip **1003** is
-# MAGIC back to tip **6.00** — this folder started from the original extract.
+# MAGIC You should see Parquet data files **and** `_delta_log/`.
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Delta `UPDATE`
 # MAGIC
-# MAGIC Correct trip **1003** with `UPDATE` on `` delta.`<path>` ``. No
-# MAGIC `saveAsTable`.
+# MAGIC Correct trip **1003** with `UPDATE` on `` delta.`<path>` ``.
 # MAGIC
-# MAGIC Delta does not modify an existing Parquet file directly. Instead, it creates a new Parquet file that contains the updated rows. The changes are recorded in the `_delta_log`, which marks the new file as part of the current table state. While the old file may still be stored and show up when listing the contents, Delta no longer uses it for the current version.
+# MAGIC When you update a row in a Delta table, Delta doesn't change the existing Parquet
+# MAGIC file. It creates a new file instead.
+# MAGIC
+# MAGIC For example, if a file holds 5 rows and you update 1 of them:
+# MAGIC
+# MAGIC 1. Delta creates a **new** Parquet file with all 5 rows, including the updated one.
+# MAGIC 2. Delta adds a commit to `_delta_log` that says: use the new file, stop using the
+# MAGIC    old one.
+# MAGIC
+# MAGIC The old file is still in the folder, but it's no longer part of the current table.
+# MAGIC Delta keeps it for time travel until `VACUUM` deletes it.
 
 # COMMAND ----------
 
@@ -230,36 +243,22 @@ display(delta_after.orderBy("trip_id"))
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC ## Glance at files
-# MAGIC
-# MAGIC After an UPDATE, the `ls` command may display multiple Parquet data files and several JSON commit files in the `_delta_log` directory. The data continues to be stored in Parquet format, but Delta uses the transaction log to identify which data files are part of the current table version, rather than reading every Parquet file in the folder. Older files may still be stored even if they are no longer part of the current table state.
-
-# COMMAND ----------
-
-# Show the folder contents after the UPDATE.
+# Show the Delta folder and _delta_log.
 display(dbutils.fs.ls(delta_path))
-display(dbutils.fs.ls(f"{delta_path}_delta_log"))
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC ## Volume folders vs managed tables
-# MAGIC
-# MAGIC This lab uses Volume folders, not managed tables, so you can `ls` the files and see the proof. Managed-table files live in catalog storage (`abfss://`), which is harder to browse here.
+# Show the _delta_log.
+display(dbutils.fs.ls(f"{delta_path}_delta_log"))
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC - Parquet row fixes are **read → `when` → overwrite**. There is no
-# MAGIC   transactional `UPDATE`, and a failed overwrite can leave a bad folder
-# MAGIC - A Delta UPDATE does not modify the existing Parquet file in place. It writes a new Parquet file, and _delta_log records which files belong to the current table state. This is handled transactionally.
-# MAGIC - Plain Parquet has no UPDATE. You must rewrite or overwrite the data yourself.
-# MAGIC - Volume folders make `ls` easy; managed tables such as `trip_enriched`
-# MAGIC   are also Delta under `abfss://`
-# MAGIC - How to make a one-row change without rewriting the whole data file is Module 11.
+# MAGIC - Plain Parquet doesn't support `UPDATE`. To correct a row, read the data, change it with `when()` / `otherwise()`, and overwrite the folder. This overwrite is not transactional, so a failure can leave the data incomplete or inconsistent.
+# MAGIC - In this lab, the Delta `UPDATE` does not modify the existing Parquet file. It writes a new Parquet file and records the change as a single commit in the transaction log (`_delta_log`).
+# MAGIC - This lab uses Volume folders so you can inspect the files with `ls`. Managed tables, such as `trip_enriched`, also use Delta Lake in this course, but Unity Catalog manages their storage locations.
+# MAGIC - A later lesson explains how an `UPDATE` can change rows without rewriting the entire affected data file.
 # MAGIC
-# MAGIC **Next:** `02 - Understanding the Delta Transaction Log` walks
-# MAGIC `_delta_log` commit by commit.
+# MAGIC **Next:** `02 - Understanding the Delta Transaction Log`
