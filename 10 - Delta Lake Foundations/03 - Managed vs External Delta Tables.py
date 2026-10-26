@@ -56,10 +56,6 @@ spark.sql(f"DROP TABLE IF EXISTS {managed_table}")
 spark.sql(f"DROP TABLE IF EXISTS {external_table}")
 dbutils.fs.rm(external_table_path, True)
 
-print(f"managed_table       = {managed_table}")
-print(f"external_table      = {external_table}")
-print(f"external_table_path = {external_table_path}")
-
 # COMMAND ----------
 
 # MAGIC %md
@@ -67,8 +63,8 @@ print(f"external_table_path = {external_table_path}")
 # MAGIC
 # MAGIC Create two Delta tables with the same schema:
 # MAGIC
-# MAGIC - Managed: no `LOCATION`.
-# MAGIC - External: `LOCATION` specifies the storage path.
+# MAGIC - Managed table: Unity Catalog chooses the storage location.
+# MAGIC - External table: We specify the storage location using keyword `LOCATION`.
 
 # COMMAND ----------
 
@@ -85,17 +81,21 @@ spark.sql(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Insert the same four trips
-# MAGIC
-# MAGIC Insert four trips into each table.
+# MAGIC ## Insert four trips into each table and display the records.
 
 # COMMAND ----------
 
 spark.sql(f"INSERT INTO {managed_table} SELECT * FROM trips_extract")
 spark.sql(f"INSERT INTO {external_table} SELECT * FROM trips_extract")
 
-print(f"managed rows  = {spark.table(managed_table).count()}")
-print(f"external rows = {spark.table(external_table).count()}")
+# COMMAND ----------
+
+spark.sql(f"SELECT * FROM {managed_table}").show()
+
+
+# COMMAND ----------
+
+spark.sql(f"SELECT * FROM {external_table}").show()
 
 # COMMAND ----------
 
