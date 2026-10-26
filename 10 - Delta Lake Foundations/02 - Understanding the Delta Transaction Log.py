@@ -21,13 +21,6 @@ import json
 from decimal import Decimal
 
 from pyspark.sql import functions as F
-from pyspark.sql.types import (
-    DecimalType,
-    LongType,
-    StringType,
-    StructField,
-    StructType,
-)
 
 delta_path = (
     "/Volumes/rideshare_dev/processed/output_files/practice/"
@@ -35,15 +28,13 @@ delta_path = (
 )
 log_path = f"{delta_path}_delta_log"
 
-extract_schema = StructType(
-    [
-        StructField("trip_id", LongType(), False),
-        StructField("service_type", StringType(), False),
-        StructField("payment_method", StringType(), False),
-        StructField("base_fare_amount", DecimalType(10, 2), False),
-        StructField("tip_amount", DecimalType(10, 2), False),
-    ]
-)
+extract_schema = """
+trip_id bigint NOT NULL,
+service_type string NOT NULL,
+payment_method string NOT NULL,
+base_fare_amount decimal(10,2) NOT NULL,
+tip_amount decimal(10,2) NOT NULL
+"""
 
 trips_extract = spark.createDataFrame(
     [
