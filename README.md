@@ -7,9 +7,10 @@ connected [rideshare dataset](docs/data/dataset-guide.md) as the running
 example throughout, and to culminate in a deployable batch data engineering
 project.
 
-This course covers **batch data engineering only**. Structured Streaming,
-Auto Loader, streaming tables, machine learning, and general Azure
-infrastructure administration are out of scope.
+This course covers **batch data engineering only**. Structured Streaming
+queries, streaming tables, machine learning, and general Azure
+infrastructure administration are out of scope. Auto Loader is in scope
+as batch incremental file ingestion in Module 15.
 
 ## Who this is for
 

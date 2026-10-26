@@ -5,7 +5,7 @@ aliases:
 tags:
   - course/decisions
   - architecture
-updated: 2026-08-23
+updated: 2026-10-26
 ---
 
 # Course decisions
@@ -21,10 +21,11 @@ Roadmap status: [COURSE_MODULES](../COURSE_MODULES.md).
 
 ### D-001 — Batch data engineering only
 
-Teach production-oriented **batch** pipelines. Exclude Structured Streaming,
-Auto Loader, streaming tables, machine learning, and general Azure
-infrastructure administration. Assume basic Python and SQL; no prior Spark or
-Databricks experience required.
+Teach production-oriented **batch** pipelines. Exclude Structured Streaming
+queries, streaming tables, machine learning, and general Azure
+infrastructure administration. Auto Loader is the Module 15 exception in
+[D-023](#d-023--auto-loader-in-module-15). Assume basic Python and SQL; no
+prior Spark or Databricks experience required.
 
 Sources: [README](../README.md), [COURSE_MODULES](../COURSE_MODULES.md)
 
@@ -213,6 +214,15 @@ catalog names in public content. Treat the repo as public. Learners create
 `databricks.yml` in Module **19** (deleted stub removed 2026-08-13).
 
 Source: [coding standards](../docs/standards/coding-standards.md)
+
+### D-023 — Auto Loader in Module 15
+
+**Accepted 2026-10-26.** Amends [D-001](#d-001--batch-data-engineering-only).
+Auto Loader is in scope for Module 15 only, as batch incremental file
+ingestion (`cloudFiles` with a batch trigger). Structured Streaming queries,
+streaming tables, and Auto Loader outside Module 15 stay out of scope.
+
+Source: [COURSE_MODULES](../COURSE_MODULES.md) Module 15
 
 ## Open items
 

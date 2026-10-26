@@ -3,7 +3,6 @@
 Compared with ScholarNest *Mastering Azure Databricks* (code notebooks only; their `*docs*` folders were not used). These topics are not on `COURSE_MODULES.md` and are not taught in any learner notebook.
 
 - Structured Streaming
-- Auto Loader
 - Delta Live Tables / streaming pipelines
 - `APPLY CHANGES` / SCD Type 2 in DLT
 - Column mapping / `DROP COLUMN` rewrite
