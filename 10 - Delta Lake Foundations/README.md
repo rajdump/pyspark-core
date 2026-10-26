@@ -24,7 +24,8 @@ By the end of this module, you'll be able to:
 
 This module does not teach ACID internals, concurrency, schema evolution,
 deletion vectors, `MERGE`, or `VACUUM` behavior — those are Module 11.
-`OPTIMIZE` and file layout are Module 18. Grants are Module 12.
+`OPTIMIZE` and file layout are Module 18. Grants, `SHOW TABLES DROPPED`,
+`UNDROP TABLE`, and `RETAIN DROPPED` are Module 12.
 
 ## Prerequisites
 
@@ -201,7 +202,8 @@ data marked for deletion; external: registration removed, files preserved) →
 ### Boundaries
 
 No `UPDATE`, `DESCRIBE HISTORY`, `OPTIMIZE`, `VACUUM`, `VERSION AS OF` /
-`RESTORE`; no `GRANT` (Module 12); no Volume `LOCATION`.
+`RESTORE`; no `GRANT`, `SHOW TABLES DROPPED`, `UNDROP TABLE`, or
+`RETAIN DROPPED` (Module 12); no Volume `LOCATION`.
 
 ### Next
 
