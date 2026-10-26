@@ -64,7 +64,7 @@ dbutils.fs.rm(external_table_path, True)
 # MAGIC Create two Delta tables with the same schema:
 # MAGIC
 # MAGIC - Managed table: Unity Catalog chooses the storage location.
-# MAGIC - External table: We specify the storage location using `LOCATION`
+# MAGIC - External table: we set the storage location with `LOCATION`
 
 # COMMAND ----------
 
@@ -125,7 +125,9 @@ display(
 # MAGIC %md
 # MAGIC ## Drop both tables
 # MAGIC
-# MAGIC List the external table's files before and after `DROP TABLE`. Check whether the files remain.
+# MAGIC List the external table’s files before and after `DROP TABLE`, and check Unity Catalog for both tables.
+# MAGIC
+# MAGIC After the drop, neither table is registered, but the external table’s files remain.
 
 # COMMAND ----------
 
@@ -136,6 +138,20 @@ display(spark.sql(f"LIST '{external_table_path}'"))
 
 spark.sql(f"DROP TABLE {managed_table}")
 spark.sql(f"DROP TABLE {external_table}")
+
+# COMMAND ----------
+
+display(
+    spark.sql(
+        """
+        SELECT table_name, table_type, storage_path
+        FROM rideshare_dev.information_schema.tables
+        WHERE table_schema = 'processed'
+          AND table_name IN ('fare_managed_lab', 'fare_external_lab')
+        ORDER BY table_name
+        """
+    )
+)
 
 # COMMAND ----------
 
