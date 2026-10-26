@@ -179,15 +179,16 @@ Self-contained managed vs external CREATE / DROP / re-register.
 ### Lesson flow
 
 Self-contained original four rows (1003 stays **6.00**; 1001 stays **3.00**).
-Reset `DROP`s both lab names and deletes only
-`{url}/external-tables/fare_external_lab` (never the external-location
-root). Empty managed `CREATE` (no `LOCATION`) + empty external
-`CREATE … LOCATION` at that folder (**0** rows) → `INSERT` both (**4**;
-row counts only) → compare type and path
-(`rideshare_dev.information_schema.tables` `table_type`/`storage_path`;
-`DESCRIBE DETAIL` format+location) → `LIST` the external lab folder, `DROP`
-both, `LIST` again (external files remain; managed data is deleted with the
-name) → external `CREATE … LOCATION` without a column list (**4**).
+Setup prepares those trips, `fare_managed_lab`, `fare_external_lab`, and
+`{url}/external-tables/fare_external_lab`, then resets the lab. Empty managed
+`CREATE` (no `LOCATION`; Unity Catalog selects the storage location) + empty
+external `CREATE … LOCATION` at that path → `INSERT` the same four trips into
+both → compare `table_type` and `storage_path` in
+`rideshare_dev.information_schema.tables` → `LIST` the external folder,
+`DROP TABLE` both, `LIST` again (managed: active registration removed and
+data marked for deletion; external: registration removed, files preserved) →
+`CREATE TABLE … USING DELTA LOCATION` registers that existing folder again
+(**4**) → summary of storage-location ownership and `DROP TABLE` behavior.
 
 ### Expected state
 
@@ -199,11 +200,8 @@ name) → external `CREATE … LOCATION` without a column list (**4**).
 
 ### Boundaries
 
-No `UNDROP`, dropped-table recovery settings, or `LIST` of managed storage.
 No `UPDATE`, `DESCRIBE HISTORY`, `OPTIMIZE`, `VACUUM`, `VERSION AS OF` /
-`RESTORE`; no `GRANT` (Module 12); no Volume `LOCATION`; no Predictive
-Optimization; no deletion-vector teaching. Do not run `ALTER CATALOG` /
-`ALTER SCHEMA`.
+`RESTORE`; no `GRANT` (Module 12); no Volume `LOCATION`.
 
 ### Next
 
