@@ -14,13 +14,13 @@
 # MAGIC %md
 # MAGIC ## Setup
 # MAGIC
-# MAGIC Create a managed Delta table and prepare four trips. The table is recreated on every run, so its history starts clean.
+# MAGIC Prepare four trips, then create a managed Delta table. The table is recreated on every run, so its history starts clean.
+# MAGIC
+# MAGIC The table name is fixed, so the table statements use `%sql`. `%sql` can read the `trips_extract` temporary view created in the next cell.
 
 # COMMAND ----------
 
 from decimal import Decimal
-
-lab_table = "rideshare_dev.processed.fare_timetravel_lab"
 
 # Small source dataset used to create a controlled Delta history
 trips_extract = spark.createDataFrame(
@@ -38,21 +38,22 @@ trips_extract.createOrReplaceTempView("trips_extract")
 
 # COMMAND ----------
 
-# Recreate the lab table so every run starts with a clean history.
-# This CREATE TABLE is version 0.
-spark.sql(f"DROP TABLE IF EXISTS {lab_table}")
-spark.sql(
-    f"""
-    CREATE TABLE {lab_table} (
-      trip_id BIGINT,
-      service_type STRING,
-      payment_method STRING,
-      base_fare_amount DECIMAL(10, 2),
-      tip_amount DECIMAL(10, 2)
-    )
-    USING DELTA
-    """
-)
+# MAGIC %sql
+# MAGIC -- Recreate the lab table so every run starts with a clean history
+# MAGIC DROP TABLE IF EXISTS rideshare_dev.processed.fare_timetravel_lab
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC -- This CREATE TABLE is version 0
+# MAGIC CREATE TABLE rideshare_dev.processed.fare_timetravel_lab (
+# MAGIC   trip_id BIGINT,
+# MAGIC   service_type STRING,
+# MAGIC   payment_method STRING,
+# MAGIC   base_fare_amount DECIMAL(10, 2),
+# MAGIC   tip_amount DECIMAL(10, 2)
+# MAGIC )
+# MAGIC USING DELTA
 
 # COMMAND ----------
 
@@ -63,49 +64,55 @@ spark.sql(
 
 # COMMAND ----------
 
-# First data version: trips 1001–1003
-spark.sql(
-    f"""
-    INSERT INTO {lab_table}
-    SELECT * FROM trips_extract
-    WHERE trip_id <= 1003
-    """
-)
+# MAGIC %sql
+# MAGIC -- First data version: trips 1001–1003
+# MAGIC INSERT INTO rideshare_dev.processed.fare_timetravel_lab
+# MAGIC SELECT * FROM trips_extract
+# MAGIC WHERE trip_id <= 1003
 
 # COMMAND ----------
 
-# Add trip 1004 — table state immediately before the update
-spark.sql(
-    f"""
-    INSERT INTO {lab_table}
-    SELECT * FROM trips_extract
-    WHERE trip_id = 1004
-    """
-)
-display(spark.table(lab_table).orderBy("trip_id"))
+# MAGIC %sql
+# MAGIC -- Add trip 1004 — table state immediately before the update
+# MAGIC INSERT INTO rideshare_dev.processed.fare_timetravel_lab
+# MAGIC SELECT * FROM trips_extract
+# MAGIC WHERE trip_id = 1004
 
 # COMMAND ----------
 
-# Correct the tip for trip 1003
-spark.sql(
-    f"""
-    UPDATE {lab_table}
-    SET tip_amount = 10.00
-    WHERE trip_id = 1003
-    """
-)
-display(spark.table(lab_table).orderBy("trip_id"))
+# MAGIC %sql
+# MAGIC SELECT *
+# MAGIC FROM rideshare_dev.processed.fare_timetravel_lab
+# MAGIC ORDER BY trip_id
 
 # COMMAND ----------
 
-# Simulate an accidental delete of trip 1002
-spark.sql(
-    f"""
-    DELETE FROM {lab_table}
-    WHERE trip_id = 1002
-    """
-)
-display(spark.table(lab_table).orderBy("trip_id"))
+# MAGIC %sql
+# MAGIC -- Correct the tip for trip 1003
+# MAGIC UPDATE rideshare_dev.processed.fare_timetravel_lab
+# MAGIC SET tip_amount = 10.00
+# MAGIC WHERE trip_id = 1003
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT *
+# MAGIC FROM rideshare_dev.processed.fare_timetravel_lab
+# MAGIC ORDER BY trip_id
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC -- Simulate an accidental delete of trip 1002
+# MAGIC DELETE FROM rideshare_dev.processed.fare_timetravel_lab
+# MAGIC WHERE trip_id = 1002
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT *
+# MAGIC FROM rideshare_dev.processed.fare_timetravel_lab
+# MAGIC ORDER BY trip_id
 
 # COMMAND ----------
 
@@ -136,19 +143,23 @@ display(spark.table(lab_table).orderBy("trip_id"))
 
 # COMMAND ----------
 
-# Table as it looked at version 2 (before the tip update)
-before_update = spark.sql(
-    f"""
-    SELECT *
-    FROM {lab_table}
-    VERSION AS OF 2
-    """
-)
-display(before_update.orderBy("trip_id"))
+# MAGIC %sql
+# MAGIC -- Table as it looked at version 2 (before the tip update)
+# MAGIC SELECT *
+# MAGIC FROM rideshare_dev.processed.fare_timetravel_lab VERSION AS OF 2
+# MAGIC ORDER BY trip_id
 
-# Current table — time travel does not change it
-current = spark.table(lab_table)
-display(current.orderBy("trip_id"))
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC The current table is unchanged.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT *
+# MAGIC FROM rideshare_dev.processed.fare_timetravel_lab
+# MAGIC ORDER BY trip_id
 
 # COMMAND ----------
 
@@ -157,13 +168,13 @@ display(current.orderBy("trip_id"))
 # MAGIC
 # MAGIC If you don't know the version number, you can use the time when the table was last correct.
 # MAGIC
-# MAGIC Here we take version 3's commit time from `DESCRIBE HISTORY` and read the table as it was at that time.
+# MAGIC Here we take version 3's commit time from `DESCRIBE HISTORY` and read the table as it was at that time. `spark.sql` passes that Python value into `TIMESTAMP AS OF`.
 
 # COMMAND ----------
 
 # Version 3's commit time, as text in the session time zone
 version_3_ts = (
-    spark.sql(f"DESCRIBE HISTORY {lab_table}")
+    spark.sql("DESCRIBE HISTORY rideshare_dev.processed.fare_timetravel_lab")
     .where("version = 3")
     .selectExpr("CAST(timestamp AS STRING)")
     .first()[0]
@@ -171,8 +182,13 @@ version_3_ts = (
 
 # Expected: same as version 3 (4 trips, trip 1003 tip = 10.00)
 display(
-    spark.sql(f"SELECT * FROM {lab_table} TIMESTAMP AS OF '{version_3_ts}'")
-    .orderBy("trip_id")
+    spark.sql(
+        f"""
+        SELECT *
+        FROM rideshare_dev.processed.fare_timetravel_lab TIMESTAMP AS OF '{version_3_ts}'
+        ORDER BY trip_id
+        """
+    )
 )
 
 # COMMAND ----------
@@ -185,7 +201,9 @@ display(
 # COMMAND ----------
 
 # Same version 2, through the DataFrame reader
-historical_df = spark.read.option("versionAsOf", 2).table(lab_table)
+historical_df = spark.read.option("versionAsOf", 2).table(
+    "rideshare_dev.processed.fare_timetravel_lab"
+)
 display(historical_df.orderBy("trip_id"))
 
 # COMMAND ----------
@@ -203,21 +221,27 @@ display(historical_df.orderBy("trip_id"))
 
 # COMMAND ----------
 
-# Recover version 3: after the UPDATE, before the DELETE
-spark.sql(
-    f"""
-    RESTORE TABLE {lab_table}
-    TO VERSION AS OF 3
-    """
-)
-# 1002 is back; the corrected tip remains
-display(spark.table(lab_table).orderBy("trip_id"))
+# MAGIC %sql
+# MAGIC -- Recover version 3: after the UPDATE, before the DELETE
+# MAGIC RESTORE TABLE rideshare_dev.processed.fare_timetravel_lab TO VERSION AS OF 3
 
-# HISTORY lists RESTORE as a new version after DELETE
-display(
-    spark.sql(f"DESCRIBE HISTORY {lab_table}")
-    .select("version", "timestamp", "operation")
-)
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC -- 1002 is back; the corrected tip remains
+# MAGIC SELECT *
+# MAGIC FROM rideshare_dev.processed.fare_timetravel_lab
+# MAGIC ORDER BY trip_id
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC `DESCRIBE HISTORY` lists `RESTORE` as a new version after `DELETE`.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT version, timestamp, operation FROM (DESCRIBE HISTORY rideshare_dev.processed.fare_timetravel_lab)
 
 # COMMAND ----------
 
@@ -243,5 +267,6 @@ display(
 # MAGIC - Time travel reads an earlier version, by version number or timestamp, without changing the current table.
 # MAGIC - `RESTORE` creates a new version that makes an earlier table state current again.
 # MAGIC - Retention settings limit how far back you can time travel or restore.
+# MAGIC - Use `%sql` when the statement is fixed. Use `spark.sql` when the statement needs a Python value.
 # MAGIC
 # MAGIC **Next:** Module 11 `00 - Copy Fare DV Lab File`, then `01 - Deletion Vectors, REORG TABLE, and VACUUM`.
