@@ -36,7 +36,10 @@ trips_extract = spark.createDataFrame(
 # SQL statements below read from this temporary view
 trips_extract.createOrReplaceTempView("trips_extract")
 
-# Recreate the lab table so every run starts with a clean history
+# COMMAND ----------
+
+# Recreate the lab table so every run starts with a clean history.
+# This CREATE TABLE is version 0.
 spark.sql(f"DROP TABLE IF EXISTS {lab_table}")
 spark.sql(
     f"""
