@@ -64,7 +64,7 @@ dbutils.fs.rm(external_table_path, True)
 # MAGIC Create two Delta tables with the same schema:
 # MAGIC
 # MAGIC - Managed table: Unity Catalog chooses the storage location.
-# MAGIC - External table: We specify the storage location using keyword `LOCATION`.
+# MAGIC - External table: We specify the storage location using `LOCATION`
 
 # COMMAND ----------
 
@@ -81,7 +81,9 @@ spark.sql(
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Insert four trips into each table and display the records.
+# MAGIC ## Insert the same four trips
+# MAGIC
+# MAGIC Insert four trips into each table and display them.
 
 # COMMAND ----------
 
@@ -90,12 +92,12 @@ spark.sql(f"INSERT INTO {external_table} SELECT * FROM trips_extract")
 
 # COMMAND ----------
 
-spark.sql(f"SELECT * FROM {managed_table}").show()
+display(spark.table(managed_table).orderBy("trip_id"))
 
 
 # COMMAND ----------
 
-spark.sql(f"SELECT * FROM {external_table}").show()
+display(spark.table(external_table).orderBy("trip_id"))
 
 # COMMAND ----------
 
