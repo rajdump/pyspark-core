@@ -2,18 +2,19 @@
 # MAGIC %md
 # MAGIC # 02 - Understanding the Delta Transaction Log
 # MAGIC
-# MAGIC Walk `_delta_log` commit by commit on a Volume folder — no catalog table.
+# MAGIC The Delta transaction log `records` changes like inserts, updates, or deletes made to a Delta table.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Walk `_delta_log` commit by commit (`protocol` / `metaData` / `commitInfo` /
-# MAGIC   `add` / `remove`), reconstruct the current snapshot, and read `DESCRIBE
-# MAGIC   HISTORY`
+# MAGIC - Explore the `_delta_log` folder and its numbered JSON log files.
+# MAGIC - Identify the actions in a log file: `protocol`, `metaData`, `commitInfo`, `add`, and `remove`.
+# MAGIC - Use `DESCRIBE HISTORY` to inspect key columns such as `version`, `timestamp`, `operation`, and `operationMetrics`.
+
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Setup
-# MAGIC Handmade extract, reset `fare_log_delta/` so the notebook can re-run.
+# MAGIC Handmade dataset, reset the folder `fare_log_delta/` so the notebook can re-run. 
 
 # COMMAND ----------
 
@@ -47,10 +48,6 @@ trips_extract = spark.createDataFrame(
 )
 
 dbutils.fs.rm(delta_path, True)
-
-print(f"delta_path = {delta_path}")
-print("rows in extract =", trips_extract.count())
-display(trips_extract.orderBy("trip_id"))
 
 # COMMAND ----------
 
