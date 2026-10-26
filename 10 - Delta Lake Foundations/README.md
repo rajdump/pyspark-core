@@ -14,10 +14,9 @@ By the end of this module, you'll be able to:
 - Walk `_delta_log` commit by commit (`protocol` / `metaData` / `commitInfo` /
   `add` / `remove`), reconstruct the current snapshot, and read
   `DESCRIBE HISTORY`
-- Contrast managed and external Unity Catalog tables on storage location,
-  `DROP` / `UNDROP` (including the managed dropped-table recovery window),
-  and external re-registration, and choose managed vs external
-  (Databricks-managed storage and optimizations vs path control)
+- Contrast managed and external Unity Catalog tables on who chooses the
+  storage location, what `DROP TABLE` does to the data, and how an external
+  table is registered again from its existing files
 - Query a past snapshot (`VERSION AS OF`, one PySpark `versionAsOf` read)
   and `RESTORE` it; recognize `TIMESTAMP AS OF` syntax; explain that
   historical access is bounded by retention and that `VACUUM` removes
@@ -68,7 +67,7 @@ tip_amount decimal(10,2)
 | 1003 | PREMIUM | card | 40.00 | 6.00 | Worked `UPDATE` in 01, 02, and 04: tip → **10.00** |
 | 1004 | STANDARD | wallet | 25.00 | 2.50 | 02 and 04: second write |
 
-First Delta writes in **01–03**: deletion vectors **off**. Ignore `.crc`
+First Delta writes in **01–02**: deletion vectors **off**. Ignore `.crc`
 files in listings.
 
 Object locations:
@@ -84,8 +83,9 @@ use SQL `CREATE` and fully qualified names. Bound paths and `LOCATION` use
 **Cleanup:** Module 5 `99 - Rideshare Project Cleanup and Reset.py` Level 1
 clears `practice/` files (01 folders and `fare_log_delta/`). Notebook 02
 setup `rm`s `fare_log_delta/`. Notebook 03 setup `DROP`s both 03 tables and
-`rm`s `external-tables/fare_external_lab`. Notebook 04 setup `DROP TABLE IF
-EXISTS fare_timetravel_lab`. Level 4 `DROP CATALOG CASCADE` drops lab
+`rm`s only `external-tables/fare_external_lab` (not the external-location
+root). Notebook 04 setup `DROP TABLE IF EXISTS fare_timetravel_lab`.
+Level 4 `DROP CATALOG CASCADE` drops lab
 **names**; it does **not** by itself delete 03's ADLS files.
 
 ## Notebook 01 — Parquet Rewrite vs Delta UPDATE
@@ -167,49 +167,43 @@ table**.
 
 ### Context
 
-Self-contained managed vs external CREATE / DROP / UNDROP / re-register.
+Self-contained managed vs external CREATE / DROP / re-register.
 
 ### Learning objectives
 
-- Contrast managed and external Unity Catalog tables on storage location,
-  `DROP` / `UNDROP` (including the managed dropped-table recovery window),
-  and external re-registration
-- Choose managed vs external (Databricks-managed storage and optimizations vs
-  path control)
+- Identify who chooses the storage location for a managed Delta table and
+  for an external Delta table
+- Show what happens to each table's data when you run `DROP TABLE`
+- Register an external Delta table again using the files that remain
 
 ### Lesson flow
 
 Self-contained original four rows (1003 stays **6.00**; 1001 stays **3.00**).
-Empty managed `CREATE` (no `LOCATION`, DV off) + empty external
-`CREATE … LOCATION` at `{url}/external-tables/fare_external_lab` (**0** rows)
-→ `INSERT` both (**4**) → type/location proof (`DESCRIBE DETAIL`
-format+location; `rideshare_dev.information_schema.tables`
-`table_type`/`storage_path`; `LIST` external succeeds, `LIST` managed URI
-expected failure) → `DROP` both / `SHOW TABLES DROPPED` / external files
-remain → `UNDROP` both (**4**; managed = relation + files UC retained;
-external = relation over files that never left) → leave managed undropped;
-external `DROP` + re-register `CREATE … LOCATION` without column list (**4**)
-→ decision guide (landing Volume / Bronze-Silver-Gold managed / fixed-path
-external; managed default = Databricks-managed storage and optimizations) →
-dropped-table recovery period for managed tables (default **7** days; catalog
-or schema, not per table; **0** hours disables `UNDROP`; **7–30** days;
-schema overrides catalog; `ALTER CATALOG` / `ALTER SCHEMA RETAIN DROPPED`
-**syntax only — do not run**).
+Reset `DROP`s both lab names and deletes only
+`{url}/external-tables/fare_external_lab` (never the external-location
+root). Empty managed `CREATE` (no `LOCATION`) + empty external
+`CREATE … LOCATION` at that folder (**0** rows) → `INSERT` both (**4**;
+row counts only) → compare type and path
+(`rideshare_dev.information_schema.tables` `table_type`/`storage_path`;
+`DESCRIBE DETAIL` format+location) → `LIST` the external lab folder, `DROP`
+both, `LIST` again (external files remain; managed data is deleted with the
+name) → external `CREATE … LOCATION` without a column list (**4**).
 
 ### Expected state
 
-- Output: `rideshare_dev.processed.fare_managed_lab`;
-  `rideshare_dev.processed.fare_external_lab` at
+- Output: `rideshare_dev.processed.fare_managed_lab` is absent after `DROP`;
+  `rideshare_dev.processed.fare_external_lab` is registered again at
   `{url}/external-tables/fare_external_lab`
-- Expected rows: empty CREATE **0**; after INSERT **4**; after UNDROP **4**;
-  after external re-register **4**
+- Expected rows: empty CREATE **0**; after INSERT **4**; after external
+  re-register **4**
 
 ### Boundaries
 
+No `UNDROP`, dropped-table recovery settings, or `LIST` of managed storage.
 No `UPDATE`, `DESCRIBE HISTORY`, `OPTIMIZE`, `VACUUM`, `VERSION AS OF` /
 `RESTORE`; no `GRANT` (Module 12); no Volume `LOCATION`; no Predictive
-Optimization demo. Do not run `ALTER CATALOG` / `ALTER SCHEMA RETAIN
-DROPPED`.
+Optimization; no deletion-vector teaching. Do not run `ALTER CATALOG` /
+`ALTER SCHEMA`.
 
 ### Next
 
@@ -263,9 +257,8 @@ and its effect on historical access — do not teach how cleanup works).
 ## Minimum privileges required
 
 - Unity Catalog (no catalog / external-location / volume **CREATE** /
-  **DROP** here — Module 5 already created those objects). Notebook 03
-  shows `ALTER CATALOG` / `ALTER SCHEMA RETAIN DROPPED` as **syntax only**
-  — do not run it; **`MANAGE`** on the catalog or schema is not required:
+  **DROP** here — Module 5 already created those objects). **`MANAGE`** on
+  the catalog or schema is not required:
   - **`USE CATALOG`** on **`rideshare_dev`**
   - **`USE SCHEMA`** on **`rideshare_dev.processed`**
   - **`READ VOLUME`** / **`WRITE VOLUME`** on
@@ -275,7 +268,5 @@ and its effect on historical access — do not teach how cleanup works).
     **`el_rideshare_dev`** (03 only)
   - Table owner **`SELECT`** / **`MODIFY`** on the lab tables this module
     creates (`RESTORE` needs **`MODIFY`**)
-  - **`UNDROP`** is not a grantable privilege; table owner (or **`MANAGE`**)
-    plus catalog/schema use is enough
   - Session temp views for 03 inserts are allowed; that is not schema DDL
 - Workspace: **`CAN ATTACH TO`** (or **`CAN RESTART`**) on the compute used here
