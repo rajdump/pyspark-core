@@ -2,7 +2,7 @@
 # MAGIC %md
 # MAGIC # 02 - Understanding the Delta Transaction Log
 # MAGIC
-# MAGIC The Delta transaction log `records` changes like inserts, updates, or deletes made to a Delta table.
+# MAGIC The Delta transaction log records changes made to a Delta table, such as inserts, updates, and deletes. It plays a key role in providing **ACID transactions**: each transaction is committed completely or not at all **(Atomicity)**, and readers see a consistent table state **(Isolation)**.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
@@ -14,7 +14,7 @@
 
 # MAGIC %md
 # MAGIC ## Setup
-# MAGIC Handmade dataset, reset the folder `fare_log_delta/` so the notebook can re-run. 
+# MAGIC Create a small trips dataset and reset `fare_log_delta/` so the notebook can be re-run
 
 # COMMAND ----------
 
@@ -52,12 +52,11 @@ dbutils.fs.rm(delta_path, True)
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Version 0 — Empty folder
+# MAGIC ## Version 0 — 0 Rows (schema only)
 # MAGIC
-# MAGIC Write `_delta_log` from `extract_schema`. Do not write `trips_extract`
-# MAGIC yet. Deletion vectors **off**.
+# MAGIC Create an empty DataFrame and ensure that `deletion vectors` are disabled. By default, `optimized writes` target a file size of 128 MB. With three small rows, you will end up with one file. 
 # MAGIC
-# MAGIC **0** rows. Typically no data `.parquet`.
+# MAGIC Next, list the contents of the folder along with the `_delta_log`.
 
 # COMMAND ----------
 
@@ -65,22 +64,17 @@ dbutils.fs.rm(delta_path, True)
     spark.createDataFrame([], extract_schema).write.format("delta")
     .mode("overwrite")
     .option("delta.enableDeletionVectors", "false")
+    .option("delta.autoOptimize.optimizeWrite", "true")
     .save(delta_path)
 )
 
-print("Delta folder listing:")
+print("Data files after creating empty dataframe")
 display(dbutils.fs.ls(delta_path))
-
-print("_delta_log listing:")
-display(dbutils.fs.ls(log_path))
-
-delta_now = spark.read.format("delta").load(delta_path)
-print(f"delta rows = {delta_now.count()} (expect 0)")
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC The first commit is `00000000000000000000.json`.
+print("transaction log folder _delta_log v0")
+display(dbutils.fs.ls(log_path))
 
 # COMMAND ----------
 
@@ -90,16 +84,15 @@ display(v0_log)
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC Find `commitInfo`, `metaData`, and `protocol`.
+delta_now = spark.read.format("delta").load(delta_path)
+print(f"delta rows = {delta_now.count()} (expect 0)")
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Version 1 — `add` trips 1001–1003
 # MAGIC
-# MAGIC Append **1001–1003** from `trips_extract` (1003 tip still **6.00**).
-# MAGIC Leave **1004** for the next commit. Delta read: **3** rows.
+# MAGIC Append records from **1001–1003**, Delta transaction log records this change by adding new JSON transaction log file.
 
 # COMMAND ----------
 
@@ -113,11 +106,13 @@ trips_1001_to_1003 = trips_extract.filter(
     .save(delta_path)
 )
 
-delta_now = spark.read.format("delta").load(delta_path)
-print(f"delta rows = {delta_now.count()} (expect 3)")
-display(delta_now.orderBy("trip_id"))
 
-print("_delta_log after v1:")
+print("Data files after adding 3 Trip records")
+display(dbutils.fs.ls(delta_path))
+
+# COMMAND ----------
+
+print("transaction log folder _delta_log v1")
 display(dbutils.fs.ls(log_path))
 
 # COMMAND ----------
@@ -128,15 +123,15 @@ display(v1_log)
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC Look for `add`.
+delta_now = spark.read.format("delta").load(delta_path)
+display(delta_now.orderBy("trip_id"))
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Version 2 — `add` trip 1004
 # MAGIC
-# MAGIC Append **1004** from `trips_extract`. Delta read: **4** rows.
+# MAGIC - Append record **1004**, Delta transaction log records this change by adding new JSON transaction log file.
 
 # COMMAND ----------
 
@@ -148,11 +143,12 @@ trip_1004 = trips_extract.filter(F.col("trip_id") == 1004)
     .save(delta_path)
 )
 
-delta_now = spark.read.format("delta").load(delta_path)
-print(f"delta rows = {delta_now.count()} (expect 4)")
-display(delta_now.orderBy("trip_id"))
+print("Data files after adding 1 Trip records")
+display(dbutils.fs.ls(delta_path))
 
-print("_delta_log after v2:")
+# COMMAND ----------
+
+print("transaction log folder _delta_log v2")
 display(dbutils.fs.ls(log_path))
 
 # COMMAND ----------
@@ -163,17 +159,20 @@ display(v2_log)
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC Look for a second `add`.
+delta_now = spark.read.format("delta").load(delta_path)
+display(delta_now.orderBy("trip_id"))
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Version 3 — `UPDATE` trip 1003 (`remove` + `add`)
 # MAGIC
-# MAGIC Operations needs trip **1003**'s tip changed from **6.00** to **10.00**.
-# MAGIC Keep **4** rows. Delta `remove`s the old file and `add`s a new one. The
-# MAGIC old file may stay on disk.
+# MAGIC Delta cannot change a Parquet file in place. Instead, it writes a new data file with the corrected data, and the transaction log records two actions:
+# MAGIC
+# MAGIC - `remove` — The old data file is no longer part of the table.
+# MAGIC - `add` — The new data file becomes part of the table.
+# MAGIC
+# MAGIC The old data file may remain in storage, but Delta no longer reads it as part of the current table version.
 
 # COMMAND ----------
 
@@ -185,14 +184,13 @@ spark.sql(
     """
 )
 
-delta_now = spark.read.format("delta").load(delta_path)
-print(f"delta rows = {delta_now.count()} (expect 4)")
-display(delta_now.orderBy("trip_id"))
-
-print("Delta data files after UPDATE (leftover files may remain):")
+print("Delta data files after UPDATE (leftover files may remain)")
 display(dbutils.fs.ls(delta_path))
 
-print("_delta_log after v3:")
+
+# COMMAND ----------
+
+print("transaction log folder _delta_log v3")
 display(dbutils.fs.ls(log_path))
 
 # COMMAND ----------
@@ -203,15 +201,15 @@ display(v3_log)
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC Look for `remove` and `add`.
+delta_now = spark.read.format("delta").load(delta_path)
+display(delta_now.orderBy("trip_id"))
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Version 4 — `DELETE` trip 1002 (`remove` + `add`)
 # MAGIC
-# MAGIC Remove trip **1002** the same way. Delta read: **3** rows.
+# MAGIC Remove trip **1002** the same way.
 
 # COMMAND ----------
 
@@ -222,14 +220,13 @@ spark.sql(
     """
 )
 
-delta_now = spark.read.format("delta").load(delta_path)
-print(f"delta rows = {delta_now.count()} (expect 3)")
-display(delta_now.orderBy("trip_id"))
 
-print("Delta data files after DELETE (leftover files may remain):")
+print("Data files after deleting a Trip records")
 display(dbutils.fs.ls(delta_path))
 
-print("_delta_log after v4:")
+# COMMAND ----------
+
+print("transaction log folder _delta_log v4")
 display(dbutils.fs.ls(log_path))
 
 # COMMAND ----------
@@ -240,8 +237,8 @@ display(v4_log)
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC Look for `remove` and `add`.
+delta_now = spark.read.format("delta").load(delta_path)
+display(delta_now.orderBy("trip_id"))
 
 # COMMAND ----------
 
@@ -330,10 +327,10 @@ display(history)
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC - Version **0** is empty: schema in the log, **0** rows
-# MAGIC - Writes `add` a file; `UPDATE` and `DELETE` `remove` one and `add`
-# MAGIC   another. Leftover files may stay on disk
-# MAGIC - The snapshot is `add` minus `remove`; `ls` is not the snapshot
-# MAGIC - `DESCRIBE HISTORY` lists the commits; time travel is next
+# MAGIC - Each commit creates one new log file and one new table version
+# MAGIC - Appends record `add`. `UPDATE` and `DELETE` record `remove` + `add`
+# MAGIC - Removed files stay on disk, but Delta no longer reads them
+# MAGIC - `ls` shows every file. Delta reads only the active files
+# MAGIC - `DESCRIBE HISTORY` shows every version, newest first
 # MAGIC
 # MAGIC **Next:** `03 - Managed vs External Delta Tables`
