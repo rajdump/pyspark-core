@@ -1,6 +1,7 @@
 # Databricks notebook source
 # MAGIC %md
 # MAGIC # 03 - Managed vs External Delta Tables
+# MAGIC Delta tables can be created as managed or external tables. Both table types are registered in Unity Catalog and can be queried using catalog.schema.table.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
