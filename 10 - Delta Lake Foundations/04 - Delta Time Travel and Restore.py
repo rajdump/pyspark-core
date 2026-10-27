@@ -235,4 +235,4 @@ display(historical_df.orderBy("trip_id"))
 # MAGIC - Time travel reads an earlier version, by version number or timestamp, without changing the current table.
 # MAGIC - `RESTORE` creates a new version that makes an earlier table state current again.
 # MAGIC
-# MAGIC **Next:** Module 11 `00 - Copy Fare DV Lab File`, then `01 - Deletion Vectors, REORG TABLE, and VACUUM`.
+# MAGIC **Next:** `05 - Delta Retention and VACUUM`.

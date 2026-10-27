@@ -21,7 +21,7 @@ incremental `MERGE` (Module 15), or grants (Module 12).
 
 ## Prerequisites
 
-Complete Module 10 notebooks **`01`–`04`**. You need the Module 5 platform
+Complete Module 10 notebooks **`01`–`05`**. You need the Module 5 platform
 (not the teaching pipeline tables):
 
 | Asset | Notes | Source |
@@ -29,9 +29,9 @@ Complete Module 10 notebooks **`01`–`04`**. You need the Module 5 platform
 | Catalog `rideshare_dev`; schema `processed` | Course catalog | Module 5 `01 - Unity Catalog Volumes and Data Landing.py` |
 | External location `el_rideshare_dev` | Table `LOCATION` | Module 5 `01 - Unity Catalog Volumes and Data Landing.py` |
 
-Module 10 `04 - Delta Time Travel and Restore` warned that `VACUUM` removes
-files time travel needs. Notebook **01** is the first cleanup on an
-external table so `LIST` works.
+Module 10 `05 - Delta Retention and VACUUM` removes one historical file
+with `VACUUM`, and that `RESTORE` then fails. Notebook **01** is the first
+cleanup on an external table so `LIST` works.
 
 Does **not** read or mutate `trip_enriched`, `trip_driver_assignment`, KPI
 tables, or `curated/`.
@@ -134,7 +134,7 @@ No DV teaching, `UPDATE`, `VACUUM`, `OPTIMIZE`.
 ### Context
 
 First cleanup of obsolete physical data on **00**'s large external table,
-after Module 10's retention/`VACUUM` warning.
+after Module 10 `05 - Delta Retention and VACUUM`.
 
 ### Learning objectives
 
@@ -144,7 +144,7 @@ after Module 10's retention/`VACUUM` warning.
 
 ### Lesson flow
 
-After Module 10 `04` retention/`VACUUM` warning: cleanup of obsolete
+After Module 10 `05 - Delta Retention and VACUUM`: cleanup of obsolete
 physical data on **00**'s large external `fare_dv_lab` (not `fare_maint_lab`
 / `fare_timetravel_lab`; do not `rm` **00**'s folder). First cell: title, DV
 context, learning objectives only — no Reads / Writes / Prerequisites.

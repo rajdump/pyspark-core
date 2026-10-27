@@ -324,11 +324,13 @@ the Module 7 tables. It only runs the queries.
 | `rideshare_dev.processed.fare_managed_lab` | Managed (no `LOCATION`) |
 | `rideshare_dev.processed.fare_external_lab` | `{url}/external-tables/fare_external_lab` — **not** a Volume path |
 | `rideshare_dev.processed.fare_timetravel_lab` | Managed (no `LOCATION`) |
+| `rideshare_dev.processed.fare_retention_lab` | Managed (no `LOCATION`) |
 
 Notebooks **01–02** use Volume paths under `practice/` (`ls` / `.save` /
 path DML). Notebook **03** `CREATE` uses that `external-tables` folder only
 — never the external-location root. `DROP TABLE` on the external name
-leaves those files. `DROP CATALOG CASCADE` drops the Unity Catalog names; it
+leaves those files. Notebook **05** setup drops `fare_retention_lab`.
+`DROP CATALOG CASCADE` drops the Unity Catalog names; it
 does not by itself delete that ADLS folder.
 
 ### Module 11 — Delta Lake Transactions, Schema, and Maintenance

@@ -3,7 +3,7 @@
 # MAGIC # 01 - Deletion Vectors, REORG TABLE, and VACUUM
 # MAGIC
 # MAGIC First cleanup of obsolete physical data on **00**'s large external table,
-# MAGIC after Module 10's retention/`VACUUM` warning.
+# MAGIC after Module 10 `05 - Delta Retention and VACUUM`.
 # MAGIC
 # MAGIC **00**'s folder `{url}/external-tables/fare_dv_lab`.
 # MAGIC

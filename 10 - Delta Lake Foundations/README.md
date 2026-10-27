@@ -3,7 +3,8 @@
 ## Purpose
 
 Understand what a Delta table is, how it tracks versions, how managed and
-external tables differ, and how historical states can be queried and restored.
+external tables differ, how historical states can be queried and restored,
+and why that restore fails after the historical data files are removed.
 
 ## Learning objectives
 
@@ -17,15 +18,17 @@ By the end of this module, you'll be able to:
 - Contrast managed and external Unity Catalog tables on who chooses the
   storage location, what `DROP TABLE` does to the data, and how an external
   table is registered again from its existing files
-- Query a past snapshot (`VERSION AS OF`, one PySpark `versionAsOf` read)
-  and `RESTORE` it; recognize `TIMESTAMP AS OF` syntax; explain that
-  historical access is bounded by retention and that `VACUUM` removes
-  eligible files
+- Query a past snapshot by version (`VERSION AS OF`, one PySpark
+  `versionAsOf` read) or by timestamp (`TIMESTAMP AS OF`), and `RESTORE`
+  it
+- Leave data-file and log retention at their defaults, reject a zero-hour
+  `VACUUM` while the retention check is on, then remove one historical
+  file and show that `RESTORE` of that version fails
 
-This module does not teach ACID internals, concurrency, schema evolution,
-deletion vectors, `MERGE`, or `VACUUM` behavior — those are Module 11.
-`OPTIMIZE` and file layout are Module 18. Grants, `SHOW TABLES DROPPED`,
-`UNDROP TABLE`, and `RETAIN DROPPED` are Module 12.
+This module does not teach deletion vectors, `REORG TABLE`, `MERGE`, or
+ACID internals — those are Module 11. `OPTIMIZE` and file layout are
+Module 18. Grants, `SHOW TABLES DROPPED`, `UNDROP TABLE`, and
+`RETAIN DROPPED` are Module 12.
 
 ## Prerequisites
 
@@ -43,8 +46,9 @@ Delta **folder** under `practice/`, plus managed `saveAsTable`. This module
 is the first **row change**.
 
 Does **not** read or mutate `trip_enriched`, `trip_driver_assignment`, KPI
-tables, or `curated/`. Notebooks **03** and **04** are self-contained (they
-do not require 01 folders, `fare_log_delta/`, or each other's tables).
+tables, or `curated/`. Notebooks **03**, **04**, and **05** are
+self-contained (they do not require 01 folders, `fare_log_delta/`, or each
+other's tables).
 
 ## Dataset
 
@@ -64,7 +68,7 @@ tip_amount decimal(10,2)
 | trip_id | service_type | payment_method | base_fare_amount | tip_amount | Lab use |
 |---|---|---|---:|---:|---|
 | 1001 | STANDARD | card | 20.00 | 3.00 | — |
-| 1002 | SHARED | cash | 15.00 | 0.00 | 02 and 04: deleted |
+| 1002 | SHARED | cash | 15.00 | 0.00 | 02, 04, and 05: deleted |
 | 1003 | PREMIUM | card | 40.00 | 6.00 | Worked `UPDATE` in 01, 02, and 04: tip → **10.00** |
 | 1004 | STANDARD | wallet | 25.00 | 2.50 | 02 and 04: second write |
 
@@ -77,17 +81,18 @@ Object locations:
 `DESCRIBE EXTERNAL LOCATION el_rideshare_dev` (strip a trailing slash).
 
 No `saveAsTable` in **01–02**. 01 and 02 use path DML on `` delta.`<path>` ``.
-02 starts with an empty DataFrameWriter `.save` at the Volume path. 03–04
+02 starts with an empty DataFrameWriter `.save` at the Volume path. 03–05
 use SQL `CREATE` and fully qualified names. Bound paths and `LOCATION` use
 `spark.sql`; `%sql` only for fixed names.
 
 **Cleanup:** Module 5 `99 - Rideshare Project Cleanup and Reset.py` Level 1
 clears `practice/` files (01 folders and `fare_log_delta/`). Notebook 02
-setup `rm`s `fare_log_delta/`. Notebook 03 setup `DROP`s both 03 tables and
-`rm`s only `external-tables/fare_external_lab` (not the external-location
-root). Notebook 04 setup `DROP TABLE IF EXISTS fare_timetravel_lab`.
-Level 4 `DROP CATALOG CASCADE` drops lab
-**names**; it does **not** by itself delete 03's ADLS files.
+setup removes `fare_log_delta/`. Notebook 03 setup drops both 03 tables and
+removes only `external-tables/fare_external_lab`, leaving the
+external-location root in place. Notebook 04 setup runs `DROP TABLE IF
+EXISTS fare_timetravel_lab`. Notebook 05 setup runs `DROP TABLE IF EXISTS
+fare_retention_lab`. Level 4 `DROP CATALOG CASCADE` drops the lab names
+and leaves notebook 03's ADLS files in place.
 
 ## Notebook 01 — Parquet Rewrite vs Delta UPDATE
 
@@ -172,10 +177,10 @@ Self-contained managed vs external CREATE / DROP / re-register.
 
 ### Learning objectives
 
-- Identify who chooses the storage location for a managed Delta table and
-  for an external Delta table
-- Show what happens to each table's data when you run `DROP TABLE`
-- Register an external Delta table again using the files that remain
+- Create a managed table and an external table, and compare where their
+  data is stored
+- Explain what `DROP TABLE` does to each type of table
+- Re-register an external table over its existing data files
 
 ### Lesson flow
 
@@ -185,9 +190,10 @@ Setup prepares those trips, `fare_managed_lab`, `fare_external_lab`, and
 `CREATE` (no `LOCATION`; Unity Catalog selects the storage location) + empty
 external `CREATE … LOCATION` at that path → `INSERT` the same four trips into
 both → compare `table_type` and `storage_path` in
-`rideshare_dev.information_schema.tables` → `LIST` the external folder,
-`DROP TABLE` both, `LIST` again (managed: active registration removed and
-data marked for deletion; external: registration removed, files preserved) →
+`rideshare_dev.information_schema.tables` → `LIST` the external folder →
+`DROP TABLE` both → query `information_schema` again (neither name is
+registered; managed data is marked for deletion; external files remain) →
+`LIST` the external folder again →
 `CREATE TABLE … USING DELTA LOCATION` registers that existing folder again
 (**4**) → summary of storage-location ownership and `DROP TABLE` behavior.
 
@@ -213,46 +219,99 @@ No `UPDATE`, `DESCRIBE HISTORY`, `OPTIMIZE`, `VACUUM`, `VERSION AS OF` /
 
 ### Context
 
-Self-contained managed table: query a past snapshot and `RESTORE`.
+Self-contained managed table: inspect its history, read an earlier version,
+and restore that version.
 
 ### Learning objectives
 
-- Query a past snapshot (`VERSION AS OF`, one PySpark `versionAsOf` read)
-  and `RESTORE` it
-- Recognize `TIMESTAMP AS OF` syntax; explain that historical access is
-  bounded by retention and that `VACUUM` removes eligible files
+- Inspect the version history of a Delta table
+- Query an earlier version by version number or by timestamp
+- Restore the table to an earlier version
 
 ### Lesson flow
 
-Self-contained managed `fare_timetravel_lab` (no `LOCATION`). Build five
-versions: CREATE → INSERT 1001–1003 → INSERT 1004 → UPDATE 1003 tip **10.00**
-→ DELETE 1002. `%sql` HISTORY (`version`, `timestamp`, `operation`) on the
-fixed table name. Time travel: `VERSION AS OF 2` vs current unchanged.
-`TIMESTAMP AS OF` syntax only (`'<timestamp>'`; at-or-before). One PySpark
-`versionAsOf` **2**. `RESTORE TO VERSION AS OF 3` (1002 back, tip **10.00**;
-HISTORY shows `RESTORE` as a new version). Timestamp `RESTORE` syntax only.
-Retention: 30-day history vs 7-day `VACUUM` eligibility; files stay until
-`VACUUM`; `VERSION AS OF` can fail after those files are gone; do not run
-`VACUUM`.
+Self-contained managed `fare_timetravel_lab` (no `LOCATION`). `%sql` drops
+and creates the table, so history starts at version 0. The next four
+operations are versions 1–4: INSERT 1001–1003 → INSERT 1004 → UPDATE 1003
+tip **10.00** → DELETE 1002. `%sql` `DESCRIBE HISTORY` returns `version`,
+`timestamp`, and `operation` on the fixed table name. `VERSION AS OF 2`
+(before the tip update; **4** rows, tip **6.00**) compared with the current
+table, which stays on version 4. `TIMESTAMP AS OF` version 3's commit time
+(after the tip update, before the delete; **4** rows, tip **10.00**). One
+PySpark `versionAsOf` **2**. `RESTORE TO VERSION AS OF 3` (1002 back, tip
+**10.00**). `DESCRIBE HISTORY` shows `RESTORE` as a new version. Timestamp
+`RESTORE` is syntax only.
 
 ### Expected state
 
 - Output: `rideshare_dev.processed.fare_timetravel_lab`
-- Important values: after RESTORE TO VERSION AS OF 3, 1002 is back and 1003
-  tip is **10.00**
+- Important values: `VERSION AS OF 2` has **4** rows and 1003 tip **6.00**;
+  `TIMESTAMP AS OF` version 3 has **4** rows and 1003 tip **10.00**; after
+  `RESTORE TO VERSION AS OF 3`, 1002 is back and 1003 tip is **10.00**
 
 ### Boundaries
 
-No executable `TIMESTAMP AS OF`, `CLONE`, CDF, JSON, `@v`, teaching-table
-time travel, retention `ALTER`, PySpark `timestampAsOf` / `restoreToVersion`,
-`VERSION AS OF 3` demo, leftover-file inventory, DV/`REORG` teaching. Do not
-run `VACUUM`.
+No `CLONE`, CDF, JSON, `@v`, teaching-table time travel, retention `ALTER`,
+a retention lesson, PySpark `timestampAsOf` / `restoreToVersion`, a
+`VERSION AS OF 3` read, leftover-file inventory, or DV/`REORG` teaching.
+Timestamp `RESTORE` is syntax only. Do not run `VACUUM`.
+
+### Next
+
+`05 - Delta Retention and VACUUM`
+
+## Notebook 05 — Delta Retention and VACUUM
+
+### Context
+
+Self-contained managed table: leave retention at the defaults, restore a
+version while its data file exists, then remove that file with a lab-only
+`VACUUM` and show the same restore fails.
+
+### Learning objectives
+
+- Leave data-file retention and log retention at their defaults on a
+  managed Delta table
+- Restore an earlier version while its data file is still present
+- Show that `VACUUM ... RETAIN 0 HOURS` is rejected while the retention
+  check is enabled
+- Turn that check off, remove the unreferenced historical file with
+  `VACUUM`, and show that restoring that version fails
+- Turn the retention check back on
+
+### Lesson flow
+
+Self-contained managed `fare_retention_lab` (no `LOCATION`), deletion
+vectors off. `%sql` drops and creates the table (version 0) and inserts
+trips 1001–1004 (version 1). `SHOW TBLPROPERTIES`:
+`delta.deletedFileRetentionDuration` and `delta.logRetentionDuration` are
+unset (defaults 7 days and 30 days). `DELETE` 1002 (version 2).
+`RESTORE TO VERSION AS OF 1` succeeds (1002 back). `VACUUM ... RETAIN 0
+HOURS` fails while `spark.databricks.delta.retentionDurationCheck.enabled`
+is true. `SET` that conf to `false` (no files deleted). `DELETE` 1002
+again so the version 1 file is unreferenced. `VACUUM ... RETAIN 0 HOURS`
+removes that file. `RESTORE TO VERSION AS OF 1` fails because the data
+file is gone. `SET` the conf back to `true`.
+
+### Expected state
+
+- Output: `rideshare_dev.processed.fare_retention_lab`
+- Important values: after the first `RESTORE`, **4** rows including 1002;
+  after the second `DELETE`, **3** rows
+- Expected failure: `VACUUM ... RETAIN 0 HOURS` while the retention check
+  is enabled (`DELTA_VACUUM_RETENTION_CHECK_FAILED`); `RESTORE TO VERSION
+  AS OF 1` after the second `VACUUM` (`FileNotFoundException`)
+
+### Boundaries
+
+No `REORG`, deletion-vector maintenance, `OPTIMIZE`, `MERGE`, or changes
+to `delta.logRetentionDuration` / `delta.deletedFileRetentionDuration`.
+No `spark.sql.files.ignoreMissingFiles`. `RETAIN 0 HOURS` is lab-only.
 
 ### Next
 
 Module 11 `00 - Copy Fare DV Lab File`, then
-`01 - Deletion Vectors, REORG TABLE, and VACUUM` (cleanup of obsolete data
-and its effect on historical access — do not teach how cleanup works).
+`01 - Deletion Vectors, REORG TABLE, and VACUUM`.
 
 ## Minimum privileges required
 
@@ -263,7 +322,7 @@ and its effect on historical access — do not teach how cleanup works).
   - **`USE SCHEMA`** on **`rideshare_dev.processed`**
   - **`READ VOLUME`** / **`WRITE VOLUME`** on
     **`rideshare_dev.processed.output_files`**
-  - **`CREATE TABLE`** on **`rideshare_dev.processed`** (03–04)
+  - **`CREATE TABLE`** on **`rideshare_dev.processed`** (03–05)
   - **`CREATE EXTERNAL TABLE`**, **`READ FILES`**, and **`WRITE FILES`** on
     **`el_rideshare_dev`** (03 only)
   - Table owner **`SELECT`** / **`MODIFY`** on the lab tables this module
