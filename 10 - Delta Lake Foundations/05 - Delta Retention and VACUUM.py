@@ -15,7 +15,7 @@
 # MAGIC
 # MAGIC Create a managed Delta table with four trips. Each run drops the old lab table, so the history starts at version 0.
 # MAGIC
-# MAGIC Run the cells one at a time. Two cells fail on purpose.
+# MAGIC Run the cells one at a time.
 
 # COMMAND ----------
 
@@ -183,7 +183,7 @@ trips_extract.createOrReplaceTempView("trips_extract")
 # MAGIC %md
 # MAGIC ## Restore fails
 # MAGIC
-# MAGIC The same `RESTORE` now fails. In the error, find the line that starts with "Tried to Restore the table". The data file version 1 needs is gone.
+# MAGIC The same `RESTORE` now fails. In the error, find the line that starts with "Tried to Restore the table".
 
 # COMMAND ----------
 
