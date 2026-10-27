@@ -14,9 +14,7 @@
 # MAGIC %md
 # MAGIC ## Setup
 # MAGIC
-# MAGIC Prepare four trips, then create a managed Delta table. The table is recreated on every run, so its history starts clean.
-# MAGIC
-# MAGIC The table name is fixed, so the table statements use `%sql`. `%sql` can read the `trips_extract` temporary view created in the next cell.
+# MAGIC Create a managed Delta table using four sample trips. The setup drops any existing lab table before creating a new one, so the history starts at version 0.
 
 # COMMAND ----------
 
@@ -167,36 +165,22 @@ trips_extract.createOrReplaceTempView("trips_extract")
 # MAGIC ## Time travel by timestamp
 # MAGIC
 # MAGIC If you don't know the version number, you can use the time when the table was last correct.
-# MAGIC
-# MAGIC Here we take version 3's commit time from `DESCRIBE HISTORY` and read the table as it was at that time. `spark.sql` passes that Python value into `TIMESTAMP AS OF`.
 
 # COMMAND ----------
 
-# Version 3's commit time, as text in the session time zone
-version_3_ts = (
-    spark.sql("DESCRIBE HISTORY rideshare_dev.processed.fare_timetravel_lab")
-    .where("version = 3")
-    .selectExpr("CAST(timestamp AS STRING)")
-    .first()[0]
-)
-
-# Expected: same as version 3 (4 trips, trip 1003 tip = 10.00)
-display(
-    spark.sql(
-        f"""
-        SELECT *
-        FROM rideshare_dev.processed.fare_timetravel_lab TIMESTAMP AS OF '{version_3_ts}'
-        ORDER BY trip_id
-        """
-    )
-)
+# MAGIC %sql
+# MAGIC --  Expected: same as version 3 (4 trips, trip 1003 tip = 10.00)
+# MAGIC SELECT *
+# MAGIC FROM rideshare_dev.processed.fare_timetravel_lab
+# MAGIC TIMESTAMP AS OF '2026-10-27T01:30:44.000+00:00'
+# MAGIC ORDER BY trip_id
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Time travel with PySpark
 # MAGIC
-# MAGIC Delta time travel is also available through the DataFrame reader. Use the `versionAsOf` option to load a specific historical version of the table.
+# MAGIC Delta time travel is also available through the DataFrame reader.
 
 # COMMAND ----------
 
@@ -267,6 +251,5 @@ display(historical_df.orderBy("trip_id"))
 # MAGIC - Time travel reads an earlier version, by version number or timestamp, without changing the current table.
 # MAGIC - `RESTORE` creates a new version that makes an earlier table state current again.
 # MAGIC - Retention settings limit how far back you can time travel or restore.
-# MAGIC - Use `%sql` when the statement is fixed. Use `spark.sql` when the statement needs a Python value.
 # MAGIC
 # MAGIC **Next:** Module 11 `00 - Copy Fare DV Lab File`, then `01 - Deletion Vectors, REORG TABLE, and VACUUM`.
