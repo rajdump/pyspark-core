@@ -181,6 +181,8 @@ Self-contained managed vs external CREATE / DROP / re-register.
   data is stored
 - Explain what `DROP TABLE` does to each type of table
 - Re-register an external table over its existing data files
+- Compare `DESCRIBE TABLE`, `DESCRIBE EXTENDED`, and `DESCRIBE DETAIL` on
+  that external table
 
 ### Lesson flow
 
@@ -195,7 +197,9 @@ both → compare `table_type` and `storage_path` in
 registered; managed data is marked for deletion; external files remain) →
 `LIST` the external folder again →
 `CREATE TABLE … USING DELTA LOCATION` registers that existing folder again
-(**4**) → summary of storage-location ownership and `DROP TABLE` behavior.
+(**4**) → `DESCRIBE TABLE`, `DESCRIBE EXTENDED`, and `DESCRIBE DETAIL` on
+`fare_external_lab` → summary of storage-location ownership and
+`DROP TABLE` behavior.
 
 ### Expected state
 

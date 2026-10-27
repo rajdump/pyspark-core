@@ -8,6 +8,7 @@
 # MAGIC - Create a managed table and an external table, and compare where their data is stored.
 # MAGIC - Explain what `DROP TABLE` does to each type of table.
 # MAGIC - Re-register an external table over its existing data files.
+# MAGIC - Compare `DESCRIBE TABLE`, `DESCRIBE EXTENDED`, and `DESCRIBE DETAIL` on that external table.
 
 # COMMAND ----------
 
@@ -183,11 +184,36 @@ display(spark.table(external_table).orderBy("trip_id"))
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Describe the external table
+# MAGIC
+# MAGIC `fare_external_lab` is registered again. These three commands describe that same table. Each result has a different shape.
+
+# COMMAND ----------
+
+# One row per column: col_name, data_type, comment
+display(spark.sql(f"DESCRIBE TABLE {external_table}"))
+
+# COMMAND ----------
+
+# Same column list, then Detailed Table Information.
+# Type is EXTERNAL, Provider is delta, and Location is the external path.
+display(spark.sql(f"DESCRIBE EXTENDED {external_table}"))
+
+# COMMAND ----------
+
+# One row for the latest snapshot: location, numFiles, and sizeInBytes.
+# properties lists only settings that were set.
+display(spark.sql(f"DESCRIBE DETAIL {external_table}"))
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## Summary
 # MAGIC
 # MAGIC - Managed tables use a storage location selected by Unity Catalog.
 # MAGIC - External tables use a storage location specified with `LOCATION`.
 # MAGIC - Dropping a managed table marks its data for deletion. Dropping an external table leaves its files in place.
 # MAGIC - An external Delta table can be registered again over its existing data.
+# MAGIC - `DESCRIBE TABLE` lists columns. `DESCRIBE EXTENDED` adds catalog details. `DESCRIBE DETAIL` returns the current Delta snapshot.
 # MAGIC
 # MAGIC **Next:** `04 - Delta Time Travel and Restore`
