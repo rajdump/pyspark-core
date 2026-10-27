@@ -7,7 +7,6 @@
 # MAGIC - Inspect the version history of a Delta table.
 # MAGIC - Query an earlier version of a Delta table by version number or timestamp.
 # MAGIC - Restore a Delta table to an earlier version.
-# MAGIC - Explain what limits how far back you can time travel.
 
 # COMMAND ----------
 
@@ -230,26 +229,10 @@ display(historical_df.orderBy("trip_id"))
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Retention: how far back can you go?
-# MAGIC
-# MAGIC Time travel and `RESTORE` depend on retained transaction history and data files.
-# MAGIC
-# MAGIC - Delta keeps transaction history for **30 days** by default.
-# MAGIC - For this Unity Catalog managed table, Databricks blocks time travel to versions older than `delta.deletedFileRetentionDuration` (**7 days** by default), even if the data files still exist.
-# MAGIC - `VACUUM` removes data files the table no longer needs. On managed tables, predictive optimization can run `VACUUM` automatically when enabled.
-# MAGIC
-# MAGIC A version may appear in `DESCRIBE HISTORY` but no longer be available for time travel.
-# MAGIC
-# MAGIC > **Warning:** Do not run `VACUUM` in this lab.
-
-# COMMAND ----------
-
-# MAGIC %md
 # MAGIC ## Summary
 # MAGIC
 # MAGIC - `DESCRIBE HISTORY` shows the committed versions of a Delta table.
 # MAGIC - Time travel reads an earlier version, by version number or timestamp, without changing the current table.
 # MAGIC - `RESTORE` creates a new version that makes an earlier table state current again.
-# MAGIC - Retention settings limit how far back you can time travel or restore.
 # MAGIC
 # MAGIC **Next:** Module 11 `00 - Copy Fare DV Lab File`, then `01 - Deletion Vectors, REORG TABLE, and VACUUM`.
