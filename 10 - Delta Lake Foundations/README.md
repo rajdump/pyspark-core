@@ -21,9 +21,9 @@ By the end of this module, you'll be able to:
 - Query a past snapshot by version (`VERSION AS OF`, one PySpark
   `versionAsOf` read) or by timestamp (`TIMESTAMP AS OF`), and `RESTORE`
   it
-- Leave data-file and log retention at their defaults, reject a zero-hour
-  `VACUUM` while the retention check is on, then remove one historical
-  file and show that `RESTORE` of that version fails
+- Restore an earlier version while its data file still exists, see why a
+  short `VACUUM` is blocked, and explain why that version cannot be
+  restored after `VACUUM` deletes its data file
 
 This module does not teach deletion vectors, `REORG TABLE`, `MERGE`, or
 ACID internals — those are Module 11. `OPTIMIZE` and file layout are
@@ -264,34 +264,30 @@ Timestamp `RESTORE` is syntax only. Do not run `VACUUM`.
 
 ### Context
 
-Self-contained managed table: leave retention at the defaults, restore a
-version while its data file exists, then remove that file with a lab-only
-`VACUUM` and show the same restore fails.
+Self-contained managed table: restore a version while its data file exists,
+then remove that file with a lab-only `VACUUM` and show the same restore
+fails.
 
 ### Learning objectives
 
-- Leave data-file retention and log retention at their defaults on a
-  managed Delta table
-- Restore an earlier version while its data file is still present
-- Show that `VACUUM ... RETAIN 0 HOURS` is rejected while the retention
-  check is enabled
-- Turn that check off, remove the unreferenced historical file with
-  `VACUUM`, and show that restoring that version fails
-- Turn the retention check back on
+- Restore an earlier version while its data file still exists
+- See why `VACUUM` with a short retention is blocked by default
+- Explain why a version can't be restored after `VACUUM` deletes its data
+  file
 
 ### Lesson flow
 
-Self-contained managed `fare_retention_lab` (no `LOCATION`), deletion
-vectors off. `%sql` drops and creates the table (version 0) and inserts
-trips 1001–1004 (version 1). `SHOW TBLPROPERTIES`:
-`delta.deletedFileRetentionDuration` and `delta.logRetentionDuration` are
-unset (defaults 7 days and 30 days). `DELETE` 1002 (version 2).
-`RESTORE TO VERSION AS OF 1` succeeds (1002 back). `VACUUM ... RETAIN 0
-HOURS` fails while `spark.databricks.delta.retentionDurationCheck.enabled`
-is true. `SET` that conf to `false` (no files deleted). `DELETE` 1002
-again so the version 1 file is unreferenced. `VACUUM ... RETAIN 0 HOURS`
-removes that file. `RESTORE TO VERSION AS OF 1` fails because the data
-file is gone. `SET` the conf back to `true`.
+Self-contained managed `fare_retention_lab` (no `LOCATION`). Deletion
+vectors off and optimized writes on, so the four trips land in one file.
+`%sql` drops and creates the table (version 0) and inserts trips 1001–1004
+(version 1). `DELETE` 1002 (version 2). `RESTORE TO VERSION AS OF 1`
+succeeds and commits version 3 (1002 back). `VACUUM ... RETAIN 0 HOURS`
+fails while `spark.databricks.delta.retentionDurationCheck.enabled` is
+true. `SET` that conf to `false`. `DELETE` 1002 again (version 4), so the
+version 1 file is no longer in use. `VACUUM ... RETAIN 0 HOURS` removes
+that file (`VACUUM START` and `VACUUM END` in history; version 1 stays in
+the log). `RESTORE TO VERSION AS OF 1` fails because the data file is gone.
+`SET` the conf back to `true`.
 
 ### Expected state
 
@@ -299,8 +295,10 @@ file is gone. `SET` the conf back to `true`.
 - Important values: after the first `RESTORE`, **4** rows including 1002;
   after the second `DELETE`, **3** rows
 - Expected failure: `VACUUM ... RETAIN 0 HOURS` while the retention check
-  is enabled (`DELTA_VACUUM_RETENTION_CHECK_FAILED`); `RESTORE TO VERSION
-  AS OF 1` after the second `VACUUM` (`FileNotFoundException`)
+  is enabled ("Are you sure you would like to vacuum files with such a low
+  retention period?"); `RESTORE TO VERSION AS OF 1` after the second
+  `VACUUM` ("Tried to Restore the table to a previous state where files
+  have been deleted manually or by VACUUM")
 
 ### Boundaries
 

@@ -2,24 +2,20 @@
 # MAGIC %md
 # MAGIC # 05 - Delta Retention and VACUUM
 # MAGIC
-# MAGIC A deleted trip can be restored only while the data file for that version is still in storage.
-# MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Leave data-file retention and log retention at their defaults on a managed Delta table.
-# MAGIC - Restore an earlier version while its data file is still present.
-# MAGIC - Show that `VACUUM ... RETAIN 0 HOURS` is rejected while the retention check is enabled.
-# MAGIC - Turn that check off, remove the unreferenced historical file with `VACUUM`, and show that restoring that version fails.
-# MAGIC - Turn the retention check back on.
+# MAGIC - Restore an earlier version while its data file still exists.
+# MAGIC - See why `VACUUM` with a short retention is blocked by default.
+# MAGIC - Explain why a version can't be restored after `VACUUM` deletes its data file.
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Setup
 # MAGIC
-# MAGIC Create a managed Delta table from four sample trips. The setup drops any existing lab table before creating a new one, so the history starts at version 0.
+# MAGIC Create a managed Delta table with four trips. Each run drops the old lab table, so the history starts at version 0.
 # MAGIC
-# MAGIC Deletion vectors are off. A `DELETE` then rewrites the Parquet file, which lets a later `VACUUM` remove the original file.
+# MAGIC Run the cells one at a time. Two cells fail on purpose.
 
 # COMMAND ----------
 
@@ -40,13 +36,14 @@ trips_extract.createOrReplaceTempView("trips_extract")
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC -- Recreate the lab table so every run starts with a clean history
+# MAGIC -- Drop the lab table so each run starts at version 0
 # MAGIC DROP TABLE IF EXISTS rideshare_dev.processed.fare_retention_lab
 
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC -- Version 0. Deletion vectors off so DELETE rewrites the data file.
+# MAGIC -- Version 0. Deletion vectors off, so DELETE rewrites the data file
+# MAGIC -- Optimized writes keep the four trips in one file
 # MAGIC CREATE TABLE rideshare_dev.processed.fare_retention_lab (
 # MAGIC   trip_id BIGINT,
 # MAGIC   service_type STRING,
@@ -79,7 +76,7 @@ trips_extract.createOrReplaceTempView("trips_extract")
 # MAGIC %md
 # MAGIC ## Delete a trip and restore it
 # MAGIC
-# MAGIC Deleting trip 1002 commits version 2. Version 1's data file stays in storage. `RESTORE` can make version 1 current again because that file is still there.
+# MAGIC Deleting trip 1002 creates version 2. Version 1's data file is still in storage, so `RESTORE` can bring trip 1002 back.
 
 # COMMAND ----------
 
@@ -104,7 +101,7 @@ trips_extract.createOrReplaceTempView("trips_extract")
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC -- Version 1 is current again. This commit is a new version 3.
+# MAGIC -- Make version 1 current again. This creates version 3
 # MAGIC RESTORE TABLE rideshare_dev.processed.fare_retention_lab TO VERSION AS OF 1
 
 # COMMAND ----------
@@ -124,25 +121,26 @@ trips_extract.createOrReplaceTempView("trips_extract")
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## A zero-hour `VACUUM` is rejected
+# MAGIC ## A zero-hour `VACUUM` is blocked
 # MAGIC
-# MAGIC `VACUUM ... RETAIN 0 HOURS` asks to remove unreferenced data files immediately. That is shorter than the 7-day default. The retention check is still on, so the next cell fails and no file is removed.
+# MAGIC `RETAIN 0 HOURS` asks `VACUUM` to delete old data files right away. A safety check blocks anything under 7 days, so the next cell fails and nothing is deleted.
 # MAGIC
-# MAGIC > **Warning:** `RETAIN 0 HOURS` is only for this lab table. A short `VACUUM` can delete files a running job still needs.
+# MAGIC > **Warning:** Use `RETAIN 0 HOURS` only on this lab table.
 
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC VACUUM rideshare_dev.processed.fare_retention_lab RETAIN 0 HOURS -- # Expected: DELTA_VACUUM_RETENTION_CHECK_FAILED
+# MAGIC -- Expected error: "Are you sure you would like to vacuum files with such a low retention period?"
+# MAGIC VACUUM rideshare_dev.processed.fare_retention_lab RETAIN 0 HOURS
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Remove the unreferenced file
+# MAGIC ## Delete the old file
 # MAGIC
-# MAGIC The restore made version 1's file the current file again, so `VACUUM` will not remove it. Turn the retention check off, delete trip 1002 again, then run the same `VACUUM`.
+# MAGIC After the restore, version 1's file is in use again, so `VACUUM` won't delete it. Turn off the check, delete trip 1002 again, then run `VACUUM`.
 # MAGIC
-# MAGIC Turning the check off does not delete files. The setting applies to every Delta table in this session.
+# MAGIC The setting applies to every Delta table in this session.
 
 # COMMAND ----------
 
@@ -152,7 +150,7 @@ trips_extract.createOrReplaceTempView("trips_extract")
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC -- Version 1's file is no longer the current file, This commit is a new version 4.
+# MAGIC -- Version 4. Version 1's file is no longer in use
 # MAGIC DELETE FROM rideshare_dev.processed.fare_retention_lab
 # MAGIC WHERE trip_id = 1002
 
@@ -166,13 +164,13 @@ trips_extract.createOrReplaceTempView("trips_extract")
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC -- Remove data files the current table no longer uses
+# MAGIC -- Delete old data files the current version doesn't use
 # MAGIC VACUUM rideshare_dev.processed.fare_retention_lab RETAIN 0 HOURS
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Version 1 is still in the transaction log. `VACUUM` removed the data file that version needs. It did not remove the log entry.
+# MAGIC `VACUUM` adds two history entries: `VACUUM START` and `VACUUM END`. Version 1 is still listed, because `VACUUM` deleted its data file, not its log entry.
 
 # COMMAND ----------
 
@@ -185,12 +183,13 @@ trips_extract.createOrReplaceTempView("trips_extract")
 # MAGIC %md
 # MAGIC ## Restore fails
 # MAGIC
-# MAGIC The same `RESTORE` now fails. Read the error and confirm it names a missing data file.
+# MAGIC The same `RESTORE` now fails. In the error, find the line that starts with "Tried to Restore the table". The data file version 1 needs is gone.
 
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC RESTORE TABLE rideshare_dev.processed.fare_retention_lab TO VERSION AS OF 1 -- # Expected: FileNotFoundException
+# MAGIC -- Expected error: "Tried to Restore the table to a previous state where files have been deleted manually or by VACUUM"
+# MAGIC RESTORE TABLE rideshare_dev.processed.fare_retention_lab TO VERSION AS OF 1
 
 # COMMAND ----------
 
@@ -209,10 +208,9 @@ trips_extract.createOrReplaceTempView("trips_extract")
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC - Unset retention properties keep the defaults: data files for 7 days, and the transaction log for 30 days.
-# MAGIC - `RESTORE` succeeds while that version's data file is still stored.
-# MAGIC - The retention check rejects `VACUUM ... RETAIN 0 HOURS`.
-# MAGIC - With the check off, `VACUUM` can remove an unreferenced historical file, and `RESTORE` of that version fails.
+# MAGIC - `RESTORE` works while the old data file is still in storage.
+# MAGIC - A safety check blocks `VACUUM` with less than 7 days of retention.
+# MAGIC - After `VACUUM` deletes the old file, `RESTORE` to that version fails.
 # MAGIC - Turn the check back on before you leave the session.
 # MAGIC
 # MAGIC **Next:** Module 11 `00 - Copy Fare DV Lab File`, then `01 - Deletion Vectors, REORG TABLE, and VACUUM`.
