@@ -56,7 +56,8 @@ trips_extract.createOrReplaceTempView("trips_extract")
 # MAGIC )
 # MAGIC USING DELTA
 # MAGIC TBLPROPERTIES (
-# MAGIC   'delta.enableDeletionVectors' = 'false'
+# MAGIC   'delta.enableDeletionVectors' = 'false',
+# MAGIC   'delta.autoOptimize.optimizeWrite' = 'true'
 # MAGIC )
 
 # COMMAND ----------
@@ -72,25 +73,6 @@ trips_extract.createOrReplaceTempView("trips_extract")
 # MAGIC SELECT *
 # MAGIC FROM rideshare_dev.processed.fare_retention_lab
 # MAGIC ORDER BY trip_id
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## Retention defaults
-# MAGIC
-# MAGIC Two table properties control how long Delta keeps history. This table does not set either one.
-# MAGIC
-# MAGIC - **`delta.deletedFileRetentionDuration`** — how long `VACUUM` keeps data files that the current table no longer uses. The default is 7 days.
-# MAGIC - **`delta.logRetentionDuration`** — how long Delta keeps the transaction log. The default is 30 days. `VACUUM` does not remove `_delta_log`.
-# MAGIC
-# MAGIC `SHOW TBLPROPERTIES` lists properties that were set. Those two names are absent, so the defaults apply. `delta.enableDeletionVectors` is `false`.
-# MAGIC
-# MAGIC On a Unity Catalog managed table, `delta.deletedFileRetentionDuration` is the retention window `VACUUM` uses.
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC SHOW TBLPROPERTIES rideshare_dev.processed.fare_retention_lab
 
 # COMMAND ----------
 
@@ -122,8 +104,14 @@ trips_extract.createOrReplaceTempView("trips_extract")
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC -- Version 1 is current again. This commit is a new version.
+# MAGIC -- Version 1 is current again. This commit is a new version 3.
 # MAGIC RESTORE TABLE rideshare_dev.processed.fare_retention_lab TO VERSION AS OF 1
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT version, timestamp, operation
+# MAGIC FROM (DESCRIBE HISTORY rideshare_dev.processed.fare_retention_lab)
 
 # COMMAND ----------
 
@@ -164,7 +152,7 @@ trips_extract.createOrReplaceTempView("trips_extract")
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC -- Version 1's file is no longer the current file
+# MAGIC -- Version 1's file is no longer the current file, This commit is a new version 4.
 # MAGIC DELETE FROM rideshare_dev.processed.fare_retention_lab
 # MAGIC WHERE trip_id = 1002
 
