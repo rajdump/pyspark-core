@@ -33,11 +33,10 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
 
-spark.sql(
-    """
-    DROP TABLE IF EXISTS rideshare_dev.processed.fare_dv_lab
-    """
-)
+# MAGIC %sql
+# MAGIC DROP TABLE IF EXISTS rideshare_dev.processed.fare_dv_lab
+
+# COMMAND ----------
 
 spark.sql(
     f"""
@@ -47,15 +46,16 @@ spark.sql(
     """
 )
 
-spark.sql(
-    """
-    ALTER TABLE rideshare_dev.processed.fare_dv_lab
-    SET TBLPROPERTIES (
-      'delta.enableDeletionVectors' = 'false',
-      'delta.autoOptimize.autoCompact' = 'false'
-    )
-    """
-)
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC ALTER TABLE rideshare_dev.processed.fare_dv_lab
+# MAGIC SET TBLPROPERTIES (
+# MAGIC   'delta.enableDeletionVectors' = 'false',
+# MAGIC   'delta.autoOptimize.autoCompact' = 'false'
+# MAGIC )
+
+# COMMAND ----------
 
 display(spark.sql(f"LIST '{lab_path}'"))
 
@@ -84,13 +84,13 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
 
-spark.sql(
-    """
-    UPDATE rideshare_dev.processed.fare_dv_lab
-    SET passenger_fare = 55.00
-    WHERE row_id = 210049714452023
-    """
-)
+# MAGIC %sql
+# MAGIC UPDATE rideshare_dev.processed.fare_dv_lab
+# MAGIC SET passenger_fare = 55.00
+# MAGIC WHERE row_id = 210049714452023
+
+# COMMAND ----------
+
 display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
@@ -115,12 +115,9 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
 
-spark.sql(
-    """
-    ALTER TABLE rideshare_dev.processed.fare_dv_lab
-    SET TBLPROPERTIES ('delta.enableDeletionVectors' = 'true')
-    """
-)
+# MAGIC %sql
+# MAGIC ALTER TABLE rideshare_dev.processed.fare_dv_lab
+# MAGIC SET TBLPROPERTIES ('delta.enableDeletionVectors' = 'true')
 
 # COMMAND ----------
 
@@ -130,13 +127,13 @@ spark.sql(
 
 # COMMAND ----------
 
-spark.sql(
-    """
-    UPDATE rideshare_dev.processed.fare_dv_lab
-    SET passenger_fare = 60.00
-    WHERE row_id = 210049714452023
-    """
-)
+# MAGIC %sql
+# MAGIC UPDATE rideshare_dev.processed.fare_dv_lab
+# MAGIC SET passenger_fare = 60.00
+# MAGIC WHERE row_id = 210049714452023
+
+# COMMAND ----------
+
 display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
@@ -161,12 +158,12 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
 
-spark.sql(
-    """
-    DELETE FROM rideshare_dev.processed.fare_dv_lab
-    WHERE row_id = 210049714452046
-    """
-)
+# MAGIC %sql
+# MAGIC DELETE FROM rideshare_dev.processed.fare_dv_lab
+# MAGIC WHERE row_id = 210049714452046
+
+# COMMAND ----------
+
 display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
@@ -196,7 +193,14 @@ display(spark.sql(f"LIST '{lab_path}'"))
 spark.conf.set(
     "spark.databricks.delta.retentionDurationCheck.enabled", "false"
 )
-spark.sql("VACUUM rideshare_dev.processed.fare_dv_lab RETAIN 0 HOURS")
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC VACUUM rideshare_dev.processed.fare_dv_lab RETAIN 0 HOURS
+
+# COMMAND ----------
+
 display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
@@ -221,7 +225,11 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
 
-spark.sql("REORG TABLE rideshare_dev.processed.fare_dv_lab APPLY (PURGE)")
+# MAGIC %sql
+# MAGIC REORG TABLE rideshare_dev.processed.fare_dv_lab APPLY (PURGE)
+
+# COMMAND ----------
+
 display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
@@ -246,7 +254,11 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
 
-spark.sql("VACUUM rideshare_dev.processed.fare_dv_lab RETAIN 0 HOURS")
+# MAGIC %sql
+# MAGIC VACUUM rideshare_dev.processed.fare_dv_lab RETAIN 0 HOURS
+
+# COMMAND ----------
+
 display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
