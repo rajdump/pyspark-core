@@ -6,16 +6,17 @@
 # MAGIC %md
 # MAGIC # 00 - Copy Fare DV Lab File
 # MAGIC
-# MAGIC Setup notebook for the Deletion Vectors lesson. It copies `data/lab/fare_dv_lab.parquet` from the course Git folder to `external-tables/fare_dv_lab` on the external location, then converts that folder to Delta.
+# MAGIC Setup notebook for the Deletion Vectors lesson.
 # MAGIC
-# MAGIC Run it once before notebook 01. It is safe to re-run: each run starts from an empty folder.
+# MAGIC It copies `data/lab/fare_dv_lab.parquet` to `external-tables/fare_dv_lab` on the external location.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Convert a Parquet folder to Delta in place with `CONVERT TO DELTA`
+# MAGIC - Convert a Parquet folder to Delta.
 
 # COMMAND ----------
 
+# Target folder on the external location.
 lab_path = (
     spark.sql("DESCRIBE EXTERNAL LOCATION el_rideshare_dev")
     .select("url")
@@ -27,14 +28,17 @@ dest_file = f"{lab_path}/fare_dv_lab.parquet"
 
 # COMMAND ----------
 
+# Drop the table from a previous run. Files stay.
 spark.sql("DROP TABLE IF EXISTS rideshare_dev.processed.fare_dv_lab")
 
 # COMMAND ----------
 
+# Delete the folder from a previous run.
 dbutils.fs.rm(lab_path, True)
 
 # COMMAND ----------
 
+# Copy the Parquet file from the course folder to the target folder.
 from pathlib import Path
 
 dbutils.fs.mkdirs(lab_path)
@@ -45,9 +49,11 @@ dbutils.fs.cp(
 
 # COMMAND ----------
 
+# Check the copied file.
 display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
 
+# Convert the folder to Delta and check for _delta_log.
 spark.sql(f"CONVERT TO DELTA parquet.`{lab_path}`")
 display(spark.sql(f"LIST '{lab_path}'"))
