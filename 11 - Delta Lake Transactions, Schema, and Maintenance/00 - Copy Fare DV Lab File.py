@@ -15,7 +15,6 @@
 
 from pathlib import Path
 
-lab_table = "rideshare_dev.processed.fare_dv_lab"
 lab_path = (
     spark.sql("DESCRIBE EXTERNAL LOCATION el_rideshare_dev")
     .select("url")
@@ -25,7 +24,8 @@ lab_path = (
 )
 dest_file = f"{lab_path}/fare_dv_lab.parquet"
 
-spark.sql(f"DROP TABLE IF EXISTS {lab_table}")
+spark.sql("DROP TABLE IF EXISTS rideshare_dev.processed.fare_dv_lab")
+
 dbutils.fs.rm(lab_path, True)
 
 repo_root = next(
