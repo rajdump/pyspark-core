@@ -2,16 +2,14 @@
 # MAGIC %md
 # MAGIC # 01 - Deletion Vectors, REORG TABLE, and VACUUM
 # MAGIC
-# MAGIC First cleanup of obsolete physical data on **00**'s large external table,
-# MAGIC after Module 10 `05 - Delta Retention and VACUUM`.
-# MAGIC
-# MAGIC **00**'s folder `{url}/external-tables/fare_dv_lab`.
+# MAGIC Run notebook `00 - Copy Fare DV Lab File` before executing this notebook
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
 # MAGIC - Compare `UPDATE` with and without deletion vectors
 # MAGIC - Physically remove old row bytes with `REORG TABLE ... APPLY (PURGE)` and
 # MAGIC   `VACUUM`
+
 # COMMAND ----------
 
 lab_table = "rideshare_dev.processed.fare_dv_lab"
