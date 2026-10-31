@@ -6,9 +6,9 @@
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Compare `UPDATE` with and without deletion vectors
-# MAGIC - Physically remove old row bytes with `REORG TABLE ... APPLY (PURGE)` and
-# MAGIC   `VACUUM`
+# MAGIC - Run the same `UPDATE` twice: once with deletion vectors and once without.
+# MAGIC - `REORG TABLE ... APPLY (PURGE)` creates new files that leave out the deleted rows. The old files stay in storage.
+# MAGIC - `VACUUM` deletes the old files after the retention period.
 
 # COMMAND ----------
 
