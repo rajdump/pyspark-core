@@ -12,8 +12,6 @@
 
 # COMMAND ----------
 
-lab_table = "rideshare_dev.processed.fare_dv_lab"
-
 external_location_url = (
     spark.sql("DESCRIBE EXTERNAL LOCATION el_rideshare_dev")
     .select("url")
@@ -36,22 +34,22 @@ display(spark.sql(f"LIST '{lab_path}'"))
 # COMMAND ----------
 
 spark.sql(
-    f"""
-    DROP TABLE IF EXISTS {lab_table}
+    """
+    DROP TABLE IF EXISTS rideshare_dev.processed.fare_dv_lab
     """
 )
 
 spark.sql(
     f"""
-    CREATE TABLE IF NOT EXISTS {lab_table}
+    CREATE TABLE IF NOT EXISTS rideshare_dev.processed.fare_dv_lab
     USING DELTA
     LOCATION '{lab_path}'
     """
 )
 
 spark.sql(
-    f"""
-    ALTER TABLE {lab_table}
+    """
+    ALTER TABLE rideshare_dev.processed.fare_dv_lab
     SET TBLPROPERTIES (
       'delta.enableDeletionVectors' = 'false',
       'delta.autoOptimize.autoCompact' = 'false'
@@ -87,8 +85,8 @@ display(spark.sql(f"LIST '{lab_path}'"))
 # COMMAND ----------
 
 spark.sql(
-    f"""
-    UPDATE {lab_table}
+    """
+    UPDATE rideshare_dev.processed.fare_dv_lab
     SET passenger_fare = 55.00
     WHERE row_id = 210049714452023
     """
@@ -118,8 +116,8 @@ display(spark.sql(f"LIST '{lab_path}'"))
 # COMMAND ----------
 
 spark.sql(
-    f"""
-    ALTER TABLE {lab_table}
+    """
+    ALTER TABLE rideshare_dev.processed.fare_dv_lab
     SET TBLPROPERTIES ('delta.enableDeletionVectors' = 'true')
     """
 )
@@ -133,8 +131,8 @@ spark.sql(
 # COMMAND ----------
 
 spark.sql(
-    f"""
-    UPDATE {lab_table}
+    """
+    UPDATE rideshare_dev.processed.fare_dv_lab
     SET passenger_fare = 60.00
     WHERE row_id = 210049714452023
     """
@@ -164,8 +162,8 @@ display(spark.sql(f"LIST '{lab_path}'"))
 # COMMAND ----------
 
 spark.sql(
-    f"""
-    DELETE FROM {lab_table}
+    """
+    DELETE FROM rideshare_dev.processed.fare_dv_lab
     WHERE row_id = 210049714452046
     """
 )
@@ -198,7 +196,7 @@ display(spark.sql(f"LIST '{lab_path}'"))
 spark.conf.set(
     "spark.databricks.delta.retentionDurationCheck.enabled", "false"
 )
-spark.sql(f"VACUUM {lab_table} RETAIN 0 HOURS")
+spark.sql("VACUUM rideshare_dev.processed.fare_dv_lab RETAIN 0 HOURS")
 display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
@@ -223,7 +221,7 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
 
-spark.sql(f"REORG TABLE {lab_table} APPLY (PURGE)")
+spark.sql("REORG TABLE rideshare_dev.processed.fare_dv_lab APPLY (PURGE)")
 display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
@@ -248,7 +246,7 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
 
-spark.sql(f"VACUUM {lab_table} RETAIN 0 HOURS")
+spark.sql("VACUUM rideshare_dev.processed.fare_dv_lab RETAIN 0 HOURS")
 display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
