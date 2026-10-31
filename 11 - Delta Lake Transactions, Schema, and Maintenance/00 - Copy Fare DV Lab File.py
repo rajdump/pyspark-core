@@ -1,19 +1,16 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 00 - Copy Fare DV Lab File
 # MAGIC
-# MAGIC Setup for notebook **01**. Open from the course Git folder.
-# MAGIC
-# MAGIC `data/lab/fare_dv_lab.parquet`.
+# MAGIC Copy dataset `data/lab/fare_dv_lab.parquet` to `/external-tables/fare_dv_lab` for upcoming Deletion Vector lesson
 # MAGIC
 # MAGIC ## Learning objectives
-# MAGIC
-# MAGIC - Copy the lab Parquet, `LIST`, and `CONVERT TO DELTA` so notebook **01** can
-# MAGIC   register an external table
-# COMMAND ----------
+# MAGIC - CONVERT Parquet format TO DELTA
 
-# MAGIC %md
-# MAGIC **Next:** `01 - Deletion Vectors, REORG TABLE, and VACUUM`
 # COMMAND ----------
 
 from pathlib import Path
