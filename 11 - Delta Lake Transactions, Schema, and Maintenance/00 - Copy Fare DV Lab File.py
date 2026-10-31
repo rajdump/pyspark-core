@@ -6,14 +6,16 @@
 # MAGIC %md
 # MAGIC # 00 - Copy Fare DV Lab File
 # MAGIC
-# MAGIC Copy dataset `data/lab/fare_dv_lab.parquet` to `/external-tables/fare_dv_lab` for upcoming Deletion Vector lesson
+# MAGIC Setup notebook for the Deletion Vectors lesson. It copies `data/lab/fare_dv_lab.parquet` from the course Git folder to `external-tables/fare_dv_lab` on the external location, then converts that folder to Delta.
+# MAGIC
+# MAGIC Run it once before notebook 01. It is safe to re-run: each run starts from an empty folder.
 # MAGIC
 # MAGIC ## Learning objectives
-# MAGIC - CONVERT Parquet format TO DELTA
+# MAGIC
+# MAGIC - Convert a Parquet folder to Delta in place with `CONVERT TO DELTA`
 
 # COMMAND ----------
 
-# Folder on the external location where notebook 01 will register the table.
 lab_path = (
     spark.sql("DESCRIBE EXTERNAL LOCATION el_rideshare_dev")
     .select("url")
@@ -25,46 +27,27 @@ dest_file = f"{lab_path}/fare_dv_lab.parquet"
 
 # COMMAND ----------
 
-# Clear a leftover catalog name. This does not delete the files.
 spark.sql("DROP TABLE IF EXISTS rideshare_dev.processed.fare_dv_lab")
 
 # COMMAND ----------
 
-# Remove leftover files so the copy starts from an empty folder.
 dbutils.fs.rm(lab_path, True)
 
 # COMMAND ----------
 
 from pathlib import Path
 
-# Walk up from this notebook until the course folder (data/raw) is found.
-repo_root = next(
-    (
-        path
-        for path in [Path.cwd(), *Path.cwd().parents]
-        if (path / "data" / "raw").is_dir()
-    ),
-    None,
-)
-if repo_root is None:
-    raise FileNotFoundError("Open this notebook from the course Git folder.")
-src = repo_root / "data" / "lab" / "fare_dv_lab.parquet"
-if not src.is_file():
-    raise FileNotFoundError(f"Missing {src}")
-
-# Copy that file into the external location.
 dbutils.fs.mkdirs(lab_path)
-dbutils.fs.cp(f"file:{src.resolve()}", dest_file)
+dbutils.fs.cp(
+    f"file:{Path.cwd().parent}/data/lab/fare_dv_lab.parquet",
+    dest_file,
+)
 
 # COMMAND ----------
 
-# Confirm the Parquet file is in place before converting it.
 display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
 
-# DBTITLE 1,Convert Parquet to Delta
-# Turn the Parquet folder into Delta in place. No CREATE TABLE.
 spark.sql(f"CONVERT TO DELTA parquet.`{lab_path}`")
-# Delta adds a transaction log beside the data files.
 display(spark.sql(f"LIST '{lab_path}'"))
