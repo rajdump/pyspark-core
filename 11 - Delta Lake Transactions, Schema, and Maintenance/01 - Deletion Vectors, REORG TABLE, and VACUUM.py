@@ -299,7 +299,7 @@ display(spark.sql(f"LIST '{lab_path}'"))
 # MAGIC %md
 # MAGIC ## Clean up
 # MAGIC
-# MAGIC Turn the retention safety check back on.
+# MAGIC Turn the retention safety check back on. If the notebook stopped early, run this cell anyway.
 
 # COMMAND ----------
 
@@ -321,6 +321,6 @@ spark.conf.set("spark.databricks.delta.retentionDurationCheck.enabled", "true")
 # MAGIC | 5 | `REORG ... APPLY (PURGE)` rewrote the file with the deletion vector |
 # MAGIC | 6 | `VACUUM` deleted the files `REORG` replaced |
 # MAGIC
-# MAGIC **Deletion vectors avoid rewriting files. `REORG ... APPLY (PURGE)` removes marked rows. `VACUUM` deletes the files left behind.**
+# MAGIC **Deletion vectors let Delta update or delete rows without immediately rewriting the affected Parquet data file. `REORG TABLE ... APPLY (PURGE)` rewrites files containing soft-deleted data without those rows. `VACUUM` removes obsolete files after the applicable retention period.**
 # MAGIC
 # MAGIC **Next:** `02 - Compacting Small Files with OPTIMIZE`
