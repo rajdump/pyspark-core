@@ -49,6 +49,11 @@ spark.sql(
 # COMMAND ----------
 
 # MAGIC %sql
+# MAGIC SELECT version, timestamp, operation FROM (DESCRIBE HISTORY rideshare_dev.processed.fare_dv_lab)
+
+# COMMAND ----------
+
+# MAGIC %sql
 # MAGIC ALTER TABLE rideshare_dev.processed.fare_dv_lab
 # MAGIC SET TBLPROPERTIES (
 # MAGIC   'delta.enableDeletionVectors' = 'false',
@@ -63,7 +68,7 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # DBTITLE 1,Track 4 rows
 # MAGIC %md
-# MAGIC Pick 4 rows to track throughout the lab. Note their original `passenger_fare` values.
+# MAGIC Pick 4 rows to track throughout the lab. Keep an eye on their original `passenger_fare` values.
 
 # COMMAND ----------
 
@@ -275,6 +280,63 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
 
+# DBTITLE 1,Step 7 — OPTIMIZE
+# MAGIC %md
+# MAGIC ## Step 7 — Compact small files with OPTIMIZE
+# MAGIC
+# MAGIC `REORG PURGE` does not merge files. The single-record file from the Step 2 UPDATE is still a separate file. `OPTIMIZE` combines small files into larger ones. The replaced files stay in storage until the next `VACUUM`.
+
+# COMMAND ----------
+
+# DBTITLE 1,Run OPTIMIZE
+# MAGIC %sql
+# MAGIC OPTIMIZE rideshare_dev.processed.fare_dv_lab
+
+# COMMAND ----------
+
+# DBTITLE 1,List files after OPTIMIZE
+display(spark.sql(f"LIST '{lab_path}'"))
+
+# COMMAND ----------
+
+# DBTITLE 1,Check history — optimize
+# MAGIC %md
+# MAGIC Check history. `numRemovedFiles` shows how many files were merged, and `numAddedFiles` shows how many files replaced them.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT version, operation, operationParameters,operationMetrics
+# MAGIC FROM (DESCRIBE HISTORY rideshare_dev.processed.fare_dv_lab)
+
+# COMMAND ----------
+
+# DBTITLE 1,Step 8 — Third VACUUM
+# MAGIC %md
+# MAGIC ## Step 8 — Third VACUUM
+# MAGIC
+# MAGIC Run `VACUUM` again to delete the files that OPTIMIZE replaced.
+
+# COMMAND ----------
+
+# DBTITLE 1,Run third VACUUM
+# MAGIC %sql
+# MAGIC VACUUM rideshare_dev.processed.fare_dv_lab RETAIN 0 HOURS
+
+# COMMAND ----------
+
+# DBTITLE 1,List files after third VACUUM
+display(spark.sql(f"LIST '{lab_path}'"))
+
+# COMMAND ----------
+
+# DBTITLE 1,Final history after OPTIMIZE
+# MAGIC %sql
+# MAGIC SELECT version, operation, operationParameters,operationMetrics
+# MAGIC FROM (DESCRIBE HISTORY rideshare_dev.processed.fare_dv_lab)
+
+# COMMAND ----------
+
 # DBTITLE 1,Summary
 # MAGIC %md
 # MAGIC ## Summary
@@ -288,7 +350,9 @@ display(spark.sql(f"LIST '{lab_path}'"))
 # MAGIC | 4 | VACUUM → removed old unused files, did NOT touch live DV marks |
 # MAGIC | 5 | REORG PURGE → rewrote live files, physically removed marked rows |
 # MAGIC | 6 | Second VACUUM → cleaned up the file REORG replaced |
+# MAGIC | 7 | OPTIMIZE → merged small files (including the single-record file) into larger files |
+# MAGIC | 8 | Third VACUUM → cleaned up the files OPTIMIZE replaced |
 # MAGIC
-# MAGIC **Deletion vectors avoid expensive rewrites. `REORG PURGE` removes marked rows from live files. `VACUUM` cleans up the leftovers.**
+# MAGIC **Deletion vectors avoid expensive rewrites. `REORG PURGE` removes marked rows from live files. `OPTIMIZE` merges small files. `VACUUM` cleans up the leftovers.**
 # MAGIC
 # MAGIC **Next:** `02 - Schema Enforcement and Evolution`
