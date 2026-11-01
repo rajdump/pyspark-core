@@ -2,13 +2,14 @@
 # MAGIC %md
 # MAGIC # 01 - Deletion Vectors, REORG TABLE, and VACUUM
 # MAGIC
-# MAGIC Run notebook `00 - Copy Fare DV Lab File` before executing this notebook
+# MAGIC Run `00 - Copy Fare DV Lab File` first. It creates the Delta folder used in this lab.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Run the same `UPDATE` twice: once with deletion vectors and once without.
-# MAGIC - `REORG TABLE ... APPLY (PURGE)` creates new files that leave out the deleted rows. The old files stay in storage.
-# MAGIC - `VACUUM` deletes the old files after the retention period.
+# MAGIC - Compare an `UPDATE` with deletion vectors off and on.
+# MAGIC - See how a `DELETE` with deletion vectors marks a row instead of rewriting a file.
+# MAGIC - Use `REORG TABLE ... APPLY (PURGE)` to rewrite files that have deletion vectors.
+# MAGIC - Use `VACUUM` to delete files the table no longer uses.
 
 # COMMAND ----------
 
@@ -27,9 +28,9 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # DBTITLE 1,Step 0
 # MAGIC %md
-# MAGIC ## Step 0 — Create the table with deletion vectors OFF
+# MAGIC ## Step 0 — Register the table and turn deletion vectors off
 # MAGIC
-# MAGIC Create an external Delta table with deletion vectors and auto-compaction disabled.
+# MAGIC Register an external table on the converted folder. Then turn off deletion vectors and auto compaction.
 
 # COMMAND ----------
 
@@ -68,7 +69,7 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # DBTITLE 1,Track 4 rows
 # MAGIC %md
-# MAGIC Pick 4 rows to track throughout the lab. Keep an eye on their original `passenger_fare` values.
+# MAGIC Check four rows. We'll update `210049714452023` and delete `210049714452046`. The other two stay unchanged.
 
 # COMMAND ----------
 
@@ -82,10 +83,9 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # DBTITLE 1,Step 1
 # MAGIC %md
-# MAGIC ## Step 1 — Update one row WITHOUT deletion vectors
+# MAGIC ## Step 1 — UPDATE with deletion vectors off
 # MAGIC
-# MAGIC With DVs off, Delta rewrites the entire Parquet file just to change one row. Watch the file listing grow.
-# MAGIC
+# MAGIC Update one row. Delta rewrites the data file that contains it.
 
 # COMMAND ----------
 
@@ -102,7 +102,7 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # DBTITLE 1,Check history — no DVs
 # MAGIC %md
-# MAGIC Check history. Notice `numCopiedRows` — Delta copied all 11 million rows just to update one.
+# MAGIC Check `numCopiedRows`, `numRemovedFiles`, and `numAddedFiles`.
 
 # COMMAND ----------
 
@@ -114,9 +114,9 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # DBTITLE 1,Step 2
 # MAGIC %md
-# MAGIC ## Step 2 — Enable deletion vectors
+# MAGIC ## Step 2 — UPDATE with deletion vectors on
 # MAGIC
-# MAGIC Turn on DVs, then update the same row. This time Delta writes a tiny file + a `.bin` marker instead of rewriting everything.
+# MAGIC Turn on deletion vectors.
 
 # COMMAND ----------
 
@@ -128,7 +128,7 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # DBTITLE 1,Update with DVs on
 # MAGIC %md
-# MAGIC Update the same row again. Compare the new file sizes to Step 1 — much smaller this time.
+# MAGIC Update the same row again. Look for a small Parquet file and a `.bin` file in the listing.
 
 # COMMAND ----------
 
@@ -145,7 +145,7 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # DBTITLE 1,Check history — with DVs
 # MAGIC %md
-# MAGIC Check history. `numCopiedRows` is now **0** — no full rewrite happened.
+# MAGIC Check `numCopiedRows`, `numAddedFiles`, and `numDeletionVectorsAdded`.
 
 # COMMAND ----------
 
@@ -157,9 +157,9 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # DBTITLE 1,Step 3
 # MAGIC %md
-# MAGIC ## Step 3 — Delete a row with deletion vectors
+# MAGIC ## Step 3 — DELETE with deletion vectors on
 # MAGIC
-# MAGIC Delete a row. Delta adds a `.bin` marker — no files rewritten, zero bytes added.
+# MAGIC Delete a different row.
 
 # COMMAND ----------
 
@@ -175,7 +175,7 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # DBTITLE 1,Check history — delete
 # MAGIC %md
-# MAGIC Check history. `numAddedFiles = 0`, `numAddedBytes = 0`. The row is hidden, not physically removed.
+# MAGIC Check `numAddedFiles` and `numDeletionVectorsUpdated`. Compare the `.bin` files with Step 2.
 
 # COMMAND ----------
 
@@ -185,13 +185,21 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
 
+# MAGIC %sql
+# MAGIC SELECT row_id, passenger_fare
+# MAGIC FROM rideshare_dev.processed.fare_dv_lab
+# MAGIC WHERE row_id IN (210049714452023,210049714452029,210049714452046,210049714452050)
+# MAGIC ORDER BY row_id
+
+# COMMAND ----------
+
 # DBTITLE 1,Step 4
 # MAGIC %md
 # MAGIC ## Step 4 — VACUUM
 # MAGIC
-# MAGIC `VACUUM` removes old unused files only. It does **not** touch deletion-vector-marked rows in live files.
+# MAGIC Delete files the table no longer uses.
 # MAGIC
-# MAGIC ⚠️ `RETAIN 0 HOURS` skips the safety window — never use on production tables.
+# MAGIC ⚠️ `RETAIN 0 HOURS` with the safety check off is for this lab only. Don't use it on production tables.
 
 # COMMAND ----------
 
@@ -212,7 +220,7 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # DBTITLE 1,Check history — vacuum
 # MAGIC %md
-# MAGIC Check history. VACUUM deleted 2 obsolete files (∼315 MB). Live files with DV marks are untouched.
+# MAGIC Check `numDeletedFiles`. The file with the deletion vector is still in use, so `VACUUM` keeps it.
 
 # COMMAND ----------
 
@@ -224,9 +232,9 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # DBTITLE 1,Step 5
 # MAGIC %md
-# MAGIC ## Step 5 — Purge with REORG TABLE
+# MAGIC ## Step 5 — REORG TABLE ... APPLY (PURGE)
 # MAGIC
-# MAGIC `REORG TABLE APPLY (PURGE)` rewrites live files to physically remove marked rows. Old files stick around until the next `VACUUM`.
+# MAGIC Rewrite the file that has a deletion vector, leaving out the marked rows.
 
 # COMMAND ----------
 
@@ -241,7 +249,7 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # DBTITLE 1,Check history — reorg
 # MAGIC %md
-# MAGIC Check history. REORG replaced 1 file and removed 1 deletion vector.
+# MAGIC Check `numRemovedFiles`, `numAddedFiles`, and `numDeletionVectorsRemoved`.
 
 # COMMAND ----------
 
@@ -251,11 +259,19 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
 
+# MAGIC %sql
+# MAGIC SELECT row_id, passenger_fare
+# MAGIC FROM rideshare_dev.processed.fare_dv_lab
+# MAGIC WHERE row_id IN (210049714452023,210049714452029,210049714452046,210049714452050)
+# MAGIC ORDER BY row_id
+
+# COMMAND ----------
+
 # DBTITLE 1,Step 6 — Second VACUUM
 # MAGIC %md
-# MAGIC ## Step 6 — Second VACUUM
+# MAGIC ## Step 6 — VACUUM again
 # MAGIC
-# MAGIC Run `VACUUM` again to clean up the old file that REORG replaced.
+# MAGIC Delete the file and the `.bin` file that `REORG` replaced.
 
 # COMMAND ----------
 
@@ -270,7 +286,7 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # DBTITLE 1,Final history
 # MAGIC %md
-# MAGIC Final history — all operations logged end to end.
+# MAGIC Check `numDeletedFiles`. The one-row file from Step 2 is still a separate file. The next lesson shows how to merge small files.
 
 # COMMAND ----------
 
@@ -280,60 +296,14 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
 
-# DBTITLE 1,Step 7 — OPTIMIZE
 # MAGIC %md
-# MAGIC ## Step 7 — Compact small files with OPTIMIZE
+# MAGIC ## Clean up
 # MAGIC
-# MAGIC `REORG PURGE` does not merge files. The single-record file from the Step 2 UPDATE is still a separate file. `OPTIMIZE` combines small files into larger ones. The replaced files stay in storage until the next `VACUUM`.
+# MAGIC Turn the retention safety check back on.
 
 # COMMAND ----------
 
-# DBTITLE 1,Run OPTIMIZE
-# MAGIC %sql
-# MAGIC OPTIMIZE rideshare_dev.processed.fare_dv_lab
-
-# COMMAND ----------
-
-# DBTITLE 1,List files after OPTIMIZE
-display(spark.sql(f"LIST '{lab_path}'"))
-
-# COMMAND ----------
-
-# DBTITLE 1,Check history — optimize
-# MAGIC %md
-# MAGIC Check history. `numRemovedFiles` shows how many files were merged, and `numAddedFiles` shows how many files replaced them.
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC SELECT version, operation, operationParameters,operationMetrics
-# MAGIC FROM (DESCRIBE HISTORY rideshare_dev.processed.fare_dv_lab)
-
-# COMMAND ----------
-
-# DBTITLE 1,Step 8 — Third VACUUM
-# MAGIC %md
-# MAGIC ## Step 8 — Third VACUUM
-# MAGIC
-# MAGIC Run `VACUUM` again to delete the files that OPTIMIZE replaced.
-
-# COMMAND ----------
-
-# DBTITLE 1,Run third VACUUM
-# MAGIC %sql
-# MAGIC VACUUM rideshare_dev.processed.fare_dv_lab RETAIN 0 HOURS
-
-# COMMAND ----------
-
-# DBTITLE 1,List files after third VACUUM
-display(spark.sql(f"LIST '{lab_path}'"))
-
-# COMMAND ----------
-
-# DBTITLE 1,Final history after OPTIMIZE
-# MAGIC %sql
-# MAGIC SELECT version, operation, operationParameters,operationMetrics
-# MAGIC FROM (DESCRIBE HISTORY rideshare_dev.processed.fare_dv_lab)
+spark.conf.set("spark.databricks.delta.retentionDurationCheck.enabled", "true")
 
 # COMMAND ----------
 
@@ -341,18 +311,16 @@ display(spark.sql(f"LIST '{lab_path}'"))
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC | Step | What happened |
-# MAGIC | ---- | ------------- |
-# MAGIC | 0 | Created table with deletion vectors OFF |
-# MAGIC | 1 | UPDATE without DV → rewrote entire file (~315 MB copied) |
-# MAGIC | 2 | UPDATE with DV → wrote only ~5 KB (tiny file + `.bin` marker) |
-# MAGIC | 3 | DELETE with DV → just a `.bin` marker, no new data files |
-# MAGIC | 4 | VACUUM → removed old unused files, did NOT touch live DV marks |
-# MAGIC | 5 | REORG PURGE → rewrote live files, physically removed marked rows |
-# MAGIC | 6 | Second VACUUM → cleaned up the file REORG replaced |
-# MAGIC | 7 | OPTIMIZE → merged small files (including the single-record file) into larger files |
-# MAGIC | 8 | Third VACUUM → cleaned up the files OPTIMIZE replaced |
+# MAGIC | Step | Result |
+# MAGIC | ---- | ------ |
+# MAGIC | 0 | Table registered, deletion vectors off |
+# MAGIC | 1 | `UPDATE` rewrote the data file and copied every other row |
+# MAGIC | 2 | `UPDATE` wrote a one-row file and a `.bin` file. No rows copied |
+# MAGIC | 3 | `DELETE` wrote no data file. The `.bin` file was replaced |
+# MAGIC | 4 | `VACUUM` deleted unused files. The file with the deletion vector stayed |
+# MAGIC | 5 | `REORG ... APPLY (PURGE)` rewrote the file with the deletion vector |
+# MAGIC | 6 | `VACUUM` deleted the files `REORG` replaced |
 # MAGIC
-# MAGIC **Deletion vectors avoid expensive rewrites. `REORG PURGE` removes marked rows from live files. `OPTIMIZE` merges small files. `VACUUM` cleans up the leftovers.**
+# MAGIC **Deletion vectors avoid rewriting files. `REORG ... APPLY (PURGE)` removes marked rows. `VACUUM` deletes the files left behind.**
 # MAGIC
-# MAGIC **Next:** `02 - Schema Enforcement and Evolution`
+# MAGIC **Next:** `02 - Compacting Small Files with OPTIMIZE`
