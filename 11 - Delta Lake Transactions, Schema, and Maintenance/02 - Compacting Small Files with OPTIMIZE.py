@@ -22,19 +22,7 @@ external_location_url = (
 
 lab_path = f"{external_location_url}/external-tables/fare_dv_lab"
 
-# COMMAND ----------
 
-# MAGIC %md
-# MAGIC ## Starting point
-# MAGIC
-# MAGIC Check the table history. The last version should be the `VACUUM END` from notebook 01.
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC SELECT version, operation
-# MAGIC FROM (DESCRIBE HISTORY rideshare_dev.processed.fare_dv_lab)
-# MAGIC ORDER BY version
 
 # COMMAND ----------
 
@@ -44,12 +32,6 @@ lab_path = f"{external_location_url}/external-tables/fare_dv_lab"
 # COMMAND ----------
 
 display(spark.sql(f"LIST '{lab_path}'"))
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC SELECT COUNT(*) AS row_count
-# MAGIC FROM rideshare_dev.processed.fare_dv_lab
 
 # COMMAND ----------
 
@@ -66,23 +48,33 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC Check how many files were removed and added.
+display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT version, operation,
-# MAGIC        operationMetrics['numRemovedFiles'] AS removed_files,
-# MAGIC        operationMetrics['numAddedFiles'] AS added_files
+# MAGIC SELECT version, operation, 
+# MAGIC operationMetrics['numRemovedFiles'] AS removed_files,
+# MAGIC operationMetrics['numDeletedFiles'] AS deletedFiles,
+# MAGIC operationMetrics['numAddedFiles'] AS added_files
 # MAGIC FROM (DESCRIBE HISTORY rideshare_dev.processed.fare_dv_lab)
 # MAGIC ORDER BY version DESC
-# MAGIC LIMIT 1
+# MAGIC LIMIT 1;
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC List the files. The old files stay in storage until `VACUUM`.
+# MAGIC ## Step 2 — Run VACCUM
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SET spark.databricks.delta.retentionDurationCheck.enabled = false
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC VACUUM rideshare_dev.processed.fare_dv_lab RETAIN 0 HOURS
 
 # COMMAND ----------
 
@@ -90,47 +82,42 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC The row count doesn't change. `OPTIMIZE` only rewrites files.
-
-# COMMAND ----------
-
 # MAGIC %sql
-# MAGIC SELECT COUNT(*) AS row_count
-# MAGIC FROM rideshare_dev.processed.fare_dv_lab
+# MAGIC SELECT version, operation, 
+# MAGIC operationMetrics['numRemovedFiles'] AS removed_files,
+# MAGIC operationMetrics['numDeletedFiles'] AS deletedFiles,
+# MAGIC operationMetrics['numAddedFiles'] AS added_files
+# MAGIC FROM (DESCRIBE HISTORY rideshare_dev.processed.fare_dv_lab)
+# MAGIC ORDER BY version DESC
+# MAGIC LIMIT 1;
 
 # COMMAND ----------
 
 # DBTITLE 1,Step 2
 # MAGIC %md
-# MAGIC ## Step 2 — Insert new rows
+# MAGIC ## Step 3 — Insert new rows
 # MAGIC
-# MAGIC Insert rows with two separate `INSERT` statements. First check that the new `row_id` values don't exist yet.
+# MAGIC Insert rows with two separate `INSERT` statements.
 
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT COUNT(*) AS existing_rows
-# MAGIC FROM rideshare_dev.processed.fare_dv_lab
-# MAGIC WHERE row_id >= 990000000000000
+# MAGIC INSERT INTO rideshare_dev.processed.fare_dv_lab (row_id, passenger_fare)
+# MAGIC VALUES (210316004437527, 42.50), (210316004437528, 37.80)
+
+# COMMAND ----------
+
+display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC INSERT INTO rideshare_dev.processed.fare_dv_lab BY NAME
-# MAGIC SELECT * EXCEPT (row_id), row_id + 780000000000000 AS row_id
-# MAGIC FROM rideshare_dev.processed.fare_dv_lab
-# MAGIC WHERE row_id BETWEEN 210049714452023 AND 210049714452050
-# MAGIC LIMIT 5
+# MAGIC INSERT INTO rideshare_dev.processed.fare_dv_lab (row_id, passenger_fare)
+# MAGIC VALUES (210316004437529, 55.25), (210316004437530, 48.10)
 
 # COMMAND ----------
 
-# MAGIC %sql
-# MAGIC INSERT INTO rideshare_dev.processed.fare_dv_lab BY NAME
-# MAGIC SELECT * EXCEPT (row_id), row_id + 790000000000000 AS row_id
-# MAGIC FROM rideshare_dev.processed.fare_dv_lab
-# MAGIC WHERE row_id BETWEEN 210049714452023 AND 210049714452050
-# MAGIC LIMIT 5
+display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
 
@@ -139,25 +126,9 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
 
-# MAGIC %sql
-# MAGIC SELECT COUNT(*) AS new_rows
-# MAGIC FROM rideshare_dev.processed.fare_dv_lab
-# MAGIC WHERE row_id >= 990000000000000
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC List the files again and check the new files from the two inserts.
-
-# COMMAND ----------
-
-display(spark.sql(f"LIST '{lab_path}'"))
-
-# COMMAND ----------
-
 # DBTITLE 1,Step 3
 # MAGIC %md
-# MAGIC ## Step 3 — Run OPTIMIZE again
+# MAGIC ## Step 4 — Run OPTIMIZE again
 # MAGIC
 # MAGIC Compact once more and read the latest history row and `LIST` to see which files were rewritten.
 
@@ -168,32 +139,28 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
 
-# MAGIC %sql
-# MAGIC SELECT version, operation,
-# MAGIC        operationMetrics['numRemovedFiles'] AS removed_files,
-# MAGIC        operationMetrics['numAddedFiles'] AS added_files
-# MAGIC FROM (DESCRIBE HISTORY rideshare_dev.processed.fare_dv_lab)
-# MAGIC ORDER BY version DESC
-# MAGIC LIMIT 1
+display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
 
-display(spark.sql(f"LIST '{lab_path}'"))
+# MAGIC %sql
+# MAGIC SELECT version, operation, 
+# MAGIC operationMetrics['numRemovedFiles'] AS removed_files,
+# MAGIC operationMetrics['numDeletedFiles'] AS deletedFiles,
+# MAGIC operationMetrics['numAddedFiles'] AS added_files
+# MAGIC FROM (DESCRIBE HISTORY rideshare_dev.processed.fare_dv_lab)
+# MAGIC ORDER BY version DESC
+# MAGIC LIMIT 1;
 
 # COMMAND ----------
 
 # DBTITLE 1,Step 4
 # MAGIC %md
-# MAGIC ## Step 4 — Remove the replaced files with VACUUM
+# MAGIC ## Step 5 — Remove the replaced files with VACUUM
 # MAGIC
 # MAGIC For this lab only, turn off the retention safety check and run `VACUUM` with `RETAIN 0 HOURS`.
 # MAGIC
 # MAGIC For this lab only. Never use `RETAIN 0 HOURS` on production tables.
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC SET spark.databricks.delta.retentionDurationCheck.enabled = false
 
 # COMMAND ----------
 
@@ -211,10 +178,18 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
 
+
+
+# COMMAND ----------
+
 # MAGIC %sql
-# MAGIC SELECT version, operation
+# MAGIC SELECT version, operation, 
+# MAGIC operationMetrics['numRemovedFiles'] AS removed_files,
+# MAGIC operationMetrics['numDeletedFiles'] AS deletedFiles,
+# MAGIC operationMetrics['numAddedFiles'] AS added_files
 # MAGIC FROM (DESCRIBE HISTORY rideshare_dev.processed.fare_dv_lab)
-# MAGIC ORDER BY version
+# MAGIC ORDER BY version DESC
+# MAGIC LIMIT 1;
 
 # COMMAND ----------
 
