@@ -7,8 +7,8 @@
 # MAGIC ## Learning objectives
 # MAGIC
 # MAGIC - Merge small files into larger files with `OPTIMIZE`.
-# MAGIC - See that new writes create new small files.
-# MAGIC - See that `OPTIMIZE` only compacts files that need it.
+# MAGIC - See that each new `INSERT` creates a new small file.
+# MAGIC - See that `OPTIMIZE` merges only the new small files, not the files it already compacted.
 # MAGIC - Remove the replaced files with `VACUUM`.
 
 # COMMAND ----------
@@ -130,7 +130,7 @@ display(spark.sql(f"LIST '{lab_path}'"))
 # MAGIC %md
 # MAGIC ## Step 4 — Run OPTIMIZE again
 # MAGIC
-# MAGIC Compact once more and read the latest history row and `LIST` to see which files were rewritten.
+# MAGIC Run `OPTIMIZE` again. Check the file list and the history to see which files it merged.
 
 # COMMAND ----------
 
@@ -208,4 +208,14 @@ display(spark.sql(f"LIST '{lab_path}'"))
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC **`OPTIMIZE` merges small files into larger files without changing the data. New writes add new small files, and the next `OPTIMIZE` compacts them. `VACUUM` removes the replaced files after the retention period.**
+# MAGIC | Step | Result |
+# MAGIC | ---- | ------ |
+# MAGIC | 1 | `OPTIMIZE` merged the small files into one larger file |
+# MAGIC | 2 | `VACUUM` deleted the files `OPTIMIZE` replaced |
+# MAGIC | 3 | Each `INSERT` added one new small file |
+# MAGIC | 4 | `OPTIMIZE` merged only the new small files |
+# MAGIC | 5 | `VACUUM` deleted the replaced small files |
+# MAGIC
+# MAGIC **`OPTIMIZE` merges small files into larger files. New inserts add new small files, and the next `OPTIMIZE` merges them. `VACUUM` removes the replaced files after the retention period.**
+# MAGIC
+# MAGIC **Next:** `03 - Schema Enforcement and Evolution`
