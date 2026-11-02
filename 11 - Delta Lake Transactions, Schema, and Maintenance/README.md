@@ -2,8 +2,9 @@
 
 ## Purpose
 
-Apply deletion-vector maintenance, schema change, introductory `MERGE`, and
-ACID / optimistic concurrency after the foundations module.
+Apply deletion-vector maintenance, compaction of small files with
+`OPTIMIZE`, schema change, introductory `MERGE`, and ACID / optimistic
+concurrency after the foundations module.
 
 ## Learning objectives
 
@@ -11,13 +12,17 @@ By the end of this module, you'll be able to:
 
 - Compare `UPDATE` with and without **deletion vectors**, then physically
   remove old row bytes with `REORG TABLE ... APPLY (PURGE)` and `VACUUM`
+- Compact small files with `OPTIMIZE`, then remove the replaced files with
+  `VACUUM`
 - Enforce a table schema, add a column, and apply `NOT NULL` / `CHECK`
 - Apply an introductory `MERGE` (matched update and not-matched insert)
 - Explain ACID and optimistic concurrency, including a write conflict and
   retry
 
-This module does not teach `OPTIMIZE` or file layout (Module 18), production
-incremental `MERGE` (Module 15), or grants (Module 12).
+This module's `OPTIMIZE` only compacts small files on the deletion-vector
+lab table. Auto compaction, target file size, `ZORDER`, liquid clustering,
+and Predictive Optimization stay in Module 18. Production incremental
+`MERGE` is Module 15. Grants are Module 12.
 
 ## Prerequisites
 
@@ -38,16 +43,18 @@ tables, or `curated/`.
 
 ## Dataset
 
-Notebooks **00–01** use the lab Parquet in
+Notebooks **00–02** use the lab Parquet in
 [`docs/data/dataset-overview.md`](../docs/data/dataset-overview.md)
 (Module 11) so a one-row rewrite is visible on `LIST` / `DESCRIBE HISTORY`
 — not the handmade extract and not the 100-row source files.
 
 Notebook **01** DML uses `row_id` and `passenger_fare` from that file.
-Do not invent extra columns. Row picks and new values live in the
-notebook, not here.
+Notebook **02** continues on that same table: `OPTIMIZE`, two inserts that
+copy existing rows onto new `row_id` values, `OPTIMIZE` again, then
+`VACUUM`. Do not invent extra columns. Row picks and new values live in
+the notebook, not here.
 
-Notebooks **02–04** use the same handmade extract as Module 10
+Notebooks **03–05** use the same handmade extract as Module 10
 (`trip_id` **1001–1004**). Columns from `trip.service_type` and `payment`
 (no `driver_payout_amount` on first write). `service_type` uppercase;
 `payment_method` lowercase.
@@ -60,18 +67,18 @@ base_fare_amount decimal(10,2)
 tip_amount decimal(10,2)
 ```
 
-Notebook **02** adds `driver_payout_amount decimal(10,2)` from
+Notebook **03** adds `driver_payout_amount decimal(10,2)` from
 [`payment`](../docs/data/dataset-overview.md#payment). Leave that column
 **NULL** on the four lab rows — do not invent payout amounts.
 
 | trip_id | service_type | payment_method | base_fare_amount | tip_amount | Lab use |
 |---|---|---|---:|---:|---|
-| 1001 | STANDARD | card | 20.00 | 3.00 | 04 OCC |
-| 1002 | SHARED | cash | 15.00 | 0.00 | 02–04: present |
-| 1003 | PREMIUM | card | 40.00 | 6.00 | 03 `MERGE` → **10.00**; 04 OCC |
-| 1004 | STANDARD | wallet | 25.00 | 2.50 | 03 `MERGE` insert; 04 OCC |
+| 1001 | STANDARD | card | 20.00 | 3.00 | 05 OCC |
+| 1002 | SHARED | cash | 15.00 | 0.00 | 03–05: present |
+| 1003 | PREMIUM | card | 40.00 | 6.00 | 04 `MERGE` → **10.00**; 05 OCC |
+| 1004 | STANDARD | wallet | 25.00 | 2.50 | 04 `MERGE` insert; 05 OCC |
 
-First write in each of **02–04**: deletion vectors **off**. Notebook **01**
+First write in each of **03–05**: deletion vectors **off**. Notebook **01**
 sets deletion vectors and auto-compaction **off** after registering
 notebook **00**'s table (lab control, not taught). Ignore `.crc` files
 in listings.
@@ -85,14 +92,14 @@ a trailing slash).
 | Notebook | Object |
 |---|---|
 | 00 | `data/lab/fare_dv_lab.parquet` → `{url}/external-tables/fare_dv_lab`, then `CONVERT TO DELTA` |
-| 01 | `rideshare_dev.processed.fare_dv_lab` at `{url}/external-tables/fare_dv_lab` |
-| 02–04 | `rideshare_dev.processed.fare_maint_lab` at `{url}/external-tables/fare_maint_lab` |
+| 01–02 | `rideshare_dev.processed.fare_dv_lab` at `{url}/external-tables/fare_dv_lab` |
+| 03–05 | `rideshare_dev.processed.fare_maint_lab` at `{url}/external-tables/fare_maint_lab` |
 
 External table (not a Volume path). Bound `LOCATION` uses `spark.sql`;
 `%sql` only for fixed names. Do not `CREATE TABLE` at a Volume path.
 
 **Cleanup:** **00** `DROP`s leftover `fare_dv_lab` and `rm`s its folder
-before copy. **01** must not `rm` that folder. **02–04** setup `DROP`s
+before copy. **01** and **02** must not `rm` that folder. **03–05** setup `DROP`s
 `fare_maint_lab` and `rm`s its folder. `DROP TABLE` does not delete those
 files. Module 5 `99` Level 1 does not clear `external-tables/` (same as
 Module 10 notebook 03).
@@ -167,9 +174,49 @@ folder.
 
 ### Next
 
-`02 - Schema Enforcement and Evolution`
+`02 - Compacting Small Files with OPTIMIZE`
 
-## Notebook 02 — Schema Enforcement and Evolution
+## Notebook 02 — Compacting Small Files with OPTIMIZE
+
+### Context
+
+Compact the small files left on notebook **01**'s table.
+
+### Learning objectives
+
+- Merge small files into larger files with `OPTIMIZE`
+- See that new writes create new small files
+- See that `OPTIMIZE` only compacts files that need it
+- Remove the replaced files with `VACUUM`
+
+### Lesson flow
+
+Same table and folder as notebook **01**. Do not `DROP` the table and do
+not `rm` the folder. Confirm history ends at notebook **01**'s `VACUUM`.
+`LIST`, then `COUNT`. `OPTIMIZE`. History shows files removed and added;
+`LIST` still shows the replaced files; `COUNT` is unchanged. Two `INSERT`s
+copy existing rows onto new `row_id` values, and each adds a small file.
+`OPTIMIZE` again. `VACUUM RETAIN 0 HOURS` with the retention safety check
+off, then turn the check back on. `LIST` shows only files the table still
+uses.
+
+### Expected state
+
+- Input: `rideshare_dev.processed.fare_dv_lab` after notebook **01**
+- Output: the same table at `{url}/external-tables/fare_dv_lab`. `OPTIMIZE`
+  does not change the row count. The inserts add rows. `VACUUM` removes
+  the files `OPTIMIZE` replaced.
+
+### Boundaries
+
+No optimized writes, auto compaction, target file size, `ZORDER`, liquid
+clustering, Predictive Optimization, `REORG`, or `rm` of the folder.
+
+### Next
+
+`03 - Schema Enforcement and Evolution`
+
+## Notebook 03 — Schema Enforcement and Evolution
 
 ### Context
 
@@ -205,9 +252,9 @@ or `OPTIMIZE`.
 
 ### Next
 
-`03 - Introductory MERGE`
+`04 - Introductory MERGE`
 
-## Notebook 03 — Introductory MERGE
+## Notebook 04 — Introductory MERGE
 
 ### Context
 
@@ -236,9 +283,9 @@ No production incremental `MERGE` (Module 15), CDF, or `REPLACE WHERE`.
 
 ### Next
 
-`04 - ACID and Optimistic Concurrency`
+`05 - ACID and Optimistic Concurrency`
 
-## Notebook 04 — ACID and Optimistic Concurrency
+## Notebook 05 — ACID and Optimistic Concurrency
 
 ### Context
 

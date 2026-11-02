@@ -26,9 +26,10 @@ By the end of this module, you'll be able to:
   restored after `VACUUM` deletes its data file
 
 This module does not teach deletion vectors, `REORG TABLE`, `MERGE`, or
-ACID internals — those are Module 11. `OPTIMIZE` and file layout are
-Module 18. Grants, `SHOW TABLES DROPPED`, `UNDROP TABLE`, and
-`RETAIN DROPPED` are Module 12.
+ACID internals — those are Module 11. A first `OPTIMIZE` that compacts
+small files is also Module 11. Auto compaction, `ZORDER`, liquid
+clustering, and Predictive Optimization stay in Module 18. Grants,
+`SHOW TABLES DROPPED`, `UNDROP TABLE`, and `RETAIN DROPPED` are Module 12.
 
 ## Prerequisites
 

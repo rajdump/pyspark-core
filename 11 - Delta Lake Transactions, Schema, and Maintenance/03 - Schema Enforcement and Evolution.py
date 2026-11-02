@@ -1,6 +1,6 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # 02 - Schema Enforcement and Evolution
+# MAGIC # 03 - Schema Enforcement and Evolution
 # MAGIC
 # MAGIC Enforce schema, add a column, and apply `NOT NULL` / `CHECK` on
 # MAGIC `fare_maint_lab`.
@@ -90,4 +90,4 @@
 # MAGIC
 # MAGIC TODO: recap schema enforcement, ADD COLUMN / mergeSchema, NOT NULL, CHECK.
 # MAGIC
-# MAGIC **Next:** `03 - Introductory MERGE`.
+# MAGIC **Next:** `04 - Introductory MERGE`.

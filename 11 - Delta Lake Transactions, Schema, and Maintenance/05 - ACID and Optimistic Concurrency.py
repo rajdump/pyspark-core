@@ -1,6 +1,6 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # 04 - ACID and Optimistic Concurrency
+# MAGIC # 05 - ACID and Optimistic Concurrency
 # MAGIC
 # MAGIC ACID and optimistic concurrency, including a write conflict and retry.
 # MAGIC
