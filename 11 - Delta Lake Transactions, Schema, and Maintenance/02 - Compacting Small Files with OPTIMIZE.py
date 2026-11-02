@@ -64,7 +64,9 @@ display(spark.sql(f"LIST '{lab_path}'"))
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Step 2 — Run VACCUM
+# MAGIC ## Step 2 — Run VACUUM
+# MAGIC
+# MAGIC For this lab only, turn off the retention safety check and delete the files `OPTIMIZE` replaced. Never use `RETAIN 0 HOURS` on production tables.
 
 # COMMAND ----------
 
@@ -121,11 +123,6 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC Check the new rows.
-
-# COMMAND ----------
-
 # DBTITLE 1,Step 3
 # MAGIC %md
 # MAGIC ## Step 4 — Run OPTIMIZE again
@@ -156,11 +153,10 @@ display(spark.sql(f"LIST '{lab_path}'"))
 
 # DBTITLE 1,Step 4
 # MAGIC %md
-# MAGIC ## Step 5 — Remove the replaced files with VACUUM
+# MAGIC ## Step 5 — Run VACUUM again
 # MAGIC
-# MAGIC For this lab only, turn off the retention safety check and run `VACUUM` with `RETAIN 0 HOURS`.
+# MAGIC Delete the two small files that `OPTIMIZE` replaced in Step 4.
 # MAGIC
-# MAGIC For this lab only. Never use `RETAIN 0 HOURS` on production tables.
 
 # COMMAND ----------
 
@@ -175,10 +171,6 @@ display(spark.sql(f"LIST '{lab_path}'"))
 # COMMAND ----------
 
 display(spark.sql(f"LIST '{lab_path}'"))
-
-# COMMAND ----------
-
-
 
 # COMMAND ----------
 
@@ -210,11 +202,11 @@ display(spark.sql(f"LIST '{lab_path}'"))
 # MAGIC
 # MAGIC | Step | Result |
 # MAGIC | ---- | ------ |
-# MAGIC | 1 | `OPTIMIZE` merged the small files into one larger file |
+# MAGIC | 1 | `OPTIMIZE` merged three files into one larger file |
 # MAGIC | 2 | `VACUUM` deleted the files `OPTIMIZE` replaced |
 # MAGIC | 3 | Each `INSERT` added one new small file |
-# MAGIC | 4 | `OPTIMIZE` merged only the new small files |
-# MAGIC | 5 | `VACUUM` deleted the replaced small files |
+# MAGIC | 4 | `OPTIMIZE` merged only the two new small files |
+# MAGIC | 5 | `VACUUM` deleted the two small files `OPTIMIZE` replaced |
 # MAGIC
 # MAGIC **`OPTIMIZE` merges small files into larger files. New inserts add new small files, and the next `OPTIMIZE` merges them. `VACUUM` removes the replaced files after the retention period.**
 # MAGIC
