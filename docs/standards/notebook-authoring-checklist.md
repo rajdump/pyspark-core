@@ -363,17 +363,24 @@ apply. A module passes `/review-module` only when all checks below pass:
 
 ## Module 11 scaffold exception
 
-In `11 - Delta Lake Transactions, Schema, and Maintenance`,
-`03 - Schema Enforcement and Evolution.py` and `04 - Introductory MERGE.py`
-may remain scaffolds because both are still pending authoring. For those two
-files only:
+In `11 - Delta Lake Transactions, Schema, and Maintenance`, these planned
+notebooks may remain scaffolds because they are still pending authoring:
 
-- `/review-module` does not fail **No unfinished scaffolds**. All other
-  Module-review checks still apply.
-- `/validate-notebook` on `05 - ACID and Optimistic Concurrency.py` does not
-  require the immediately prior notebook to be a full lesson. Every prior
-  planned file must still exist, and the completed sibling is the nearest
-  prior full lesson in the module.
+- `04 - Schema Evolution.py`
+- `05 - Introductory MERGE.py`
+
+`03 - Schema Enforcement.py` is the enforcement lesson. Until the two
+files above exist, the same exception covers the current file
+`04 - Introductory MERGE.py`.
+
+- `/review-module` does not fail **No unfinished scaffolds** for those
+  files only. All other Module-review checks still apply.
+- `/validate-notebook` on `06 - ACID and Optimistic Concurrency.py` does not
+  require the immediately prior notebook to be a full lesson. Until that
+  file is renamed, this applies to
+  `05 - ACID and Optimistic Concurrency.py`. Every prior planned file must
+  still exist, and the completed sibling is the nearest prior full lesson
+  in the module.
 
 ## Command boundaries
 

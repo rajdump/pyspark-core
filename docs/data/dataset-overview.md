@@ -346,7 +346,8 @@ does not by itself delete that ADLS folder.
 |---|---|
 | `data/lab/fare_dv_lab.parquet` | Author workspace file (~300 MB). Gitignored — not on GitHub. Not in Module 5 landing. |
 | `rideshare_dev.processed.fare_dv_lab` | `{url}/external-tables/fare_dv_lab` — notebook **00** copies then `CONVERT TO DELTA`; notebook **01** registers the UC name; notebook **02** compacts small files with `OPTIMIZE` and `VACUUM` — **not** a Volume path |
-| `rideshare_dev.processed.fare_maint_lab` | `{url}/external-tables/fare_maint_lab` — notebooks **03–05** — **not** a Volume path |
+| `rideshare_dev.processed.fare_schema_lab` | Managed (no `LOCATION`) — notebooks **03–04** |
+| `rideshare_dev.processed.fare_maint_lab` | `{url}/external-tables/fare_maint_lab` — notebooks **05–06** — **not** a Volume path |
 
 `DROP TABLE` leaves `external-tables/` files. Module 5 `99` Level 1 does not
 clear `external-tables/` or `data/lab/` (same as Module 10 notebook 03).
@@ -401,7 +402,7 @@ first write.
 | Practice files (Module 5 teaching writes; Module 10 notebooks 01–02) | `…/practice/{output_name}/` |
 | Curated Parquet (Module 6 writes; Module 7 reads) | `…/curated/{output_name}/` |
 | Pipeline managed tables | `rideshare_dev.processed` — [Managed tables](#managed-tables) |
-| External table `LOCATION` (Module 10 notebook 03; Module 11 notebooks 01–05) | `{url}/external-tables/…` |
+| External table `LOCATION` (Module 10 notebook 03; Module 11 notebooks 01–02 and 05–06) | `{url}/external-tables/…` |
 | Lab Parquet (Module 11 notebook 00) | workspace `data/lab/` (gitignored) → `{url}/external-tables/…` — [Module 11](#module-11--delta-lake-transactions-schema-and-maintenance) |
 
 ## Does not cover
@@ -410,7 +411,7 @@ first write.
   [`dataset-guide.md`](dataset-guide.md)
 - KPI column formulas — Module 8 README (Shared paths and assets)
 - Module 10 extract rows and lab DDL — Module 10 README
-- Module 11 extract and **03–05** mutations — Module 11 README; **00–02**
+- Module 11 notebook **03** schema lab and notebooks **05–06** mutations — Module 11 README; **00–02**
   DML is in those notebooks
 - Privileges — each module README
 - Medallion `bronze` / `silver` / `gold` — Modules 13–14

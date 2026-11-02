@@ -14,7 +14,9 @@ By the end of this module, you'll be able to:
   remove old row bytes with `REORG TABLE ... APPLY (PURGE)` and `VACUUM`
 - Compact small files with `OPTIMIZE`, then remove the replaced files with
   `VACUUM`
-- Enforce a table schema, add a column, and apply `NOT NULL` / `CHECK`
+- See which writes Delta accepts and which it rejects, and check that a
+  rejected write leaves the table unchanged
+- Add a column and write it with `mergeSchema`
 - Apply an introductory `MERGE` (matched update and not-matched insert)
 - Explain ACID and optimistic concurrency, including a write conflict and
   retry
@@ -54,7 +56,18 @@ copy existing rows onto new `row_id` values, `OPTIMIZE` again, then
 `VACUUM`. Do not invent extra columns. Row picks and new values live in
 the notebook, not here.
 
-Notebooks **03–05** use the same handmade extract as Module 10
+Notebook **03** creates its own managed table. It does not use notebooks
+**00–02** or the handmade extract. Columns:
+
+```text
+row_id bigint
+business string
+passenger_fare double
+```
+
+Notebook **04** continues on that table. Do not `DROP` it.
+
+Notebooks **05–06** use the same handmade extract as Module 10
 (`trip_id` **1001–1004**). Columns from `trip.service_type` and `payment`
 (no `driver_payout_amount` on first write). `service_type` uppercase;
 `payment_method` lowercase.
@@ -67,18 +80,15 @@ base_fare_amount decimal(10,2)
 tip_amount decimal(10,2)
 ```
 
-Notebook **03** adds `driver_payout_amount decimal(10,2)` from
-[`payment`](../docs/data/dataset-overview.md#payment). Leave that column
-**NULL** on the four lab rows — do not invent payout amounts.
-
 | trip_id | service_type | payment_method | base_fare_amount | tip_amount | Lab use |
 |---|---|---|---:|---:|---|
-| 1001 | STANDARD | card | 20.00 | 3.00 | 05 OCC |
-| 1002 | SHARED | cash | 15.00 | 0.00 | 03–05: present |
-| 1003 | PREMIUM | card | 40.00 | 6.00 | 04 `MERGE` → **10.00**; 05 OCC |
-| 1004 | STANDARD | wallet | 25.00 | 2.50 | 04 `MERGE` insert; 05 OCC |
+| 1001 | STANDARD | card | 20.00 | 3.00 | 06 OCC |
+| 1002 | SHARED | cash | 15.00 | 0.00 | 05–06: present |
+| 1003 | PREMIUM | card | 40.00 | 6.00 | 05 `MERGE` → **10.00**; 06 OCC |
+| 1004 | STANDARD | wallet | 25.00 | 2.50 | 05 `MERGE` insert; 06 OCC |
 
-First write in each of **03–05**: deletion vectors **off**. Notebook **01**
+First write in each of **05** and **06**: deletion vectors **off**.
+Notebook **01**
 sets deletion vectors and auto-compaction **off** after registering
 notebook **00**'s table (lab control, not taught). Ignore `.crc` files
 in listings.
@@ -93,16 +103,19 @@ a trailing slash).
 |---|---|
 | 00 | `data/lab/fare_dv_lab.parquet` → `{url}/external-tables/fare_dv_lab`, then `CONVERT TO DELTA` |
 | 01–02 | `rideshare_dev.processed.fare_dv_lab` at `{url}/external-tables/fare_dv_lab` |
-| 03–05 | `rideshare_dev.processed.fare_maint_lab` at `{url}/external-tables/fare_maint_lab` |
+| 03–04 | `rideshare_dev.processed.fare_schema_lab` (managed; no `LOCATION`) |
+| 05–06 | `rideshare_dev.processed.fare_maint_lab` at `{url}/external-tables/fare_maint_lab` |
 
 External table (not a Volume path). Bound `LOCATION` uses `spark.sql`;
 `%sql` only for fixed names. Do not `CREATE TABLE` at a Volume path.
 
 **Cleanup:** **00** `DROP`s leftover `fare_dv_lab` and `rm`s its folder
-before copy. **01** and **02** must not `rm` that folder. **03–05** setup `DROP`s
-`fare_maint_lab` and `rm`s its folder. `DROP TABLE` does not delete those
-files. Module 5 `99` Level 1 does not clear `external-tables/` (same as
-Module 10 notebook 03).
+before copy. **01** and **02** must not `rm` that folder. **03** starts
+with `DROP TABLE IF EXISTS` on `fare_schema_lab`. **04** must not `DROP`
+that table. **05** and **06** setup `DROP`s `fare_maint_lab` and `rm`s its
+folder. `DROP TABLE` does not delete external-table files.
+Module 5 `99` Level 1 does not clear `external-tables/` (same as Module 10
+notebook 03).
 
 ## Notebook 00 — Copy Fare DV Lab File
 
@@ -214,47 +227,76 @@ clustering, Predictive Optimization, `REORG`, or `rm` of the folder.
 
 ### Next
 
-`03 - Schema Enforcement and Evolution`
+`03 - Schema Enforcement`
 
-## Notebook 03 — Schema Enforcement and Evolution
+## Notebook 03 — Schema Enforcement
 
 ### Context
 
-Enforce schema, add a column, and apply `NOT NULL` / `CHECK` on
-`fare_maint_lab`.
+This notebook creates its own small table. It doesn't need notebooks
+**00–02**.
 
 ### Learning objectives
 
-- Enforce a table schema, add a column, and apply `NOT NULL` / `CHECK`
+- See which writes Delta accepts and which it rejects
+- Check that a rejected write leaves the table unchanged
 
 ### Lesson flow
 
-**0** `CREATE` extract columns only (no `driver_payout_amount`), `INSERT`
-**1001–1004**, **4** rows. **1** enforcement: write/append a DataFrame that
-includes `driver_payout_amount` → expected fail. **2** `ALTER TABLE ADD
-COLUMN driver_payout_amount DECIMAL(10,2)`; `mergeSchema` write succeeds;
-`SELECT` still **4** rows; payout is **NULL**. **3** `NOT NULL` on
-`trip_id`; `CHECK (tip_amount >= 0)`; one insert that violates `CHECK` →
-expected fail.
+**0** `DROP TABLE IF EXISTS`, then `CREATE` `row_id`, `business`, and
+`passenger_fare`. `DESCRIBE TABLE`. **1** Append rows whose columns and
+types match the table. **2** Append a row that adds `tip_amount`. A
+rejected write doesn't add a version. **3** Append a row without
+`passenger_fare`. **4** Append the same columns in a different order.
+**5** Append a row where `passenger_fare` is text. Then `SELECT`, the
+full history, and `DESCRIBE TABLE`. The summary is written from the run.
 
 ### Expected state
 
-- Output: `rideshare_dev.processed.fare_maint_lab` at
-  `{url}/external-tables/fare_maint_lab`
-- Expected rows: **4**; `driver_payout_amount` **NULL** on lab rows
-- Expected failure: append with extra column before `ALTER`; insert that
-  violates `CHECK`
+- Output: `rideshare_dev.processed.fare_schema_lab` (managed; no
+  `LOCATION`)
+- Expected failure: the extra-column append in step **2** is rejected and
+  does not add a history version
+
+### Boundaries
+
+No `ADD COLUMN`, `mergeSchema`, `NOT NULL`, `CHECK`, column mapping,
+`DROP COLUMN`, `MERGE`, DV, or `OPTIMIZE`.
+
+### Next
+
+`04 - Schema Evolution`
+
+## Notebook 04 — Schema Evolution
+
+### Context
+
+Change the schema of notebook **03**'s table.
+
+### Learning objectives
+
+- Add a column and write it with `mergeSchema`
+
+### Lesson flow
+
+Continue on `rideshare_dev.processed.fare_schema_lab`. Do not `DROP` the
+table. `ALTER TABLE ADD COLUMN`, then a `mergeSchema` write.
+
+### Expected state
+
+- Input: `rideshare_dev.processed.fare_schema_lab` after notebook **03**
+- Output: the same table, with the added column
 
 ### Boundaries
 
 No column mapping, `DROP COLUMN`, identity/generated columns, `MERGE`, DV,
-or `OPTIMIZE`.
+or `OPTIMIZE`. Do not `DROP` the table.
 
 ### Next
 
-`04 - Introductory MERGE`
+`05 - Introductory MERGE`
 
-## Notebook 04 — Introductory MERGE
+## Notebook 05 — Introductory MERGE
 
 ### Context
 
@@ -283,9 +325,9 @@ No production incremental `MERGE` (Module 15), CDF, or `REPLACE WHERE`.
 
 ### Next
 
-`05 - ACID and Optimistic Concurrency`
+`06 - ACID and Optimistic Concurrency`
 
-## Notebook 05 — ACID and Optimistic Concurrency
+## Notebook 06 — ACID and Optimistic Concurrency
 
 ### Context
 
@@ -332,6 +374,7 @@ Module 12 — Unity Catalog and Data Governance.
   - **`CREATE EXTERNAL TABLE`**, **`READ FILES`**, and **`WRITE FILES`**
     on **`el_rideshare_dev`**
   - Table owner **`SELECT`** / **`MODIFY`** on
-    **`rideshare_dev.processed.fare_dv_lab`** and
+    **`rideshare_dev.processed.fare_dv_lab`**,
+    **`rideshare_dev.processed.fare_schema_lab`**, and
     **`rideshare_dev.processed.fare_maint_lab`**
 - Workspace: **`CAN ATTACH TO`** (or **`CAN RESTART`**) on the compute used here

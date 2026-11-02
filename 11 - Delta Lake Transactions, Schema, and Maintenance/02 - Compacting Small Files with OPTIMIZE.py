@@ -210,4 +210,4 @@ display(spark.sql(f"LIST '{lab_path}'"))
 # MAGIC
 # MAGIC **`OPTIMIZE` merges small files into larger files. New inserts add new small files, and the next `OPTIMIZE` merges them. `VACUUM` removes the replaced files after the retention period.**
 # MAGIC
-# MAGIC **Next:** `03 - Schema Enforcement and Evolution`
+# MAGIC **Next:** `03 - Schema Enforcement`
