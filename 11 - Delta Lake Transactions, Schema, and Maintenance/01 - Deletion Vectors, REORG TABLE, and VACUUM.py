@@ -63,20 +63,21 @@ spark.sql(
 
 # COMMAND ----------
 
-display(spark.sql(f"LIST '{lab_path}'"))
+# MAGIC %sql
+# MAGIC SHOW TBLPROPERTIES rideshare_dev.processed.fare_dv_lab
 
 # COMMAND ----------
 
 # DBTITLE 1,Track 4 rows
 # MAGIC %md
-# MAGIC Check four rows. We'll update `210049714452023` and delete `210049714452046`. The other two stay unchanged.
+# MAGIC Check two rows. We'll update `210049714452023` and delete `210049714452046`.
 
 # COMMAND ----------
 
 # MAGIC %sql
 # MAGIC SELECT row_id,passenger_fare
 # MAGIC FROM rideshare_dev.processed.fare_dv_lab
-# MAGIC WHERE row_id IN (210049714452023,210049714452029,210049714452046,210049714452050)
+# MAGIC WHERE row_id IN (210049714452023,210049714452046)
 # MAGIC ORDER BY row_id
 
 # COMMAND ----------
@@ -85,7 +86,7 @@ display(spark.sql(f"LIST '{lab_path}'"))
 # MAGIC %md
 # MAGIC ## Step 1 — UPDATE with deletion vectors off
 # MAGIC
-# MAGIC Update one row. Delta rewrites the data file that contains it.
+# MAGIC Update one row. Delta writes new data files that include every row from the original file, including the updated one.
 
 # COMMAND ----------
 
@@ -107,7 +108,7 @@ display(spark.sql(f"LIST '{lab_path}'"))
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT version, operation, operationParameters,operationMetrics
+# MAGIC SELECT version, operation, operationMetrics
 # MAGIC FROM (DESCRIBE HISTORY rideshare_dev.processed.fare_dv_lab)
 
 # COMMAND ----------
@@ -150,7 +151,7 @@ display(spark.sql(f"LIST '{lab_path}'"))
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT version, operation, operationParameters,operationMetrics
+# MAGIC SELECT version, operation, operationMetrics
 # MAGIC FROM (DESCRIBE HISTORY rideshare_dev.processed.fare_dv_lab)
 
 # COMMAND ----------
@@ -180,15 +181,15 @@ display(spark.sql(f"LIST '{lab_path}'"))
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT version, operation, operationParameters,operationMetrics
+# MAGIC SELECT version, operation, operationMetrics
 # MAGIC FROM (DESCRIBE HISTORY rideshare_dev.processed.fare_dv_lab)
 
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT row_id, passenger_fare
+# MAGIC SELECT row_id,passenger_fare
 # MAGIC FROM rideshare_dev.processed.fare_dv_lab
-# MAGIC WHERE row_id IN (210049714452023,210049714452029,210049714452046,210049714452050)
+# MAGIC WHERE row_id IN (210049714452023,210049714452046)
 # MAGIC ORDER BY row_id
 
 # COMMAND ----------
@@ -225,7 +226,7 @@ display(spark.sql(f"LIST '{lab_path}'"))
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT version, operation, operationParameters,operationMetrics
+# MAGIC SELECT version, operation, operationMetrics
 # MAGIC FROM (DESCRIBE HISTORY rideshare_dev.processed.fare_dv_lab)
 
 # COMMAND ----------
@@ -254,16 +255,8 @@ display(spark.sql(f"LIST '{lab_path}'"))
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT version, operation, operationParameters,operationMetrics
+# MAGIC SELECT version, operation, operationMetrics
 # MAGIC FROM (DESCRIBE HISTORY rideshare_dev.processed.fare_dv_lab)
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC SELECT row_id, passenger_fare
-# MAGIC FROM rideshare_dev.processed.fare_dv_lab
-# MAGIC WHERE row_id IN (210049714452023,210049714452029,210049714452046,210049714452050)
-# MAGIC ORDER BY row_id
 
 # COMMAND ----------
 
@@ -291,7 +284,7 @@ display(spark.sql(f"LIST '{lab_path}'"))
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT version, operation, operationParameters,operationMetrics
+# MAGIC SELECT version, operation, operationMetrics
 # MAGIC FROM (DESCRIBE HISTORY rideshare_dev.processed.fare_dv_lab)
 
 # COMMAND ----------
