@@ -292,8 +292,8 @@ Scenario **3** needs Databricks Runtime 15.4 LTS or above.
 `business`, `passenger_fare` and insert the five rows notebook **03**
 ended with. Scenarios **1**, **2**, **4**, and **5** reset that table the
 same way. **1** Append notebook **03**'s extra-column `tip_amount` row
-with `mergeSchema`. **2** Reset; append a renamed `fare` column without
-`mergeSchema`, then with it. **3** On `fare_widening_lab` (`trip_count
+without `mergeSchema`, then with it. **2** Reset; append a renamed `fare`
+column without `mergeSchema`, then with it. **3** On `fare_widening_lab` (`trip_count
 INT`), append a `BIGINT` too large for `INT` with `mergeSchema`, enable
 type widening, then append again. **4** Reset; append notebook **03**'s
 text `passenger_fare` row with `mergeSchema`. **5** Reset; overwrite with
@@ -304,9 +304,10 @@ The summary is written from the run.
 
 - Output: `rideshare_dev.processed.fare_evolution_lab` and
   `rideshare_dev.processed.fare_widening_lab` (managed; no `LOCATION`)
-- Expected failure: the incompatible-type append in step **4**; the
-  overwrite without `overwriteSchema` in step **5**; the first type-widening
-  append in step **3** before the table property is on
+- Expected failure: the extra-column append in step **1** before
+  `mergeSchema`; the incompatible-type append in step **4**; the overwrite
+  without `overwriteSchema` in step **5**; the first type-widening append in
+  step **3** before the table property is on
 
 ### Boundaries
 

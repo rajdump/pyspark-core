@@ -28,10 +28,7 @@
 
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE rideshare_dev.processed.fare_evolution_lab (row_id BIGINT, business STRING, passenger_fare DOUBLE);
-
-# COMMAND ----------
-
-# MAGIC %sql
+# MAGIC
 # MAGIC INSERT INTO rideshare_dev.processed.fare_evolution_lab VALUES
 # MAGIC   (1, 'Uber', 42.50), (2, 'Lyft', 37.80), (3, 'Uber', 55.25), (5, 'Uber', NULL), (6, 'Lyft', 39.90);
 
@@ -41,7 +38,7 @@
 # MAGIC %md
 # MAGIC ## Scenario 1 — Extra column with mergeSchema
 # MAGIC
-# MAGIC The same DataFrame that notebook 03 rejected in Scenario 2. This time, add `mergeSchema`.
+# MAGIC The same DataFrame that notebook 03 rejected in Scenario 2. Try the write without `mergeSchema`, then with it.
 
 # COMMAND ----------
 
@@ -93,6 +90,8 @@ df_rename = spark.createDataFrame(
     "row_id BIGINT, business STRING, fare DOUBLE",
 )
 
+# COMMAND ----------
+
 df_rename.write.mode("append").saveAsTable("rideshare_dev.processed.fare_evolution_lab")
 
 # COMMAND ----------
@@ -120,6 +119,7 @@ df_rename.write.mode("append").saveAsTable("rideshare_dev.processed.fare_evoluti
 
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE rideshare_dev.processed.fare_widening_lab (trip_count INT, business STRING);
+# MAGIC
 # MAGIC INSERT INTO rideshare_dev.processed.fare_widening_lab VALUES (100, 'Uber');
 
 # COMMAND ----------
@@ -128,6 +128,8 @@ df_big = spark.createDataFrame(
     [(3000000000, "Lyft")],
     "trip_count BIGINT, business STRING",
 )
+
+# COMMAND ----------
 
 (
     df_big.write.mode("append")
@@ -171,19 +173,17 @@ df_big = spark.createDataFrame(
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE rideshare_dev.processed.fare_evolution_lab (row_id BIGINT, business STRING, passenger_fare DOUBLE);
 # MAGIC
-# MAGIC
 # MAGIC INSERT INTO rideshare_dev.processed.fare_evolution_lab VALUES
-# MAGIC   (1, 'Uber', 42.50), (2, 'Lyft', 37.80), (3, 'Uber', 55.25), (4, 'Uber', NULL), (5, 'Lyft', 39.90);
+# MAGIC   (1, 'Uber', 42.50), (2, 'Lyft', 37.80), (3, 'Uber', 55.25), (5, 'Uber', NULL), (6, 'Lyft', 39.90);
 
 # COMMAND ----------
 
 df_type = spark.createDataFrame(
-    [(6, "Uber", "forty")],
+    [(7, "Uber", "forty")],
     "row_id BIGINT, business STRING, passenger_fare STRING",
 )
 
 # COMMAND ----------
-
 
 (
     df_type.write.mode("append")
@@ -205,7 +205,7 @@ df_type = spark.createDataFrame(
 # MAGIC CREATE OR REPLACE TABLE rideshare_dev.processed.fare_evolution_lab (row_id BIGINT, business STRING, passenger_fare DOUBLE);
 # MAGIC
 # MAGIC INSERT INTO rideshare_dev.processed.fare_evolution_lab VALUES
-# MAGIC   (1, 'Uber', 42.50), (2, 'Lyft', 37.80), (3, 'Uber', 55.25), (4, 'Uber', NULL), (5, 'Lyft', 39.90);
+# MAGIC   (1, 'Uber', 42.50), (2, 'Lyft', 37.80), (3, 'Uber', 55.25), (5, 'Uber', NULL), (6, 'Lyft', 39.90);
 
 # COMMAND ----------
 
@@ -215,6 +215,8 @@ df_new = spark.createDataFrame(
     [(10, "Uber", Decimal("44.00")), (11, "Lyft", Decimal("36.50"))],
     "row_id BIGINT, business STRING, passenger_fare DECIMAL(10,2)",
 )
+
+# COMMAND ----------
 
 df_new.write.mode("overwrite").saveAsTable("rideshare_dev.processed.fare_evolution_lab")
 
@@ -249,6 +251,5 @@ df_new.write.mode("overwrite").saveAsTable("rideshare_dev.processed.fare_evoluti
 # MAGIC | 3 — `INT` to `BIGINT` | Rejected (`mergeSchema`, type widening off) | Type widening on: column becomes `BIGINT` |
 # MAGIC | 4 — `STRING` to `DOUBLE` | — | Still rejected with `mergeSchema` |
 # MAGIC | 5 — `DOUBLE` to `DECIMAL(10,2)` | Overwrite rejected | `overwriteSchema`: schema replaced, old rows gone |
-# MAGIC
 # MAGIC
 # MAGIC **Next:** `05 - Introductory MERGE`
