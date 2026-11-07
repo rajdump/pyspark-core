@@ -269,9 +269,10 @@ display(spark.sql(f"DESCRIBE EXTENDED {managed_table}"))
 
 # COMMAND ----------
 
-zone_table = "rideshare_dev.processed.zone_demo"
+# MAGIC %sql
+# MAGIC CREATE OR REPLACE TABLE rideshare_dev.processed.zone_demo (pickup_zone STRING, dropoff_zone STRING)
 
-spark.sql(f"CREATE OR REPLACE TABLE {zone_table} (pickup_zone STRING, dropoff_zone STRING)")
+# COMMAND ----------
 
 df = spark.createDataFrame([("Airport", "Downtown")], "pickup_zone STRING, dropoff_zone STRING")
 df_swapped = df.select("dropoff_zone", "pickup_zone")
@@ -279,8 +280,8 @@ display(df_swapped)
 
 # COMMAND ----------
 
-df_swapped.write.mode("append").saveAsTable(zone_table)  # matches columns by name
-df_swapped.write.insertInto(zone_table)  # matches columns by position
+df_swapped.write.mode("append").saveAsTable("rideshare_dev.processed.zone_demo")  # matches columns by name
+df_swapped.write.insertInto("rideshare_dev.processed.zone_demo")  # matches columns by position
 
 # COMMAND ----------
 
@@ -289,7 +290,7 @@ df_swapped.write.insertInto(zone_table)  # matches columns by position
 
 # COMMAND ----------
 
-display(spark.table(zone_table))
+display(spark.table("rideshare_dev.processed.zone_demo"))
 
 # COMMAND ----------
 
