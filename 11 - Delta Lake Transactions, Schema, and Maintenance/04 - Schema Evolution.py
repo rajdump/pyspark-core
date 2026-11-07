@@ -28,6 +28,10 @@
 
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE rideshare_dev.processed.fare_evolution_lab (row_id BIGINT, business STRING, passenger_fare DOUBLE);
+
+# COMMAND ----------
+
+# MAGIC %sql
 # MAGIC INSERT INTO rideshare_dev.processed.fare_evolution_lab VALUES
 # MAGIC   (1, 'Uber', 42.50), (2, 'Lyft', 37.80), (3, 'Uber', 55.25), (5, 'Uber', NULL), (6, 'Lyft', 39.90);
 
@@ -46,16 +50,20 @@ df_extra = spark.createDataFrame(
     "row_id BIGINT, business STRING, passenger_fare DOUBLE, tip_amount DOUBLE",
 )
 
+# COMMAND ----------
+
 (
     df_extra.write.mode("append")
-    .option("mergeSchema", "true")
     .saveAsTable("rideshare_dev.processed.fare_evolution_lab")
 )
 
 # COMMAND ----------
 
-# MAGIC %sql
-# MAGIC DESCRIBE TABLE rideshare_dev.processed.fare_evolution_lab
+(
+    df_extra.write.mode("append")
+    .option("mergeSchema", "true")
+    .saveAsTable("rideshare_dev.processed.fare_evolution_lab")
+)
 
 # COMMAND ----------
 
@@ -74,6 +82,7 @@ df_extra = spark.createDataFrame(
 
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE rideshare_dev.processed.fare_evolution_lab (row_id BIGINT, business STRING, passenger_fare DOUBLE);
+# MAGIC
 # MAGIC INSERT INTO rideshare_dev.processed.fare_evolution_lab VALUES
 # MAGIC   (1, 'Uber', 42.50), (2, 'Lyft', 37.80), (3, 'Uber', 55.25), (5, 'Uber', NULL), (6, 'Lyft', 39.90);
 
@@ -93,11 +102,6 @@ df_rename.write.mode("append").saveAsTable("rideshare_dev.processed.fare_evoluti
     .option("mergeSchema", "true")
     .saveAsTable("rideshare_dev.processed.fare_evolution_lab")
 )
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC DESCRIBE TABLE rideshare_dev.processed.fare_evolution_lab
 
 # COMMAND ----------
 
@@ -134,16 +138,6 @@ df_big = spark.createDataFrame(
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC DESCRIBE TABLE rideshare_dev.processed.fare_widening_lab
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC SELECT * FROM rideshare_dev.processed.fare_widening_lab
-
-# COMMAND ----------
-
-# MAGIC %sql
 # MAGIC ALTER TABLE rideshare_dev.processed.fare_widening_lab SET TBLPROPERTIES ('delta.enableTypeWidening' = 'true')
 
 # COMMAND ----------
@@ -176,26 +170,26 @@ df_big = spark.createDataFrame(
 
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE rideshare_dev.processed.fare_evolution_lab (row_id BIGINT, business STRING, passenger_fare DOUBLE);
+# MAGIC
+# MAGIC
 # MAGIC INSERT INTO rideshare_dev.processed.fare_evolution_lab VALUES
-# MAGIC   (1, 'Uber', 42.50), (2, 'Lyft', 37.80), (3, 'Uber', 55.25), (5, 'Uber', NULL), (6, 'Lyft', 39.90);
+# MAGIC   (1, 'Uber', 42.50), (2, 'Lyft', 37.80), (3, 'Uber', 55.25), (4, 'Uber', NULL), (5, 'Lyft', 39.90);
 
 # COMMAND ----------
 
 df_type = spark.createDataFrame(
-    [(7, "Uber", "forty")],
+    [(6, "Uber", "forty")],
     "row_id BIGINT, business STRING, passenger_fare STRING",
 )
+
+# COMMAND ----------
+
 
 (
     df_type.write.mode("append")
     .option("mergeSchema", "true")
     .saveAsTable("rideshare_dev.processed.fare_evolution_lab")
 )
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC SELECT version, operation FROM (DESCRIBE HISTORY rideshare_dev.processed.fare_evolution_lab) ORDER BY version
 
 # COMMAND ----------
 
@@ -209,8 +203,9 @@ df_type = spark.createDataFrame(
 
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE rideshare_dev.processed.fare_evolution_lab (row_id BIGINT, business STRING, passenger_fare DOUBLE);
+# MAGIC
 # MAGIC INSERT INTO rideshare_dev.processed.fare_evolution_lab VALUES
-# MAGIC   (1, 'Uber', 42.50), (2, 'Lyft', 37.80), (3, 'Uber', 55.25), (5, 'Uber', NULL), (6, 'Lyft', 39.90);
+# MAGIC   (1, 'Uber', 42.50), (2, 'Lyft', 37.80), (3, 'Uber', 55.25), (4, 'Uber', NULL), (5, 'Lyft', 39.90);
 
 # COMMAND ----------
 
@@ -243,15 +238,17 @@ df_new.write.mode("overwrite").saveAsTable("rideshare_dev.processed.fare_evoluti
 
 # COMMAND ----------
 
-# MAGIC %sql
-# MAGIC SELECT version, operation FROM (DESCRIBE HISTORY rideshare_dev.processed.fare_evolution_lab) ORDER BY version
-
-# COMMAND ----------
-
 # DBTITLE 1,Summary
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC To be written from the run results.
+# MAGIC | Scenario | Without the option | With the option |
+# MAGIC | -------- | ------------------ | --------------- |
+# MAGIC | 1 — Extra column | Rejected | `mergeSchema`: column added, old rows `NULL` |
+# MAGIC | 2 — Renamed column | Rejected | `mergeSchema`: `fare` added as a new column, data split across two columns |
+# MAGIC | 3 — `INT` to `BIGINT` | Rejected (`mergeSchema`, type widening off) | Type widening on: column becomes `BIGINT` |
+# MAGIC | 4 — `STRING` to `DOUBLE` | — | Still rejected with `mergeSchema` |
+# MAGIC | 5 — `DOUBLE` to `DECIMAL(10,2)` | Overwrite rejected | `overwriteSchema`: schema replaced, old rows gone |
+# MAGIC
 # MAGIC
 # MAGIC **Next:** `05 - Introductory MERGE`
