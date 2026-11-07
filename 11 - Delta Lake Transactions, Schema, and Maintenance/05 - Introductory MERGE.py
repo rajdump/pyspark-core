@@ -1,6 +1,6 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # 04 - Introductory MERGE
+# MAGIC # 05 - Introductory MERGE
 # MAGIC
 # MAGIC Matched update and not-matched insert — not production incremental `MERGE`.
 # MAGIC
@@ -72,4 +72,4 @@
 # MAGIC
 # MAGIC TODO: recap MERGE matched update and not-matched insert.
 # MAGIC
-# MAGIC **Next:** `05 - ACID and Optimistic Concurrency`.
+# MAGIC **Next:** Module 12 — Unity Catalog and Data Governance.

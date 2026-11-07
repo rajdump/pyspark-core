@@ -3,8 +3,8 @@
 ## Purpose
 
 Apply deletion-vector maintenance, compaction of small files with
-`OPTIMIZE`, schema change, introductory `MERGE`, and ACID / optimistic
-concurrency after the foundations module.
+`OPTIMIZE`, schema change, and introductory `MERGE` after the foundations
+module.
 
 ## Learning objectives
 
@@ -16,10 +16,8 @@ By the end of this module, you'll be able to:
   `VACUUM`
 - See which writes Delta accepts and which it rejects, and check that a
   rejected write leaves the table unchanged
-- Add a column and write it with `mergeSchema`
+- Evolve a schema with `mergeSchema`, type widening, and `overwriteSchema`
 - Apply an introductory `MERGE` (matched update and not-matched insert)
-- Explain ACID and optimistic concurrency, including a write conflict and
-  retry
 
 This module's `OPTIMIZE` only compacts small files on the deletion-vector
 lab table. Auto compaction, target file size, `ZORDER`, liquid clustering,
@@ -65,9 +63,13 @@ business string
 passenger_fare double
 ```
 
-Notebook **04** continues on that table. Do not `DROP` it.
+Notebook **04** creates its own managed tables. It does not use notebook
+**03**'s table. `fare_evolution_lab` starts with the same three columns and
+the rows notebook **03** ended with (`row_id` **1**, **2**, **3**, **5**,
+**6**). `fare_widening_lab` is a separate two-column table (`trip_count
+int`, `business string`).
 
-Notebooks **05–06** use the same handmade extract as Module 10
+Notebook **05** uses the same handmade extract as Module 10
 (`trip_id` **1001–1004**). Columns from `trip.service_type` and `payment`
 (no `driver_payout_amount` on first write). `service_type` uppercase;
 `payment_method` lowercase.
@@ -82,12 +84,12 @@ tip_amount decimal(10,2)
 
 | trip_id | service_type | payment_method | base_fare_amount | tip_amount | Lab use |
 |---|---|---|---:|---:|---|
-| 1001 | STANDARD | card | 20.00 | 3.00 | 06 OCC |
-| 1002 | SHARED | cash | 15.00 | 0.00 | 05–06: present |
-| 1003 | PREMIUM | card | 40.00 | 6.00 | 05 `MERGE` → **10.00**; 06 OCC |
-| 1004 | STANDARD | wallet | 25.00 | 2.50 | 05 `MERGE` insert; 06 OCC |
+| 1001 | STANDARD | card | 20.00 | 3.00 | 05 present |
+| 1002 | SHARED | cash | 15.00 | 0.00 | 05 present |
+| 1003 | PREMIUM | card | 40.00 | 6.00 | 05 `MERGE` → **10.00** |
+| 1004 | STANDARD | wallet | 25.00 | 2.50 | 05 `MERGE` insert |
 
-First write in each of **05** and **06**: deletion vectors **off**.
+First write in **05**: deletion vectors **off**.
 Notebook **01**
 sets deletion vectors and auto-compaction **off** after registering
 notebook **00**'s table (lab control, not taught). Ignore `.crc` files
@@ -103,17 +105,19 @@ a trailing slash).
 |---|---|
 | 00 | `data/lab/fare_dv_lab.parquet` → `{url}/external-tables/fare_dv_lab`, then `CONVERT TO DELTA` |
 | 01–02 | `rideshare_dev.processed.fare_dv_lab` at `{url}/external-tables/fare_dv_lab` |
-| 03–04 | `rideshare_dev.processed.fare_schema_lab` (managed; no `LOCATION`) |
-| 05–06 | `rideshare_dev.processed.fare_maint_lab` at `{url}/external-tables/fare_maint_lab` |
+| 03 | `rideshare_dev.processed.fare_schema_lab` (managed; no `LOCATION`) |
+| 04 | `fare_evolution_lab` and `fare_widening_lab` (managed; no `LOCATION`) |
+| 05 | `rideshare_dev.processed.fare_maint_lab` at `{url}/external-tables/fare_maint_lab` |
 
 External table (not a Volume path). Bound `LOCATION` uses `spark.sql`;
 `%sql` only for fixed names. Do not `CREATE TABLE` at a Volume path.
 
 **Cleanup:** **00** `DROP`s leftover `fare_dv_lab` and `rm`s its folder
 before copy. **01** and **02** must not `rm` that folder. **03** starts
-with `DROP TABLE IF EXISTS` on `fare_schema_lab`. **04** must not `DROP`
-that table. **05** and **06** setup `DROP`s `fare_maint_lab` and `rm`s its
-folder. `DROP TABLE` does not delete external-table files.
+with `DROP TABLE IF EXISTS` on `fare_schema_lab`. **04** uses
+`CREATE OR REPLACE` on `fare_evolution_lab` and `fare_widening_lab`. **05**
+setup `DROP`s `fare_maint_lab` and `rm`s its folder.
+`DROP TABLE` does not delete external-table files.
 Module 5 `99` Level 1 does not clear `external-tables/` (same as Module 10
 notebook 03).
 
@@ -271,26 +275,43 @@ No `ADD COLUMN`, `mergeSchema`, `NOT NULL`, `CHECK`, column mapping,
 
 ### Context
 
-Change the schema of notebook **03**'s table.
+This notebook creates its own tables. It doesn't need notebook **03**.
+Scenario **3** needs Databricks Runtime 15.4 LTS or above.
 
 ### Learning objectives
 
-- Add a column and write it with `mergeSchema`
+- Add a new column during a write with `mergeSchema`
+- See what `mergeSchema` does with a renamed column
+- Widen a column type with type widening
+- See that `mergeSchema` doesn't fix an incompatible type
+- Replace the schema and the data with `overwriteSchema`
 
 ### Lesson flow
 
-Continue on `rideshare_dev.processed.fare_schema_lab`. Do not `DROP` the
-table. `ALTER TABLE ADD COLUMN`, then a `mergeSchema` write.
+**Setup** `CREATE OR REPLACE` `fare_evolution_lab` with `row_id`,
+`business`, `passenger_fare` and insert the five rows notebook **03**
+ended with. Scenarios **1**, **2**, **4**, and **5** reset that table the
+same way. **1** Append notebook **03**'s extra-column `tip_amount` row
+with `mergeSchema`. **2** Reset; append a renamed `fare` column without
+`mergeSchema`, then with it. **3** On `fare_widening_lab` (`trip_count
+INT`), append a `BIGINT` too large for `INT` with `mergeSchema`, enable
+type widening, then append again. **4** Reset; append notebook **03**'s
+text `passenger_fare` row with `mergeSchema`. **5** Reset; overwrite with
+`DECIMAL(10,2)` `passenger_fare` without `overwriteSchema`, then with it.
+The summary is written from the run.
 
 ### Expected state
 
-- Input: `rideshare_dev.processed.fare_schema_lab` after notebook **03**
-- Output: the same table, with the added column
+- Output: `rideshare_dev.processed.fare_evolution_lab` and
+  `rideshare_dev.processed.fare_widening_lab` (managed; no `LOCATION`)
+- Expected failure: the incompatible-type append in step **4**; the
+  overwrite without `overwriteSchema` in step **5**; the first type-widening
+  append in step **3** before the table property is on
 
 ### Boundaries
 
-No column mapping, `DROP COLUMN`, identity/generated columns, `MERGE`, DV,
-or `OPTIMIZE`. Do not `DROP` the table.
+No `ALTER TABLE ADD COLUMN`, column mapping, `DROP COLUMN`,
+identity/generated columns, `MERGE`, DV, or `OPTIMIZE`.
 
 ### Next
 
@@ -321,44 +342,8 @@ MATCHED` insert. **2** `SELECT` **4** rows; 1003 is **10.00**; 1004 present.
 
 ### Boundaries
 
-No production incremental `MERGE` (Module 15), CDF, or `REPLACE WHERE`.
-
-### Next
-
-`06 - ACID and Optimistic Concurrency`
-
-## Notebook 06 — ACID and Optimistic Concurrency
-
-### Context
-
-ACID and optimistic concurrency, including a write conflict and retry.
-
-### Learning objectives
-
-- Explain ACID and optimistic concurrency, including a write conflict and
-  retry
-
-### Lesson flow
-
-DV off. **0** `CREATE` + `INSERT` **1001–1004**. **1** `UPDATE` 1003 tip
-**6.00 → 10.00**; `DESCRIBE HISTORY`. **2** Explain OCC: readers see a
-snapshot; a writer validates against that version; overlapping writers on
-the same files conflict. **3** One overlapping-write demo (second writer
-loses with a concurrent-modification error, then retries); **4** rows
-remain. **4** `SHOW TBLPROPERTIES` glance (`delta.enableDeletionVectors`).
-Mention: deletion vectors can allow row-level concurrency for
-non-overlapping rows — no lab.
-
-### Expected state
-
-- Output: `rideshare_dev.processed.fare_maint_lab`
-- Expected rows: **4** remain after the OCC demo
-- Expected failure: concurrent-modification error on the overlapping write,
-  then retry
-
-### Boundaries
-
-No isolation-level tour, checkpoints, protocol versions, or `OPTIMIZE`.
+No production incremental `MERGE` (Module 15), CDF, `REPLACE WHERE`, or
+optimistic-concurrency labs.
 
 ### Next
 
@@ -375,6 +360,8 @@ Module 12 — Unity Catalog and Data Governance.
     on **`el_rideshare_dev`**
   - Table owner **`SELECT`** / **`MODIFY`** on
     **`rideshare_dev.processed.fare_dv_lab`**,
-    **`rideshare_dev.processed.fare_schema_lab`**, and
+    **`rideshare_dev.processed.fare_schema_lab`**,
+    **`rideshare_dev.processed.fare_evolution_lab`**,
+    **`rideshare_dev.processed.fare_widening_lab`**, and
     **`rideshare_dev.processed.fare_maint_lab`**
 - Workspace: **`CAN ATTACH TO`** (or **`CAN RESTART`**) on the compute used here

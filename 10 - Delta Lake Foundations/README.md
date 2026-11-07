@@ -25,8 +25,8 @@ By the end of this module, you'll be able to:
   short `VACUUM` is blocked, and explain why that version cannot be
   restored after `VACUUM` deletes its data file
 
-This module does not teach deletion vectors, `REORG TABLE`, `MERGE`, or
-ACID internals — those are Module 11. A first `OPTIMIZE` that compacts
+This module does not teach deletion vectors, `REORG TABLE`, or `MERGE` —
+those are Module 11. A first `OPTIMIZE` that compacts
 small files is also Module 11. Auto compaction, `ZORDER`, liquid
 clustering, and Predictive Optimization stay in Module 18. Grants,
 `SHOW TABLES DROPPED`, `UNDROP TABLE`, and `RETAIN DROPPED` are Module 12.

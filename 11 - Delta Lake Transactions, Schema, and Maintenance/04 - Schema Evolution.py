@@ -1,0 +1,245 @@
+# Databricks notebook source
+# MAGIC %md
+# MAGIC # 04 - Schema Evolution
+# MAGIC
+# MAGIC This notebook creates its own tables. It doesn't need notebook 03 to run first.
+# MAGIC
+# MAGIC Scenario 3 needs Databricks Runtime 15.4 LTS or above.
+# MAGIC
+# MAGIC ## Learning objectives
+# MAGIC
+# MAGIC - Add a new column during a write with `mergeSchema`.
+# MAGIC - See what `mergeSchema` does with a renamed column.
+# MAGIC - Widen a column type with type widening.
+# MAGIC - See that `mergeSchema` doesn't fix an incompatible type.
+# MAGIC - Replace the schema and the data with `overwriteSchema`.
+
+# COMMAND ----------
+
+# DBTITLE 1,Setup
+# MAGIC %md
+# MAGIC ## Setup
+# MAGIC
+# MAGIC Create the table with the rows notebook 03 ended with. Scenarios 1, 2, 4 and 5 each start by running this same cell again.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC CREATE OR REPLACE TABLE rideshare_dev.processed.fare_evolution_lab (row_id BIGINT, business STRING, passenger_fare DOUBLE);
+# MAGIC INSERT INTO rideshare_dev.processed.fare_evolution_lab VALUES
+# MAGIC   (1, 'Uber', 42.50), (2, 'Lyft', 37.80), (3, 'Uber', 55.25), (5, 'Uber', NULL), (6, 'Lyft', 39.90);
+
+# COMMAND ----------
+
+# Helper: write the DataFrame and print the error instead of stopping the notebook.
+def try_write(df, table="rideshare_dev.processed.fare_evolution_lab", mode="append", **options):
+    writer = df.write.mode(mode)
+    for key, value in options.items():
+        writer = writer.option(key, value)
+    try:
+        writer.saveAsTable(table)
+        print("Write succeeded")
+    except Exception as e:
+        print(type(e).__name__)
+        print(str(e).splitlines()[0])
+
+# COMMAND ----------
+
+# DBTITLE 1,Scenario 1
+# MAGIC %md
+# MAGIC ## Scenario 1 — Extra column with mergeSchema
+# MAGIC
+# MAGIC The same DataFrame that notebook 03 rejected in Scenario 2. This time, add `mergeSchema`.
+
+# COMMAND ----------
+
+df_extra = spark.createDataFrame(
+    [(4, "Lyft", 48.10, 5.00)],
+    "row_id BIGINT, business STRING, passenger_fare DOUBLE, tip_amount DOUBLE",
+)
+
+try_write(df_extra, mergeSchema="true")
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC DESCRIBE TABLE rideshare_dev.processed.fare_evolution_lab
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT * FROM rideshare_dev.processed.fare_evolution_lab ORDER BY row_id
+
+# COMMAND ----------
+
+# DBTITLE 1,Scenario 2
+# MAGIC %md
+# MAGIC ## Scenario 2 — Renamed column
+# MAGIC
+# MAGIC The source renamed `passenger_fare` to `fare`. Reset the table, then try the write without `mergeSchema` and with it.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC CREATE OR REPLACE TABLE rideshare_dev.processed.fare_evolution_lab (row_id BIGINT, business STRING, passenger_fare DOUBLE);
+# MAGIC INSERT INTO rideshare_dev.processed.fare_evolution_lab VALUES
+# MAGIC   (1, 'Uber', 42.50), (2, 'Lyft', 37.80), (3, 'Uber', 55.25), (5, 'Uber', NULL), (6, 'Lyft', 39.90);
+
+# COMMAND ----------
+
+df_rename = spark.createDataFrame(
+    [(8, "Uber", 41.00)],
+    "row_id BIGINT, business STRING, fare DOUBLE",
+)
+
+try_write(df_rename)
+
+# COMMAND ----------
+
+try_write(df_rename, mergeSchema="true")
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC DESCRIBE TABLE rideshare_dev.processed.fare_evolution_lab
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT * FROM rideshare_dev.processed.fare_evolution_lab ORDER BY row_id
+
+# COMMAND ----------
+
+# DBTITLE 1,Scenario 3
+# MAGIC %md
+# MAGIC ## Scenario 3 — Type widening
+# MAGIC
+# MAGIC A small table with an `INT` column. Append a value too large for `INT`, with `mergeSchema`: first without type widening, then with it.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC CREATE OR REPLACE TABLE rideshare_dev.processed.fare_widening_lab (trip_count INT, business STRING);
+# MAGIC INSERT INTO rideshare_dev.processed.fare_widening_lab VALUES (100, 'Uber');
+
+# COMMAND ----------
+
+df_big = spark.createDataFrame(
+    [(3000000000, "Lyft")],
+    "trip_count BIGINT, business STRING",
+)
+
+try_write(df_big, table="rideshare_dev.processed.fare_widening_lab", mergeSchema="true")
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC DESCRIBE TABLE rideshare_dev.processed.fare_widening_lab
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT * FROM rideshare_dev.processed.fare_widening_lab
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC ALTER TABLE rideshare_dev.processed.fare_widening_lab SET TBLPROPERTIES ('delta.enableTypeWidening' = 'true')
+
+# COMMAND ----------
+
+try_write(df_big, table="rideshare_dev.processed.fare_widening_lab", mergeSchema="true")
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC DESCRIBE TABLE rideshare_dev.processed.fare_widening_lab
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT * FROM rideshare_dev.processed.fare_widening_lab
+
+# COMMAND ----------
+
+# DBTITLE 1,Scenario 4
+# MAGIC %md
+# MAGIC ## Scenario 4 — Incompatible type with mergeSchema
+# MAGIC
+# MAGIC The same DataFrame that notebook 03 rejected in Scenario 5: `passenger_fare` is text. Reset the table, then add `mergeSchema`.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC CREATE OR REPLACE TABLE rideshare_dev.processed.fare_evolution_lab (row_id BIGINT, business STRING, passenger_fare DOUBLE);
+# MAGIC INSERT INTO rideshare_dev.processed.fare_evolution_lab VALUES
+# MAGIC   (1, 'Uber', 42.50), (2, 'Lyft', 37.80), (3, 'Uber', 55.25), (5, 'Uber', NULL), (6, 'Lyft', 39.90);
+
+# COMMAND ----------
+
+df_type = spark.createDataFrame(
+    [(7, "Uber", "forty")],
+    "row_id BIGINT, business STRING, passenger_fare STRING",
+)
+
+try_write(df_type, mergeSchema="true")
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT version, operation FROM (DESCRIBE HISTORY rideshare_dev.processed.fare_evolution_lab) ORDER BY version
+
+# COMMAND ----------
+
+# DBTITLE 1,Scenario 5
+# MAGIC %md
+# MAGIC ## Scenario 5 — Replace the schema with overwriteSchema
+# MAGIC
+# MAGIC Overwrite the table with a DataFrame where `passenger_fare` is `DECIMAL(10,2)` instead of `DOUBLE`. Reset the table, then try it without `overwriteSchema` and with it.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC CREATE OR REPLACE TABLE rideshare_dev.processed.fare_evolution_lab (row_id BIGINT, business STRING, passenger_fare DOUBLE);
+# MAGIC INSERT INTO rideshare_dev.processed.fare_evolution_lab VALUES
+# MAGIC   (1, 'Uber', 42.50), (2, 'Lyft', 37.80), (3, 'Uber', 55.25), (5, 'Uber', NULL), (6, 'Lyft', 39.90);
+
+# COMMAND ----------
+
+from decimal import Decimal
+
+df_new = spark.createDataFrame(
+    [(10, "Uber", Decimal("44.00")), (11, "Lyft", Decimal("36.50"))],
+    "row_id BIGINT, business STRING, passenger_fare DECIMAL(10,2)",
+)
+
+try_write(df_new, mode="overwrite")
+
+# COMMAND ----------
+
+try_write(df_new, mode="overwrite", overwriteSchema="true")
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC DESCRIBE TABLE rideshare_dev.processed.fare_evolution_lab
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT * FROM rideshare_dev.processed.fare_evolution_lab ORDER BY row_id
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT version, operation FROM (DESCRIBE HISTORY rideshare_dev.processed.fare_evolution_lab) ORDER BY version
+
+# COMMAND ----------
+
+# DBTITLE 1,Summary
+# MAGIC %md
+# MAGIC ## Summary
+# MAGIC
+# MAGIC To be written from the run results.
+# MAGIC
+# MAGIC **Next:** `05 - Introductory MERGE`
