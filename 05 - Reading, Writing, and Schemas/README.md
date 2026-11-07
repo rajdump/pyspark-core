@@ -25,7 +25,8 @@ By the end of this module, you'll be able to:
   format under
   `/Volumes/rideshare_dev/processed/output_files/practice/` and create
   managed table **`rideshare_dev.processed.trip_time_preview`** with
-  **`saveAsTable`** (files vs managed tables)
+  **`saveAsTable`** (files vs managed tables); compare **`saveAsTable`**
+  and **`insertInto`** on **`rideshare_dev.processed.zone_demo`**
 
 ## Prerequisites
 
@@ -278,6 +279,7 @@ managed **`saveAsTable`** preview.
 - Write a partitioned output
 - Write Delta files to a Volume path
 - Create a managed table with **`saveAsTable`**
+- Compare **`saveAsTable`** and **`insertInto`** when column order differs
 - Read files by path and a table by name
 
 ### Lesson flow
@@ -285,9 +287,13 @@ managed **`saveAsTable`** preview.
 Save modes (**`overwrite`**, **`append`**, **`ignore`**, **`errorifexists`**);
 partitioned write by **`hour_of_day`**; Delta **file** write and read by path;
 managed **`saveAsTable`** to **`rideshare_dev.processed.trip_time_preview`**
-(files go to the catalog managed location, not the external volume); files
-vs tables; Module 6 `01 - Column Transforms with Built-in Functions.py` reads
-this table alongside landing **`trip_time`** Parquet; deep Delta → Module 10.
+(files go to the catalog managed location, not the external volume);
+**`saveAsTable`** vs **`insertInto`** on
+**`rideshare_dev.processed.zone_demo`** (append a swapped-column DataFrame:
+name match vs position match); files vs tables; Module 6
+`01 - Column Transforms with Built-in Functions.py` reads
+`trip_time_preview` alongside landing **`trip_time`** Parquet; deep Delta →
+Module 10.
 
 ### Expected state
 
@@ -295,8 +301,9 @@ this table alongside landing **`trip_time`** Parquet; deep Delta → Module 10.
 - Expected rows: 100
 - Output: `practice/write_modes_demo/`, `practice/trip_time_partitioned/`, and
   `practice/trip_time_delta_file/` under
-  `/Volumes/rideshare_dev/processed/output_files/`; managed table
-  **`rideshare_dev.processed.trip_time_preview`**
+  `/Volumes/rideshare_dev/processed/output_files/`; managed tables
+  **`rideshare_dev.processed.trip_time_preview`** and
+  **`rideshare_dev.processed.zone_demo`**
 
 ### Next
 

@@ -15,6 +15,7 @@
 # MAGIC - Write a partitioned output
 # MAGIC - Write Delta files to a Volume path
 # MAGIC - Create a managed table with **`saveAsTable`**
+# MAGIC - Compare **`saveAsTable`** and **`insertInto`** when column order differs
 # MAGIC - Read files by path and a table by name
 
 # COMMAND ----------
@@ -260,7 +261,40 @@ display(spark.sql(f"DESCRIBE EXTENDED {managed_table}"))
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 6. Files vs tables
+# MAGIC ## 6. `saveAsTable` vs `insertInto`
+# MAGIC
+# MAGIC Append the same DataFrame to an existing table twice: once with
+# MAGIC `saveAsTable`, once with `insertInto`. The DataFrame's columns are in a
+# MAGIC different order from the table's.
+
+# COMMAND ----------
+
+zone_table = "rideshare_dev.processed.zone_demo"
+
+spark.sql(f"CREATE OR REPLACE TABLE {zone_table} (pickup_zone STRING, dropoff_zone STRING)")
+
+df = spark.createDataFrame([("Airport", "Downtown")], "pickup_zone STRING, dropoff_zone STRING")
+df_swapped = df.select("dropoff_zone", "pickup_zone")
+display(df_swapped)
+
+# COMMAND ----------
+
+df_swapped.write.mode("append").saveAsTable(zone_table)  # matches columns by name
+df_swapped.write.insertInto(zone_table)  # matches columns by position
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC Compare the two rows.
+
+# COMMAND ----------
+
+display(spark.table(zone_table))
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## 7. Files vs tables
 # MAGIC
 # MAGIC Read both outputs: the Delta files by path and the managed table by name.
 # MAGIC Both have the same rows.
@@ -287,6 +321,7 @@ spark.table(managed_table).show(3)
 # MAGIC - **Partitioned write** — **`.partitionBy(...)`** writes one **`column=value/`** folder for each value.
 # MAGIC - **Delta file write** — **`format("delta").save(path)`** writes Parquet data files and a **`_delta_log/`** folder to a Volume path.
 # MAGIC - **Managed `saveAsTable`** — creates a managed table whose files go to the catalog managed location.
+# MAGIC - **`saveAsTable` vs `insertInto`** — appending with `saveAsTable` matches columns by name; `insertInto` matches by position.
 # MAGIC - **Files vs tables** — files are read by path; tables are read by name.
 # MAGIC
 # MAGIC **Next:** Module 6 **01 - Column Transforms with Built-in Functions**.

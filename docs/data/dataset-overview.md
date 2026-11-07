@@ -116,8 +116,8 @@ external table `LOCATION` — see [Path patterns](#path-patterns).
 ### Module 5 — Reading, Writing, and Schemas
 
 **Reads:** repo `data/raw`. **Writes:** landing Volume; managed
-`trip_time_preview`; practice files under `…/practice/` (teaching only —
-Modules 6–9 do not read them).
+`trip_time_preview`; teaching-only managed `zone_demo`; practice files under
+`…/practice/` (teaching only — Modules 6–9 do not read them).
 [Module 5 README](../../05%20-%20Reading%2C%20Writing%2C%20and%20Schemas/README.md).
 
 Notebook **01** copies one folder per dataset and creates the catalog,
@@ -141,6 +141,11 @@ authoring; Module 5 lands **one** format per dataset (table above).
 `rideshare_dev.processed.trip_time_preview` — same schema and grain as
 `trip_time` (**100**). Notebook **07** writes it. Module 6 notebook **01**
 reads it next to landing `trip_time`.
+
+`rideshare_dev.processed.zone_demo` — teaching-only two-column table
+(`pickup_zone string`, `dropoff_zone string`). Notebook **07** writes it to
+compare `saveAsTable` (name) vs `insertInto` (position). Later modules do
+not read it.
 
 #### Controlled-bad variants
 
