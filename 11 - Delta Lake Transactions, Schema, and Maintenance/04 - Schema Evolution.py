@@ -6,6 +6,8 @@
 # MAGIC
 # MAGIC Scenario 3 needs Databricks Runtime 15.4 LTS or above.
 # MAGIC
+# MAGIC Some writes in this notebook are expected to fail. Run the notebook cell by cell, not with Run all.
+# MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
 # MAGIC - Add a new column during a write with `mergeSchema`.
@@ -31,20 +33,6 @@
 
 # COMMAND ----------
 
-# Helper: write the DataFrame and print the error instead of stopping the notebook.
-def try_write(df, table="rideshare_dev.processed.fare_evolution_lab", mode="append", **options):
-    writer = df.write.mode(mode)
-    for key, value in options.items():
-        writer = writer.option(key, value)
-    try:
-        writer.saveAsTable(table)
-        print("Write succeeded")
-    except Exception as e:
-        print(type(e).__name__)
-        print(str(e).splitlines()[0])
-
-# COMMAND ----------
-
 # DBTITLE 1,Scenario 1
 # MAGIC %md
 # MAGIC ## Scenario 1 — Extra column with mergeSchema
@@ -58,7 +46,11 @@ df_extra = spark.createDataFrame(
     "row_id BIGINT, business STRING, passenger_fare DOUBLE, tip_amount DOUBLE",
 )
 
-try_write(df_extra, mergeSchema="true")
+(
+    df_extra.write.mode("append")
+    .option("mergeSchema", "true")
+    .saveAsTable("rideshare_dev.processed.fare_evolution_lab")
+)
 
 # COMMAND ----------
 
@@ -92,11 +84,15 @@ df_rename = spark.createDataFrame(
     "row_id BIGINT, business STRING, fare DOUBLE",
 )
 
-try_write(df_rename)
+df_rename.write.mode("append").saveAsTable("rideshare_dev.processed.fare_evolution_lab")
 
 # COMMAND ----------
 
-try_write(df_rename, mergeSchema="true")
+(
+    df_rename.write.mode("append")
+    .option("mergeSchema", "true")
+    .saveAsTable("rideshare_dev.processed.fare_evolution_lab")
+)
 
 # COMMAND ----------
 
@@ -129,7 +125,11 @@ df_big = spark.createDataFrame(
     "trip_count BIGINT, business STRING",
 )
 
-try_write(df_big, table="rideshare_dev.processed.fare_widening_lab", mergeSchema="true")
+(
+    df_big.write.mode("append")
+    .option("mergeSchema", "true")
+    .saveAsTable("rideshare_dev.processed.fare_widening_lab")
+)
 
 # COMMAND ----------
 
@@ -148,7 +148,11 @@ try_write(df_big, table="rideshare_dev.processed.fare_widening_lab", mergeSchema
 
 # COMMAND ----------
 
-try_write(df_big, table="rideshare_dev.processed.fare_widening_lab", mergeSchema="true")
+(
+    df_big.write.mode("append")
+    .option("mergeSchema", "true")
+    .saveAsTable("rideshare_dev.processed.fare_widening_lab")
+)
 
 # COMMAND ----------
 
@@ -182,7 +186,11 @@ df_type = spark.createDataFrame(
     "row_id BIGINT, business STRING, passenger_fare STRING",
 )
 
-try_write(df_type, mergeSchema="true")
+(
+    df_type.write.mode("append")
+    .option("mergeSchema", "true")
+    .saveAsTable("rideshare_dev.processed.fare_evolution_lab")
+)
 
 # COMMAND ----------
 
@@ -213,11 +221,15 @@ df_new = spark.createDataFrame(
     "row_id BIGINT, business STRING, passenger_fare DECIMAL(10,2)",
 )
 
-try_write(df_new, mode="overwrite")
+df_new.write.mode("overwrite").saveAsTable("rideshare_dev.processed.fare_evolution_lab")
 
 # COMMAND ----------
 
-try_write(df_new, mode="overwrite", overwriteSchema="true")
+(
+    df_new.write.mode("overwrite")
+    .option("overwriteSchema", "true")
+    .saveAsTable("rideshare_dev.processed.fare_evolution_lab")
+)
 
 # COMMAND ----------
 
