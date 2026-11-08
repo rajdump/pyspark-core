@@ -73,7 +73,7 @@ trip_enriched.groupBy("pickup_borough", "service_type") \
 # MAGIC ```sql
 # MAGIC SELECT *
 # MAGIC FROM (
-# MAGIC     SELECT pickup_borough, service_type, trip_idFROM trip_enriched
+# MAGIC     SELECT pickup_borough, service_type, trip_id FROM trip_enriched
 # MAGIC )
 # MAGIC PIVOT (
 # MAGIC     COUNT(trip_id)
