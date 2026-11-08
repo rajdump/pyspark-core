@@ -40,13 +40,20 @@ Do not perform these unless the author explicitly asks:
 
 ## Read for facts
 
-Read these for course facts. When they disagree, the earlier source wins.
+Each kind of fact has one owner. When two files disagree, the owner wins.
+
+- Status, and which module teaches a topic: `COURSE_MODULES.md`
+- Schemas, paths, grain, and row counts: `docs/data/dataset-overview.md`
+- Formulas and lesson logic: the notebook that computes them
+- An approved mapping, when one exists: that module's `requirements/`
+- A module README is a learner page. It is not a fact source.
+
+Where to look:
 
 1. `COURSE_MODULES.md` — roadmap and module status
-2. `NN - Descriptive Title/*.py` — the notebooks are the lessons. Formulas
-   and logic live in the notebook that computes them.
-3. `NN - Descriptive Title/README.md` — the learner page: purpose,
-   prerequisites, notebooks, tables used, and privileges. Not a lesson design.
+2. `NN - Descriptive Title/*.py` — the notebooks are the lessons
+3. `NN - Descriptive Title/README.md` — purpose, what you'll learn, before
+   you start, notebooks, what you'll have at the end, and privileges
 4. `NN - Descriptive Title/requirements/` — approved BRDs and mappings, when
    present
 5. `docs/data/dataset-overview.md` — dataset schemas, join keys, paths, and
@@ -54,7 +61,7 @@ Read these for course facts. When they disagree, the earlier source wins.
 6. `docs/standards/` — authoring policy and pedagogy. For a notebook, read
    `docs/standards/notebook-content-standard.md` and
    `docs/standards/coding-standards.md`.
-7. `to_dos/`, `learnings/`, and dated root notes — context only
+7. `to_dos/` and dated root notes — context only
 
 Outside that chain, the root `README.md` owns the learner overview and the
 technical baseline (runtime, Spark and Python versions, governance,

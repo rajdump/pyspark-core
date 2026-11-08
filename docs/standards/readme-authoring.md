@@ -1,141 +1,43 @@
 # Module README Authoring Standard
 
-This file is the canonical owner of module `README.md` headings. A module
-README is the learner page for that module, not the lesson script.
+This file owns the headings of a module `README.md`. The README is the
+learner page for that module. The notebooks are the lessons.
 
 Direct readers: `AGENTS.md` and `.cursor/rules/course-authoring.mdc`.
-A module README is the learner page. This file owns its headings. The
-notebooks own the lesson.
 
-## Canonical sources
+## Facts
 
-Concrete facts in a module README — table names, columns, paths, object
-names, and privileges — must come from:
+A name, path, or privilege in a README must come from `COURSE_MODULES.md`,
+that module's `requirements/` folder when one exists,
+`docs/data/dataset-overview.md`, or
+`docs/standards/permissions-and-governance.md`. Do not invent one.
 
-- That module's row in `COURSE_MODULES.md`
-- That module's `requirements/` folder (approved BRDs and mappings), when
-  present
-- Applicable headings in `docs/data/dataset-overview.md`
-- `docs/standards/permissions-and-governance.md` when the module
-  requires privileges beyond basic workspace access
+Do not put formulas, cell order, or row counts in a README. Formulas live
+in the notebook that computes them. Grain and row counts live in
+`docs/data/dataset-overview.md`.
 
-Do not guess or invent them. Derive **Learning objectives** and the
-notebook contracts (H2 `## Notebook NN — Title` sections) from that row's
-Purpose and Major Topics.
+## Required headings
 
-## Required structure
+Use `# Module N — Title` (the roadmap number, not zero-padded).
 
-Use the roadmap number and title as the H1 in this form:
-`# Module N — Title` (not zero-padded).
+1. **Purpose** — two or three sentences on what this module is for.
+2. **What you'll learn** — three to five outcomes for the whole module.
+3. **Before you start** — the prior module, and the tables or files this
+   module reads. Table names only.
+4. **Notebooks** — the notebooks in run order. One line each: the filename
+   and what it covers. Not a cell script.
+5. **What you'll have at the end** — names of tables or files this module
+   leaves behind. Omit the heading when the module writes nothing.
+6. **Privileges** — only what this module's examples require. Follow
+   [[Minimum-privilege documentation pattern]] in
+   `docs/standards/permissions-and-governance.md`.
 
-Align **Purpose** and **Prerequisites** with that `COURSE_MODULES.md` row.
 Do not copy **Production Relevance**, **Final-Project Contribution**, or
-**Status**. **Major Topics** inform the notebook contracts; do not paste
-them as a section.
-
-A module README must include:
-
-1. **Purpose** — the module's concise role in the course.
-2. **Learning objectives** — observable learner outcomes written for the
-   audience and production framing in
-   `docs/standards/notebook-content-standard.md`.
-3. **Prerequisites** — prior modules, concepts, tables, or setup required.
-   Extra module-specific subsections remain legal (for example Module 5
-   `### Before Notebook 01`). Never rename that heading.
-4. **Dataset** — shared schemas and semantic contracts. Promote existing
-   facts from Dataset, Prerequisite asset tables, and/or Paths and
-   outputs. Do not invent schemas, row counts, or paths. Omit the heading
-   only when the README has no data facts.
-5. **Notebooks** — [[#Notebook contracts]] H2 sections. List each notebook.
-   Do not turn a section into a cell-by-cell script.
-6. **Minimum privileges required** — follow [[Minimum-privilege
-   documentation pattern]] in
-   `docs/standards/permissions-and-governance.md`. List only what
-   that module's examples require. Do not guess or invent object names
-   or grants.
-
-`## Shared paths and assets` is omit-when-empty. It holds only module-wide
-reused operational assets (for example Module 8 KPI formulas). Notebook-
-specific objects belong in that notebook's Expected state. Expected state
-may point at Dataset or Shared paths instead of copying them.
-
-Cross-document links target unique H2 anchors (`#shared-paths-and-assets`,
-`#before-notebook-01`, `## Notebook NN — Title`), never repeated
-`### Expected state`.
-
-Module READMEs use this
-skeleton. Fence the example so the H2 names are not live headings in this
-standard:
-
-```markdown
-# Module N — Module Title
-## Purpose
-## Learning objectives
-## Prerequisites
-## Dataset
-## Shared paths and assets
-## Notebook 01 — Descriptive Title
-### Context
-### Learning objectives
-### Lesson flow
-### Expected state
-### Boundaries
-### Next
-## Minimum privileges required
-```
-
-Omit `## Shared paths and assets` and `### Boundaries` when empty. The
-`Notebook NN —` H2 form is README-only: take number and title from the H2,
-then build the `.py` filename per [[Notebook files]] in
-`docs/standards/naming-conventions.md`.
-
-## Notebook contracts
-
-Each planned notebook is an H2 `## Notebook NN — Title` (zero-padded `NN`,
-em dash). Required subsections:
-
-- **Context** — one sentence: why this notebook exists in the module.
-- **Learning objectives** — two or three outcomes for this notebook, more
-  specific than the module list. Don't repeat a module bullet.
-- **Lesson flow** — ordered topic names only. Row counts, IDs, values, and
-  error codes belong in Expected state, not here.
-- **Expected state** — only applicable labels: Input, Output, Expected
-  rows, Important values, Expected failure. Use
-  `Not applicable — no persistent data state` when true. May point at
-  Dataset or Shared paths.
-- **Next** — intended learner progression, not table order. Cleanup/reset
-  notebooks point back at the workflow that invokes them.
-
-**Boundaries** is omit-when-empty except when named APIs must stay out of
-scope (map those into Boundaries), or when there is unsafe-write risk,
-object-damage risk, or a realistic scope overlap.
-
-`Expected state` guides authors and reviewers. It does not automatically
-create `.count()`, assertion, read-back, or verification cells.
-
-## Design-complete definition
-
-A module README is design-complete when it is **H2-only** and all of these
-pass:
-
-- Every planned notebook has [[#Notebook contracts]] subsections Context,
-  Learning objectives, Lesson flow, Expected state, and Next.
-  Boundaries only when its trigger applies. Shared paths only when it has
-  content.
-- Every concrete fact in the README comes from the
-  [[#Canonical sources]].
-- No `TODO` placeholder remains.
+**Status** from `COURSE_MODULES.md`.
 
 ## Does not cover
 
-- Roadmap sequence, production relevance, final-project contribution, or
-  module status — see `COURSE_MODULES.md`.
+- Roadmap sequence and module status — `COURSE_MODULES.md`.
 - How a notebook is written — in chat, one step at a time, following
   `AGENTS.md` and `docs/standards/notebook-content-standard.md`.
-- Notebook source format, cell structure, and pedagogy — see
-  `docs/standards/notebook-content-standard.md`.
-- Code, security, and naming rules — see
-  `docs/standards/coding-standards.md` and
-  `docs/standards/naming-conventions.md`.
-- Runtime compute selection and Azure Databricks testing — see
-  `docs/standards/compute-validation-policy.md`.
+- Schemas, paths, grain, and row counts — `docs/data/dataset-overview.md`.

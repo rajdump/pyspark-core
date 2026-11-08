@@ -293,8 +293,8 @@ dropoff_location_id int
 
 **Reads:** `trip_enriched`, `trip_driver_assignment`. **Writes:** three
 managed `kpi_*` tables (`saveAsTable`).
-[Module 8 README](../../08%20-%20Aggregations%20and%20Window%20Functions/README.md)
-(column formulas: [Shared paths and assets](../../08%20-%20Aggregations%20and%20Window%20Functions/README.md#shared-paths-and-assets)).
+[Module 8 README](../../08%20-%20Aggregations%20and%20Window%20Functions/README.md).
+Column formulas: `11 - Build KPI Tables.py` in that module.
 
 | Table | Grain / rows | Source table |
 |---|---|---|
@@ -416,7 +416,7 @@ first write.
 
 - Why the model looks this way, and why row counts / NULLs change —
   [`dataset-guide.md`](dataset-guide.md)
-- KPI column formulas — Module 8 README (Shared paths and assets)
+- KPI column formulas — `08 - Aggregations and Window Functions/11 - Build KPI Tables.py`
 - Module 10 extract rows and lab DDL — Module 10 README
 - Module 11 notebook **03** schema lab, notebook **04** evolution labs, and
   notebook **05** mutations — Module 11 README; **00–02** DML is in those

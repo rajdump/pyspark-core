@@ -72,11 +72,10 @@ as written.
 ## Minimum-privilege documentation pattern
 
 Every module `README.md` that requires specific privileges beyond basic
-workspace access documents them in a short "Minimum privileges required"
-section, using this shape:
+workspace access documents them under `## Privileges`. Use this shape:
 
 ```markdown
-## Minimum privileges required
+## Privileges
 
 - Unity Catalog: `USE CATALOG` on `<catalog>`, `USE SCHEMA` on `<schema>`,
   `SELECT` on `<table(s)>`

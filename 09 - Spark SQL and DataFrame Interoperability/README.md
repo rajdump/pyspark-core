@@ -28,8 +28,7 @@ Module 8 — Aggregations and Window Functions. This module reads
 
 Schemas and table grain:
 [`docs/data/dataset-overview.md`](../docs/data/dataset-overview.md). KPI
-formulas: Module 8
-[Shared paths and assets](../08%20-%20Aggregations%20and%20Window%20Functions/README.md#shared-paths-and-assets).
+formulas: `11 - Build KPI Tables.py` in Module 8.
 
 ## Notebook 01 — Dual API Foundations and When to Choose
 
