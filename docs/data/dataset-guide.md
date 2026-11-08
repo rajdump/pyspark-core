@@ -202,7 +202,7 @@ point: the same questions, answered in SQL.
 ## Where the data lives
 
 `landing` and `processed` are simply two Unity Catalog schemas, not quality
-tiers. Bronze, Silver, and Gold are data layers designed later (Module 14);
+tiers. Bronze, Silver, and Gold are data layers designed later (Module 16);
 Module 10 names them only to contrast those layers with managed vs external
 table types. They are not Module 5 schema names. Inside the processed volume, `practice/` is where exercise
 output and the Module 10 lab folders go, and `curated/` holds the pipeline output

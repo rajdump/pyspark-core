@@ -2,7 +2,7 @@
 
 This file is the canonical owner of Python and PySpark coding rules other
 than identifier naming. It applies to learner notebooks now and to reusable
-`src/` code after Module 15 introduces it.
+`src/` code after Module 17 introduces it.
 
 Direct readers: `.cursor/rules/learner-notebooks.mdc`,
 `docs/standards/notebook-content-standard.md`, and
@@ -53,7 +53,7 @@ Direct readers: `.cursor/rules/learner-notebooks.mdc`,
   them.
 - Never catch broad `Exception` unless that is the explicit lesson topic.
 
-## Reusable code (`src/`, after Module 15)
+## Reusable code (`src/`, after Module 17)
 
 - Type hints on public function signatures.
 - Docstrings on any function whose purpose isn't obvious from its name and
@@ -62,7 +62,7 @@ Direct readers: `.cursor/rules/learner-notebooks.mdc`,
   `SparkSession`/`DataFrame` as a parameter instead, so functions stay
   testable without a live cluster.
 - Pure, non-Spark-dependent logic is preferred where feasible, specifically
-  so it can be covered by local `pytest` tests in **Module 18 — Testing,
+  so it can be covered by local `pytest` tests in **Module 20 — Testing,
   Data Quality, and Code Quality** without Databricks Connect or a running
   cluster.
 

@@ -11,16 +11,16 @@ Compared with ScholarNest *Mastering Azure Databricks* (code notebooks only; the
 - Identity / generated columns
 - UniForm / Iceberg
 - Delta Sharing
-- UC row filters / column masks / ABAC (candidate: Module 13)
+- UC row filters / column masks / ABAC (candidate: Module 23)
 - Lakehouse Federation
 - SQL warehouses / Databricks SQL dashboards
-- Secret scopes (candidate: Module 20)
+- Secret scopes as their own lesson (database login secrets are Module 17)
 - Cluster policies / instance pools
 - SCIM / account-console metastore setup
 - Azure Access Connector walkthrough
 - DBFS mounts / FileStore
 - `%scala` magic as a lesson (`%sh` is a short Module 1 lab check, not a magics lesson)
-- `dbutils.widgets` dropdowns as a lesson (candidate: Module 20, as job parameters)
+- `dbutils.widgets` dropdowns as a lesson (dropped; notebooks keep a setup/config cell)
 - Jobs API 2.1 from notebooks
 - Azure DevOps build / release pipelines
 - Streaming lakehouse capstone (gym / IoT)

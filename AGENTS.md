@@ -11,7 +11,7 @@ run.
   `# Databricks notebook source`. Never `.ipynb`.
 - Batch data engineering only. Never add Structured Streaming queries,
   streaming tables, or ML content. Auto Loader is allowed only in
-  Module 16, as batch incremental file ingestion.
+  Module 18, as batch incremental file ingestion.
 - Never execute Spark, Delta, or Unity Catalog locally. All runtime behavior
   is validated in Azure Databricks.
 - Never invent a table name, column, path, grant, or row count. Take it from
