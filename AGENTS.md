@@ -16,6 +16,18 @@ run.
   is validated in Azure Databricks.
 - Never invent a table name, column, path, grant, or row count. Take it from
   a [[#Read for facts]] source, or ask the author.
+- Examples use the rideshare dataset only: the tables, columns, and files in
+  `docs/data/dataset-overview.md`. Hand-built DataFrames use those same
+  columns (`trip_id`, zones, fares). Never introduce another domain such as
+  orders, employees, or sales.
+- Teach only what the current and earlier modules cover. Do not teach a topic
+  that `COURSE_MODULES.md` places in a later module unless the author asks.
+  One pointer that it comes later is enough.
+- Check API behavior against Databricks or Apache Spark docs for the runtime
+  in the root `README.md` (Databricks Runtime 17.3 LTS, Spark 4.0). Course
+  facts still come from the sources below.
+- Never claim a notebook ran or write its outputs from memory. The author
+  runs it in Azure Databricks and supplies the results.
 
 ## Author-only writes
 
@@ -23,47 +35,40 @@ Do not perform these unless the author explicitly asks:
 
 - Changing module status in `COURSE_MODULES.md`, including as a side effect
   of lesson work.
-- Scaffolding a new learner notebook before the [[Readiness precondition]] in
-  `docs/standards/notebook-authoring-checklist.md` is met.
+- Creating a learner notebook when that module is not `Started` in
+  `COURSE_MODULES.md`.
 
 ## Read for facts
 
 Read these for course facts. When they disagree, the earlier source wins.
 
 1. `COURSE_MODULES.md` — roadmap and module status
-2. `NN - Descriptive Title/README.md` — that module's lesson design; read
-   `docs/standards/readme-authoring.md` for its required structure and the
-   [[Design-complete definition]]
-3. `NN - Descriptive Title/requirements/` — approved BRDs and mappings, when
+2. `NN - Descriptive Title/*.py` — the notebooks are the lessons. Formulas
+   and logic live in the notebook that computes them.
+3. `NN - Descriptive Title/README.md` — the learner page: purpose,
+   prerequisites, notebooks, tables used, and privileges. Not a lesson design.
+4. `NN - Descriptive Title/requirements/` — approved BRDs and mappings, when
    present
-4. `docs/data/dataset-overview.md` — dataset schemas, join keys, paths, and
+5. `docs/data/dataset-overview.md` — dataset schemas, join keys, paths, and
    pipeline contracts
-5. `docs/standards/` — authoring policy and pedagogy; read
-   `docs/standards/notebook-authoring-checklist.md` for command read
-   manifests and acceptance bars
-6. `to_dos/`, `learnings/`, and dated root notes — context only
+6. `docs/standards/` — authoring policy and pedagogy. For a notebook, read
+   `docs/standards/notebook-content-standard.md` and
+   `docs/standards/coding-standards.md`.
+7. `to_dos/`, `learnings/`, and dated root notes — context only
 
 Outside that chain, the root `README.md` owns the learner overview and the
 technical baseline (runtime, Spark and Python versions, governance,
 languages).
 
-## Authoring workflows
+## Authoring workflow
 
-Prefer these slash commands in `.cursor/commands/` over ad-hoc chat so read
-manifests and stop conditions load consistently:
+Write each notebook directly in its module folder, one step at a time in
+chat. Follow the hard constraints and
+`docs/standards/notebook-content-standard.md`. Do not generate a whole lesson
+from a README spec.
 
-| Task | Command |
-|---|---|
-| Design a module | `/write-module-readme` |
-| Create a notebook scaffold | `/new-lesson` |
-| Write a full lesson | `/write-lesson` |
-| Gate authoring quality | `/validate-notebook` |
-| Review a whole module | `/review-module` |
-
-Load standards on demand. Never assume a standard or a `.cursor/rules/*.mdc`
-rule is already in context. Prior chat is never a substitute for a required
-read: when a command or rule names a manifest or canonical source, read it
-in the current session even if it appeared earlier in conversation.
+Load a standard when the work needs it. Never assume a standard or a
+`.cursor/rules/*.mdc` rule is already in context.
 
 ## Local checks
 
@@ -71,7 +76,6 @@ in the current session even if it appeared earlier in conversation.
 uv sync
 uv run ruff check .
 uv run mypy .
-python3 scripts/check_doc_references.py  # after editing .cursor/ or AGENTS.md
 ```
 
 Both report expected pre-existing findings in learner notebooks:

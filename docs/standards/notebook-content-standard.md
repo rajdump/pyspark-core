@@ -4,13 +4,7 @@ This file is the canonical owner of Databricks notebook source format,
 notebook structure, cell boundaries, output-display conventions, pedagogy,
 and explanation style for learner-facing course content.
 
-Direct readers: `docs/standards/notebook-authoring-checklist.md`, and
-`/write-module-readme` ([[#Audience assumptions]] and [[#Production
-framing]] only). Notebook commands and
-`.cursor/rules/learner-notebooks.mdc` receive these rules through the
-checklist. `.cursor/rules/course-authoring.mdc` receives
-[[#Audience assumptions]] and [[#Production framing]] when editing module
-README learning objectives.
+Direct readers: `.cursor/rules/learner-notebooks.mdc` and `AGENTS.md`.
 
 ## Format
 
@@ -105,9 +99,8 @@ Every learner notebook follows this shape:
    assumptions as a Prerequisites block.
 2. **Setup cell(s)** — imports, and reads of the shared dataset where
    relevant (see `docs/data/dataset-overview.md`).
-3. **Planned concept sections** — section order follows the module README
-   Lesson flow. Split unrelated concept paths into separate planned
-   notebooks.
+3. **Planned concept sections** — one concept path in this notebook.
+   Split an unrelated concept into its own notebook.
 4. **Worked examples** — their teaching order follows
    [[#Structure patterns]].
 5. **Summary cell** — brief recap of what was covered and a pointer to the
@@ -224,10 +217,6 @@ Spark tour. Where relevant, name the production concern a topic addresses
   only; structure and concrete facts — see
   `docs/standards/readme-authoring.md`
 - Learner notebooks (markdown cells, comments)
-
-Which command applies which manifest and bar is owned by [[At a glance]] and
-the command read manifests in
-`docs/standards/notebook-authoring-checklist.md`.
 
 ## Does not cover
 

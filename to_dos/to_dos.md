@@ -15,4 +15,4 @@ GitHub Pages, MkDocs, or Docusaurus
 
 ## October 9th 2026
 
-- Authenticated Cursor attachment/read-trace test is pending: in fresh chats, record which files and sections each slash command reads and whether glob rules attach.
+- Confirm a fresh chat follows `AGENTS.md` and `.cursor/rules/learner-notebooks.mdc` when editing a module notebook.

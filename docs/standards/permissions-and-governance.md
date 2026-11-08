@@ -4,10 +4,9 @@ This file is the canonical owner of the distinction between Azure RBAC,
 Databricks workspace permissions, and Unity Catalog privileges. It also owns
 the minimum-privilege documentation pattern for module `README.md` files.
 
-Direct readers: `docs/standards/notebook-authoring-checklist.md`,
-`docs/standards/readme-authoring.md`, and `/write-module-readme`. Notebook
-commands receive these rules through the checklist when permission guidance
-is relevant.
+Direct readers: `docs/standards/readme-authoring.md` and
+`.cursor/rules/course-authoring.mdc`. Read this when a module README
+documents privileges.
 
 ## Three distinct permission systems
 

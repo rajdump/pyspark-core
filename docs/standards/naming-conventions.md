@@ -3,13 +3,9 @@
 This file is the canonical owner of folder, file, identifier, and Unity
 Catalog object naming rules for this repository.
 
-Direct readers: `docs/standards/notebook-authoring-checklist.md`,
-`docs/standards/coding-standards.md`, `.cursor/rules/course-authoring.mdc`
-and `/write-module-readme` ([[#Module folders]] and [[#Notebook files]]
-only), and `/new-lesson`, `/write-lesson`, and `/validate-notebook`
-([[#Notebook files]] only). `/review-module` and
-`.cursor/rules/learner-notebooks.mdc` receive these rules through the
-checklist.
+Direct readers: `.cursor/rules/course-authoring.mdc`,
+`.cursor/rules/learner-notebooks.mdc`, and
+`docs/standards/coding-standards.md`.
 
 ## Module folders
 
@@ -57,9 +53,6 @@ developer-documentation convention rather than the Title Case rule above.
 
 - Rule files: `.cursor/rules/<scope>.mdc`, lowercase kebab-case
   (`learner-notebooks.mdc`, `course-authoring.mdc`).
-- Command files: `.cursor/commands/<command-name>.md` — the filename **is**
-  the slash command name (e.g. `new-lesson.md` → `/new-lesson`,
-  `write-lesson.md` → `/write-lesson`).
 
 ## Python identifiers
 
@@ -88,6 +81,5 @@ standard.
   `docs/standards/coding-standards.md`.
 - The rideshare dataset's fixed object names and paths — see
   `docs/data/dataset-overview.md`.
-- What goes inside the Cursor files named above — see
-  `docs/standards/command-authoring.md` for slash commands and
-  `docs/standards/rule-authoring.md` for `.mdc` rules.
+- What goes inside `.cursor/rules/` — those rules route to `AGENTS.md`
+  and the standards named above.

@@ -7,24 +7,14 @@ alwaysApply: false
 You are editing a learner-facing Databricks notebook (`.py` source format)
 in a numbered module folder.
 
-When a notebook command is active, follow that command's manifest in
-`docs/standards/notebook-authoring-checklist.md`. Expand within that
-manifest's canonical sources when its scoped reads do not establish an
-answer; do not load the ad-hoc path below or a different command's manifest.
+Follow the hard constraints in `AGENTS.md` and
+`docs/standards/notebook-content-standard.md`. Read
+`docs/standards/coding-standards.md` when writing code. Take table names,
+columns, paths, and row counts from `docs/data/dataset-overview.md` or the
+notebook that already writes them.
 
-For an ad-hoc notebook edit with no active command, read the checklist and
-apply its [[Full-lesson manifest]], applicable [[Conditional reads]],
-[[Full-lesson bar]], and [[Validation gate checks]]. If the file is clearly
-still a scaffold per [[Artifact and content-state terminology]], apply the
-[[Scaffold bar]] ([[Scaffold manifest]] and [[Scaffold contents]]) instead.
-Apply the [[Readiness precondition]] only when creating a new notebook.
-
-For a full lesson from a scaffold, the author should use `/write-lesson`
-(not ad-hoc chat) so every standard loads consistently. After writing,
-`/validate-notebook` is the authoring-quality gate.
-
-The checklist and linked standards are canonical. If a notebook conflicts
-with them, follow those sources and the module README's notebook plan.
+Build the notebook step by step with the author. Do not generate a whole
+lesson from the module README. The `.py` file is the lesson.
 
 Automatic-write restrictions are owned by the [[Author-only writes]] section
 in `AGENTS.md`.

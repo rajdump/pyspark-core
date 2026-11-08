@@ -6,38 +6,16 @@ alwaysApply: false
 
 You are editing a course README, a module README, or the course roadmap.
 
-When a command is active, follow its declared reads; do not load the ad-hoc
-path below or a different command's manifest.
-
-- `/write-module-readme` — expand within those reads and [[Canonical sources]]
-  in `docs/standards/readme-authoring.md` when a scoped read does not
-  establish an answer.
-- `/review-module` — follow [[Module-review manifest]], applicable
-  [[Conditional reads]], and [[Module-review bar]] in
-  `docs/standards/notebook-authoring-checklist.md`.
-
-For ad-hoc edits with no active command:
-
 - **`COURSE_MODULES.md`** — roadmap ownership only. Do not add notebook
-  sequences, exercises, or code.
+  sequences, exercises, or code. Status changes require an explicit ask
+  from the author.
 - **Root `README.md`** — edit in place. Its own existing structure is the
-  only structural source for that file; do not load readme-authoring.
-- **Numbered module `README.md`** — read
-  `docs/standards/readme-authoring.md` and the [[Canonical sources]] it
-  names, then apply [[Required structure]] and the
-  [[Design-complete definition]]. For folder or notebook naming, read
-  [[Module folders]] and [[Notebook files]] in
-  `docs/standards/naming-conventions.md`. When editing the README's
-  Learning objectives, also read
-  [[Audience assumptions]] and [[Production framing]] in
-  `docs/standards/notebook-content-standard.md`.
-
-For new module design, the author should use `/write-module-readme` (not
-ad-hoc chat) so reads and stop conditions load consistently.
-
-For a numbered module `README.md`, readme-authoring and the matching
-`COURSE_MODULES.md` row are canonical. If the README conflicts with them,
-follow those sources.
+  only structural source for that file.
+- **Numbered module `README.md`** — a learner page: purpose, prerequisites,
+  the notebooks in this module, tables used, and privileges. Not a lesson
+  design. Do not copy formulas, cell order, or expected row counts into it.
+  For folder or notebook naming, read [[Module folders]] and
+  [[Notebook files]] in `docs/standards/naming-conventions.md`.
 
 Automatic-write restrictions are owned by the [[Author-only writes]] section
 in `AGENTS.md`.

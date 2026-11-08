@@ -3,9 +3,8 @@
 This file is the canonical owner of compute selection and the order in which
 notebooks are runtime-tested in Azure Databricks.
 
-Direct readers: `docs/standards/notebook-authoring-checklist.md` and
-`README.md`. Notebook commands receive this policy through the checklist when
-compute guidance is relevant.
+Direct readers: `AGENTS.md` and the root `README.md`. Read this when a
+notebook depends on a specific compute type.
 
 This repository does not keep per-module runtime evidence files. Running the
 notebooks in Azure Databricks is the validation.
@@ -51,8 +50,5 @@ workload, and learning objectives.
 
 ## Does not cover
 
-- Cursor's `/write-lesson`, `/validate-notebook`, and `/review-module` —
-  those are authoring-quality checks, not a substitute for running notebooks
-  in Azure Databricks.
 - Unity Catalog privilege requirements — see
   `docs/standards/permissions-and-governance.md`.

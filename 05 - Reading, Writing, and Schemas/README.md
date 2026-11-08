@@ -2,122 +2,70 @@
 
 ## Purpose
 
-Land the shared rideshare dataset on UC Volumes and read/write production
-formats, comparing schema inference with explicit schemas.
+Land the rideshare dataset on Unity Catalog Volumes, then read and write each
+production file format. Compare schema inference with explicit schemas, and
+preview the difference between files and managed tables.
 
 ## Learning objectives
 
 By the end of this module, you'll be able to:
 
-- Set the lab configuration (storage account, container, storage credential,
-  ADLS folder) and create `rideshare_dev` landing and processed volumes
-- Copy repo source files into
-  `/Volumes/rideshare_dev/landing/source_files/{dataset}/` and verify
-- Land full-size controlled-bad `bad_trip_data.csv` and `bad_payment_data.csv`
-  variants for the Module 6 cleaning walkthrough
-- Read one production format per dataset — CSV, JSON Lines, Parquet, XML,
-  Avro — and compare inferred, embedded, and explicit schemas
-- Apply light reshape after read; write each format back and compare what
-  types survive the round trip
-- Write practice outputs under
-  `/Volumes/rideshare_dev/processed/output_files/practice/{output_name}/`
-- Use save modes and a brief partitioned write; preview Delta as a **file**
-  format under
-  `/Volumes/rideshare_dev/processed/output_files/practice/` and create
-  managed table **`rideshare_dev.processed.trip_time_preview`** with
-  **`saveAsTable`** (files vs managed tables); compare **`saveAsTable`**
-  and **`insertInto`** on **`rideshare_dev.processed.zone_demo`**
+- Set up the course catalog, schemas, and volumes, and land the source files
+- Read CSV, JSON Lines, Parquet, XML, and Avro with inferred, embedded, and
+  explicit schemas
+- Write each format back and check which types survive the round trip
+- Choose a save mode and write a partitioned output
+- Tell files on a Volume from a managed table
 
 ## Prerequisites
 
-Module 4 — Transformations, Actions, and Lazy Evaluation. This module
-introduces **`DataFrame.write`**: it returns a writer; execution happens on
-terminal methods such as **`.save()`**, **`.parquet()`**, or
-**`.saveAsTable()`**.
-
-Each student uses **their own** Azure storage account and Databricks
-workspace. `01 - Unity Catalog Volumes and Data Landing.py` creates the
-course catalog, external location, schemas, and volumes in that account.
+Module 4 — Transformations, Actions, and Lazy Evaluation. Each learner uses
+their own Azure storage account and Azure Databricks workspace.
 
 ### Before Notebook 01
 
-Complete these before running **`01 - Unity Catalog Volumes and Data Landing`**:
-
-1. Own Azure Databricks workspace with Unity Catalog (Premium-capable)
-2. Ability to **`CREATE CATALOG`** and **`CREATE EXTERNAL LOCATION`** on the
-   metastore, plus **`CREATE EXTERNAL LOCATION`** on the storage credential
-   named in the config cell
-3. Azure Data Lake Storage Gen2 account + container, and the Azure storage
-   access setup: an Azure Access Connector with a managed identity, the
-   required Azure RBAC permissions on the storage, and a Unity Catalog
-   **storage credential** that uses that identity (not created in this repo)
-4. This course repo as a Databricks **Git folder** (open Notebook **01** from
-   that folder so the copy cell can find `data/raw`)
-5. Notebook attached to compute
-6. Read the **Unity Catalog objects** and **Unity Catalog Volumes and Data
+1. Azure Databricks workspace with Unity Catalog
+2. **`CREATE CATALOG`** and **`CREATE EXTERNAL LOCATION`** on the metastore,
+   plus **`CREATE EXTERNAL LOCATION`** on your storage credential
+3. ADLS Gen2 account and container, an access connector with RBAC on the
+   storage, and a storage credential that uses it (not created in this repo)
+4. This repo as a Databricks Git folder; open Notebook **01** from it
+5. Read the **Unity Catalog objects** and **Unity Catalog Volumes and Data
    Landing** Notion lessons
-7. In **`01 - Unity Catalog Volumes and Data Landing`** and
-   **`99 - Rideshare Project Cleanup and Reset`**, overwrite the config cell
-   with **your** storage account, container, storage credential, and ADLS
-   folder
+6. Put your Azure values in the config cell of notebooks **01** and **99**
 
 ## Dataset
 
-Schemas, column names, Volume path rules, and the repo → Volume upload map:
+Source files, Volume paths, controlled-bad variants, and UC objects:
 [`docs/data/dataset-overview.md`](../docs/data/dataset-overview.md).
-
-| Role | Path |
-|---|---|
-| Reads | `/Volumes/rideshare_dev/landing/source_files/{dataset}/` |
-| Module 5 writes | `/Volumes/rideshare_dev/processed/output_files/practice/{output_name}/` |
-
-Do **not** use shorthand `processed/` alone. The `practice/` and `curated/`
-tiers under `/Volumes/rideshare_dev/processed/output_files/` are created on
-first write — `01 - Unity Catalog Volumes and Data Landing.py` does not
-pre-create them. Schema names `landing` / `processed` are not medallion
-layers (Modules 12–13).
-
-`01 - Unity Catalog Volumes and Data Landing.py` creates platform objects;
-**Module 12** explains governance (grants, ownership, credentials, least
-privilege) on those existing objects.
+Notebooks read from `/Volumes/rideshare_dev/landing/source_files/{dataset}/`
+and write practice outputs under
+`/Volumes/rideshare_dev/processed/output_files/practice/`.
 
 ## Notebook 01 — Unity Catalog Volumes and Data Landing
 
 ### Context
 
-Create the course catalog, volumes, and land repo source files — including
-controlled-bad CSVs for Module 6.
+Create the course's Unity Catalog objects and land the source files.
 
 ### Learning objectives
 
-- Create the project root folder in ADLS
-- Register the ADLS storage path as an external location in Unity Catalog
+- Register the ADLS path as an external location
 - Create the catalog, schemas, and volumes used by the course
-- Copy the course sample files (canonical + controlled-bad) into the landing
-  volume
-- Verify that the storage setup is ready for later lessons
+- Copy the source files into the landing volume and verify them
 
 ### Lesson flow
 
-Config cell (your Azure values); create ADLS project folder in Azure Portal;
-external location `el_rideshare_dev`; **Test connection** in Catalog
-Explorer (a File Events Read check may appear and does not need to
-succeed); catalog `rideshare_dev` with managed location
-`{abfss_root}/uc-managed`; schema `landing`; external volume
-`landing.source_files` at `{abfss_root}/landing`; `mkdirs` one folder per
-dataset; copy canonical + controlled-bad sources into landing; verify;
-schema `processed`; external volume `processed.output_files` at
-`{abfss_root}/processed` (may be empty).
+Config cell → ADLS project folder → external location and Test connection →
+catalog → `landing` schema and volume → copy files → verify → `processed`
+schema and volume.
 
 ### Expected state
 
-- Input: repo `data/raw` (open from the Git folder) plus config-cell Azure
-  values
-- Output: landing files under
-  `/Volumes/rideshare_dev/landing/source_files/{dataset}/`; catalog
-  `rideshare_dev` (managed location `{abfss_root}/uc-managed`); external
-  location `el_rideshare_dev`; schemas `landing` / `processed`; volumes
-  `landing.source_files` / `processed.output_files`
+- Input: repo `data/raw` and your config-cell values
+- Output: external location `el_rideshare_dev`; catalog `rideshare_dev`;
+  volumes `landing.source_files` and `processed.output_files`; landing files
+  for each dataset, including the controlled-bad CSVs
 
 ### Next
 
@@ -127,25 +75,24 @@ schema `processed`; external volume `processed.output_files` at
 
 ### Context
 
-Read **`trip`** from landing with an explicit schema.
+Read `trip` from landing and compare `inferSchema` with an explicit schema.
 
 ### Learning objectives
 
-- Read CSV with an explicit schema vs **`inferSchema`**
-- Apply light reshape; write a practice output
+- Read CSV with an explicit schema vs `inferSchema`
+- Handle malformed records with the CSV read modes
+- Apply a light reshape and write a practice output
 
 ### Lesson flow
 
-Read **`trip`** from landing; without vs with **`header=True`**;
-**`.csv(...)`** shorthand; **`inferSchema`**; explicit schema (DDL string and
-**`StructType`**); malformed records on a demo file (**`FAILFAST`**,
-**`PERMISSIVE`**, **`DROPMALFORMED`**); light reshape; CSV round trip.
+Header option → `inferSchema` → explicit schema (DDL and `StructType`) →
+malformed records (`FAILFAST` / `PERMISSIVE` / `DROPMALFORMED`) → reshape →
+CSV round trip.
 
 ### Expected state
 
-- Input: `/Volumes/rideshare_dev/landing/source_files/trip/`
-- Output: `practice/trip_csv_roundtrip/` and `practice/malformed_csv_demo/`
-  under `/Volumes/rideshare_dev/processed/output_files/`
+- Input: landing `trip`
+- Output: practice CSV outputs
 
 ### Next
 
@@ -155,31 +102,23 @@ Read **`trip`** from landing; without vs with **`header=True`**;
 
 ### Context
 
-Read **`zone_lookup`** (JSON Lines) from landing.
+Read `zone_lookup` (JSON Lines) and handle missing, extra, and multiline JSON.
 
 ### Learning objectives
 
 - Explain what JSON Lines means
-- Compare an inferred JSON schema with an explicit schema
 - Handle missing and extra fields with an explicit schema
-- Read multiline JSON with **`multiLine=True`**
-- Write JSON and read it back with the schema
+- Read multiline JSON with `multiLine=True`
 
 ### Lesson flow
 
-Read **`zone_lookup`** (JSON Lines) from landing; **`.json(...)`** shorthand;
-schema inference; explicit schema (DDL string and **`StructType`**); missing
-and extra fields; multiline JSON without and with **`multiLine=True`**; light
-reshape; JSON round trip.
+JSON Lines → inferred vs explicit schema → missing and extra fields →
+multiline JSON → JSON round trip.
 
 ### Expected state
 
-- Input: `/Volumes/rideshare_dev/landing/source_files/zone_lookup/`
-- Expected rows: 22
-- Output: `practice/zone_lookup_json_roundtrip/`,
-  `practice/zone_lookup_schema_demo/`, and
-  `practice/zone_lookup_multiline_demo/` under
-  `/Volumes/rideshare_dev/processed/output_files/`
+- Input: landing `zone_lookup`
+- Expected rows: **22**
 
 ### Next
 
@@ -189,28 +128,23 @@ reshape; JSON round trip.
 
 ### Context
 
-Read **`trip_time`** from landing.
+Read `trip_time` and see why Parquet needs no `inferSchema`.
 
 ### Learning objectives
 
-- Explain why Parquet does not need **`inferSchema`**
-- Read Parquet without a schema and with an explicit schema
+- Explain why Parquet does not need `inferSchema`
 - Explain how Parquet matches schema columns to file columns
 - Write Parquet and read it back with its types
 
 ### Lesson flow
 
-Read **`trip_time`** from landing; Parquet vs CSV schema handling;
-**`.parquet(...)`** shorthand; read without a schema (types from the footer);
-explicit schema (DDL string and **`StructType`**); light reshape (`select`;
-rename **`hour_of_day`** → **`pickup_hour`**); Parquet round trip.
+Types from the footer → explicit schema → reshape (rename `hour_of_day` →
+`pickup_hour`) → Parquet round trip.
 
 ### Expected state
 
-- Input: `/Volumes/rideshare_dev/landing/source_files/trip_time/`
-- Expected rows: 100
-- Output: `practice/trip_time_parquet_roundtrip/` under
-  `/Volumes/rideshare_dev/processed/output_files/`
+- Input: landing `trip_time`
+- Expected rows: **100**
 
 ### Next
 
@@ -220,28 +154,28 @@ rename **`hour_of_day`** → **`pickup_hour`**); Parquet round trip.
 
 ### Context
 
-Read **`drivers`** with **`rowTag`** only — nested flatten is Module 6.
+Read `drivers` with `rowTag` and select fields inside nested columns.
 
 ### Learning objectives
 
-- Explain why the XML reader needs **`rowTag`**
-- Read XML and inspect the structure Spark infers
+- Explain why the XML reader needs `rowTag`
 - Explain how nested XML elements become nested columns
 - Select a field inside a nested column
 
 ### Lesson flow
 
-XML layout; read fails without **`rowTag`**, succeeds with
-**`rowTag="driver"`**; **`.xml(...)`** shorthand; inferred schema; nested
-**`vehicle`** and **`trips_assigned`** columns; dot-notation field selection;
-write the flat subset as JSON and read it back. No **`explode`** (Module 6).
+Read without and with `rowTag` → inferred schema → nested `vehicle` and
+`trips_assigned` → dot notation → write the flat subset as JSON.
 
 ### Expected state
 
-- Input: `/Volumes/rideshare_dev/landing/source_files/drivers/`
-- Expected rows: 12
-- Output: `practice/drivers_json_roundtrip/` under
-  `/Volumes/rideshare_dev/processed/output_files/`
+- Input: landing `drivers`
+- Expected rows: **12**
+- Expected failure: read without `rowTag`
+
+### Boundaries
+
+No `explode` — flattening is Module 6.
 
 ### Next
 
@@ -251,30 +185,23 @@ write the flat subset as JSON and read it back. No **`explode`** (Module 6).
 
 ### Context
 
-Read **`payment`** from landing (Avro copied in notebook **01**).
+Read `payment` and use the schema stored in the Avro file.
 
 ### Learning objectives
 
 - Read Avro and inspect the schema stored in the file
-- Explain why Avro does not need **`inferSchema`**
-- Read Avro with an explicit schema
 - Explain how Avro matches schema fields to file fields
 - Write Avro and read the output back
 
 ### Lesson flow
 
-Read **`payment`** from landing (Avro copied in
-`01 - Unity Catalog Volumes and Data Landing.py`); schema from the file
-header, no **`inferSchema`** and no **`.avro(...)`** shorthand; explicit
-schema (DDL string and **`StructType`**), matched by name; light reshape;
-Avro round trip.
+Schema from the file → explicit schema, matched by name → reshape → Avro
+round trip.
 
 ### Expected state
 
-- Input: `/Volumes/rideshare_dev/landing/source_files/payment/`
-- Expected rows: 100
-- Output: `practice/payment_avro_roundtrip/` under
-  `/Volumes/rideshare_dev/processed/output_files/`
+- Input: landing `payment`
+- Expected rows: **100**
 
 ### Next
 
@@ -284,104 +211,72 @@ Avro round trip.
 
 ### Context
 
-Save modes, a brief partitioned write, Delta as a **file** format, and a
-managed **`saveAsTable`** preview.
+Practice save modes and partitioned writes, then compare Delta files with a
+managed table.
 
 ### Learning objectives
 
-- Use the four save modes
-- Write a partitioned output
-- Write Delta files to a Volume path
-- Create a managed table with **`saveAsTable`**
-- Compare **`saveAsTable`** and **`insertInto`** when column order differs
-- Read files by path and a table by name
+- Use the four save modes and write a partitioned output
+- Create a managed table with `saveAsTable`
+- Compare `saveAsTable` and `insertInto` when column order differs
 
 ### Lesson flow
 
-Read **`trip_time`** with an explicit schema into **`write_source`**; save
-modes (**`overwrite`**, **`append`**, **`ignore`**, **`errorifexists`**);
-partitioned write by **`hour_of_day`**; Delta **file** write and read by path;
-managed **`saveAsTable`** to **`rideshare_dev.processed.trip_time_preview`**
-(files go to the catalog managed location, not the external volume) and
-**`DESCRIBE EXTENDED`**;
-**`saveAsTable`** vs **`insertInto`** on
-**`rideshare_dev.processed.zone_demo`** (append a swapped-column DataFrame:
-name match vs position match); files vs tables.
+Save modes → partitioned write → Delta files on a Volume → managed
+`saveAsTable` → `saveAsTable` vs `insertInto` → files vs tables.
 
 ### Expected state
 
-- Input: `/Volumes/rideshare_dev/landing/source_files/trip_time/`
-- Expected rows: 100
-- Output: `practice/write_modes_demo/`, `practice/trip_time_partitioned/`, and
-  `practice/trip_time_delta_file/` under
-  `/Volumes/rideshare_dev/processed/output_files/`; managed tables
-  **`rideshare_dev.processed.trip_time_preview`** and
-  **`rideshare_dev.processed.zone_demo`**
+- Input: landing `trip_time` (**100** rows)
+- Output: managed tables `rideshare_dev.processed.trip_time_preview` and
+  `rideshare_dev.processed.zone_demo`; practice outputs
 - Important values: save-mode demo **5** rows after `overwrite`, **10**
   after `append`, unchanged after `ignore`
-- Expected failure: `errorifexists` when `practice/write_modes_demo/`
-  already exists
+- Expected failure: `errorifexists` when the output already exists
 
 ### Next
 
 Module 6 `01 - Column Transforms with Built-in Functions`.
-`99 - Rideshare Project Cleanup and Reset` is recovery only (clear
-`practice/` or tear down) — not the successor.
 
 ## Notebook 99 — Rideshare Project Cleanup and Reset
 
 ### Context
 
-Utility reset if something goes wrong. All cleanup actions are off by
-default.
+Reset the project if something goes wrong; every level is off by default.
 
 ### Learning objectives
 
-- Clear `practice/` without touching `curated/`
-- Clear `curated/` (wide blast radius)
-- Clear landing and recopy from notebook **01**
-- Fully tear down catalog, external location, and ADLS folder while leaving
-  the storage credential in place
+- Clear outputs at the level you need
+- Tear down the project while keeping the storage credential
 
 ### Lesson flow
 
-Level 1 clear `/Volumes/rideshare_dev/processed/output_files/practice/`;
-Level 2 clear all folders under
-`/Volumes/rideshare_dev/processed/output_files/curated/` (re-run Module 6
-onward to rebuild); Level 3 clear landing; Level 4 full teardown: clear
-volume files, `DROP CATALOG rideshare_dev CASCADE` (drops managed tables
-including Module 7/8 `saveAsTable` outputs), delete the ADLS project
-folder, then `DROP EXTERNAL LOCATION el_rideshare_dev FORCE`. If the ADLS
-folder delete fails, the notebook prints a manual Azure Portal delete
-step.
+- Level 1: clear `practice/`
+- Level 2: clear all `curated/` folders (re-run Module 6 onward)
+- Level 3: clear landing and recopy with notebook **01**
+- Level 4: drop the catalog (including managed tables from later modules),
+  delete the ADLS project folder, drop the external location
 
 ### Expected state
 
-Not applicable — no persistent data state this notebook is required to leave
-behind. It removes objects created by this module and later writes.
+Not applicable — no persistent data state.
 
 ### Boundaries
 
-Level 2 deletes all curated folders. Level 4 drops the catalog and
-managed tables (including Module 7/8 `saveAsTable` outputs). Flags stay off
-until the learner intends that blast radius.
+Levels 2 and 4 delete outputs from later modules; turn a flag on only when
+you intend that.
 
 ### Next
 
-`01 - Unity Catalog Volumes and Data Landing` (recovery returns to the
-workflow that invokes this notebook).
+Back to `01 - Unity Catalog Volumes and Data Landing`.
 
 ## Minimum privileges required
 
-- Unity Catalog: **`CREATE CATALOG`** and **`CREATE EXTERNAL LOCATION`** on the
-  metastore; **`CREATE EXTERNAL LOCATION`** on the storage credential in the
-  config cell; **`CREATE SCHEMA`**, **`CREATE VOLUME`**, and read/write course
-  volumes under `rideshare_dev` after creation; **`CREATE TABLE`** on
-  **`rideshare_dev.processed`** (`07 - Write Patterns and Table Preview.py`
-  creates `trip_time_preview` and `zone_demo`)
+- Unity Catalog: **`CREATE CATALOG`** and **`CREATE EXTERNAL LOCATION`** on
+  the metastore; **`CREATE EXTERNAL LOCATION`** on your storage credential;
+  **`CREATE SCHEMA`**, **`CREATE VOLUME`**, and read/write on the course
+  volumes; **`CREATE TABLE`** on `rideshare_dev.processed` (notebook **07**)
 - Workspace: **`CAN ATTACH TO`** (or **`CAN RESTART`**) on the compute used here
-- Azure RBAC: the required permissions on **your** storage account for the
-  access connector behind your storage credential. This lab doesn't use File
-  Events, so its File Events Read check in Test connection does not need to
-  succeed
-- Storage credential: must already exist; this module does not create it
+- Azure RBAC: permissions on your storage account for the access connector
+  behind your storage credential. This lab doesn't use File Events, so the
+  File Events Read check in Test connection doesn't need to succeed.

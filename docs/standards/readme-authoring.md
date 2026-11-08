@@ -1,15 +1,11 @@
 # Module README Authoring Standard
 
-This file is the canonical owner of module `README.md` structure and the
-design-complete definition. A module README owns that module's detailed
-design.
+This file is the canonical owner of module `README.md` headings. A module
+README is the learner page for that module, not the lesson script.
 
-Direct readers: `AGENTS.md`, `.cursor/rules/course-authoring.mdc`,
-`/write-module-readme`, `docs/standards/notebook-authoring-checklist.md`,
-and `/write-lesson` and `/validate-notebook` ([[#Notebook contracts]]
-only). `/new-lesson` and
-`/review-module` receive the [[#Design-complete definition]] through the
-checklist.
+Direct readers: `AGENTS.md` and `.cursor/rules/course-authoring.mdc`.
+A module README is the learner page. This file owns its headings. The
+notebooks own the lesson.
 
 ## Canonical sources
 
@@ -50,8 +46,8 @@ A module README must include:
    facts from Dataset, Prerequisite asset tables, and/or Paths and
    outputs. Do not invent schemas, row counts, or paths. Omit the heading
    only when the README has no data facts.
-5. **Notebooks** — [[#Notebook contracts]] H2 sections. `/write-module-readme`
-   writes only [[#Notebook contracts]].
+5. **Notebooks** — [[#Notebook contracts]] H2 sections. List each notebook.
+   Do not turn a section into a cell-by-cell script.
 6. **Minimum privileges required** — follow [[Minimum-privilege
    documentation pattern]] in
    `docs/standards/permissions-and-governance.md`. List only what
@@ -67,7 +63,7 @@ Cross-document links target unique H2 anchors (`#shared-paths-and-assets`,
 `#before-notebook-01`, `## Notebook NN — Title`), never repeated
 `### Expected state`.
 
-New READMEs (`/write-module-readme`) and already-converted modules use this
+Module READMEs use this
 skeleton. Fence the example so the H2 names are not live headings in this
 standard:
 
@@ -98,9 +94,11 @@ then build the `.py` filename per [[Notebook files]] in
 Each planned notebook is an H2 `## Notebook NN — Title` (zero-padded `NN`,
 em dash). Required subsections:
 
-- **Context** — why this notebook exists in the module.
-- **Learning objectives** — observable outcomes for this notebook.
-- **Lesson flow** — ordered topics, subtopics, comparisons, and gotchas.
+- **Context** — one sentence: why this notebook exists in the module.
+- **Learning objectives** — two or three outcomes for this notebook, more
+  specific than the module list. Don't repeat a module bullet.
+- **Lesson flow** — ordered topic names only. Row counts, IDs, values, and
+  error codes belong in Expected state, not here.
 - **Expected state** — only applicable labels: Input, Output, Expected
   rows, Important values, Expected failure. Use
   `Not applicable — no persistent data state` when true. May point at
@@ -128,13 +126,12 @@ pass:
   [[#Canonical sources]].
 - No `TODO` placeholder remains.
 
-`/write-module-readme` writes only the H2 shape.
-
 ## Does not cover
 
 - Roadmap sequence, production relevance, final-project contribution, or
   module status — see `COURSE_MODULES.md`.
-- How to create the module folder and README — see `/write-module-readme`.
+- How a notebook is written — in chat, one step at a time, following
+  `AGENTS.md` and `docs/standards/notebook-content-standard.md`.
 - Notebook source format, cell structure, and pedagogy — see
   `docs/standards/notebook-content-standard.md`.
 - Code, security, and naming rules — see

@@ -4,11 +4,9 @@ This file is the canonical owner of Python and PySpark coding rules other
 than identifier naming. It applies to learner notebooks now and to reusable
 `src/` code after Module 14 introduces it.
 
-Direct readers: `docs/standards/notebook-authoring-checklist.md`,
+Direct readers: `.cursor/rules/learner-notebooks.mdc`,
 `docs/standards/notebook-content-standard.md`, and
-`docs/standards/permissions-and-governance.md`. Notebook commands and
-`.cursor/rules/learner-notebooks.mdc` receive these rules through the
-checklist.
+`docs/standards/permissions-and-governance.md`.
 
 ## Style baseline
 
