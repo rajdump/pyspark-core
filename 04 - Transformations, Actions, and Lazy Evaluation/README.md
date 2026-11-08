@@ -2,14 +2,12 @@
 
 ## Purpose
 
-Understand Spark's lazy execution model on chains learners already write:
-DataFrames build logical plans that run only when an action is called; the
-optimizer can rewrite that plan; and some transformations shuffle data
-between worker nodes while others do not.
+Understand Spark's lazy execution model on chains you already write.
+DataFrames build logical plans that run only when an action is called. The
+optimizer can rewrite that plan. Some transformations shuffle data between
+worker nodes, and others do not.
 
-## Learning objectives
-
-By the end of this module, you'll be able to:
+## What you'll learn
 
 - Distinguish transformations from actions
 - Explain lazy evaluation and inspect plans with `.explain()`
@@ -18,172 +16,20 @@ By the end of this module, you'll be able to:
   tasks process partitions
 - Practice common DataFrame actions and keep Driver-returning results small
 
-## Prerequisites
+## Before you start
 
-Module 2 — DataFrame Fundamentals and Module 3 — Data Cleaning, NULL Semantics,
-and Type Handling.
+Finish Module 3 — Data Cleaning, NULL Semantics, and Type Handling. This
+module does not read a table or file. The rows are built in the notebooks.
 
-## Dataset
+## Notebooks
 
-Small **ad-hoc** rideshare-flavored DataFrames built in code, aligned with
-[`docs/data/dataset-overview.md`](../docs/data/dataset-overview.md). Volume
-file reading starts in Module 5.
+1. `01 - Transformations vs Actions.py` — transformations build a plan; actions run it
+2. `02 - Lazy Evaluation and the Query Plan.py` — lazy evaluation and `.explain()`
+3. `03 - Narrow and Wide Transformations — Shuffle.py` — narrow vs wide, and `Exchange`
+4. `04 - Jobs, Stages, and Tasks.py` — jobs, stages, and tasks
+5. `05 - Common DataFrame Actions.py` — common actions, and keeping Driver results small
 
-Notebooks **01**, **02**, and **05** use a six-row `trips` DataFrame
-(`trip_id`, `pickup_zone`, `base_fare_amount`, one `NULL` fare). Notebooks
-**03** and **04** use a separate eight-row `trips` DataFrame with mixed-case
-zones and one `NULL` fare.
-
-## Notebook 01 — Transformations vs Actions
-
-### Context
-
-Write a zone fare list. Transformations build a plan. Actions run it. Classic
-all-purpose compute.
-
-### Learning objectives
-
-- See that transformations define work and return new DataFrames
-- DataFrames are immutable
-- See that actions trigger Spark to execute the required work
-- Use the `show` action to request and display a result
-
-### Lesson flow
-
-Six-row `trips`; `filter` missing fare; `upper(pickup_zone)`; `groupBy` +
-`sum` as `trip_summary`; `show()`; second `show()` on source `trips`.
-
-### Expected state
-
-Not applicable — no persistent data state.
-
-### Next
-
-`02 - Lazy Evaluation and the Query Plan`
-
-## Notebook 02 — Lazy Evaluation and the Query Plan
-
-### Context
-
-Transformations record a plan; an action requests the result. Six-row
-`trips`. Classic all-purpose compute, access mode **Dedicated**. Spark UI is
-on this compute.
-
-### Learning objectives
-
-- Understand lazy evaluation
-- Inspect a query plan with `.explain()`
-- See how Spark optimizes a logical plan before execution
-
-### Lesson flow
-
-`upper` first, then the missing-fare `filter`, then `groupBy` + `sum`;
-`.explain(mode="extended")` before any result; `show()`; Spark UI SQL /
-DataFrame query details.
-
-### Expected state
-
-Not applicable — no persistent data state.
-
-### Next
-
-`03 - Narrow and Wide Transformations — Shuffle`
-
-## Notebook 03 — Narrow and Wide Transformations — Shuffle
-
-### Context
-
-`filter` and `upper` stay in existing partitions. The grouped aggregation
-shuffles. Eight-row `trips`. Classic all-purpose compute, access mode
-**Dedicated**.
-
-### Learning objectives
-
-- Differentiate narrow from wide transformations
-
-### Lesson flow
-
-AQE off and `shuffle.partitions = 2`; `partition_id` on the source, after
-`filter`, and after `upper`; grouped `sum` then `partition_id`; `.explain()`
-and read `HashAggregate` / `Exchange` / `HashAggregate`.
-
-### Expected state
-
-Not applicable — no persistent data state.
-
-### Boundaries
-
-Do not call `repartition` to fake input partitions. Job and stage structure
-wait for notebook **04**.
-
-### Next
-
-`04 - Jobs, Stages, and Tasks`
-
-## Notebook 04 — Jobs, Stages, and Tasks
-
-### Context
-
-The same eight-row chain as notebook **03**, now to show how Spark organizes
-execution. Classic all-purpose compute, access mode **Dedicated**.
-
-### Learning objectives
-
-- Understand how an action starts Spark execution
-- Understand how a shuffle separates execution into stages
-- Understand how tasks process partitions within each stage
-
-### Lesson flow
-
-AQE off and `shuffle.partitions = 2`; `filter` then `upper`; grouped `sum`;
-`show()` starts the job; stages split at the shuffle; tasks process
-partitions.
-
-### Expected state
-
-Not applicable — no persistent data state.
-
-### Boundaries
-
-Do not crash an executor to demo fault tolerance.
-
-### Next
-
-`05 - Common DataFrame Actions`
-
-## Notebook 05 — Common DataFrame Actions
-
-### Context
-
-Hands-on practice for common DataFrame actions. Six-row `trips`. Classic
-all-purpose compute.
-
-### Learning objectives
-
-- Run `show`, `count`, `first`, `head`, `take`, `tail`, and `isEmpty`
-- Run `collect` and `toPandas` on a small result
-- Reduce with `filter`, `select`, and `limit` before `collect`
-
-### Lesson flow
-
-`show` / `count`; `first` / `head`; `head(3)` / `take(3)`; `tail(3)`;
-`isEmpty` vs an empty filter; `collect`; `toPandas`; `filter` + `select` +
-`limit` then `collect`. Driver-memory warning for `collect`, `toPandas`, and
-large `n`.
-
-### Expected state
-
-Not applicable — no persistent data state.
-
-### Boundaries
-
-Do not teach writes. Do not add DAG, cache, checkpoint, or RDD content.
-
-### Next
-
-Module 5 — Reading, Writing, and Schemas.
-
-## Minimum privileges required
+## Privileges
 
 - Unity Catalog: none — hand-built DataFrames only
 - Workspace: **`CAN ATTACH TO`** (or **`CAN RESTART`**) on the compute used here
