@@ -9,6 +9,7 @@ current rows unchanged.
 ## What you'll learn
 
 - Apply SCD Type 1 with a matched update and a not-matched insert
+- Delete a row with a matched `MERGE` delete
 - Keep one previous vehicle model with SCD Type 3
 - Close the current row and insert a new current row with SCD Type 2
 - Rerun the Type 2 `MERGE` without opening a second current row
@@ -25,7 +26,8 @@ current rows unchanged.
 ## Notebooks
 
 1. `00 - Prepare Driver Data.py` — build `driver_base` and `driver_change_batch`
-2. `01 - MERGE and SCD Type 1.py` — matched update and not-matched insert
+2. `01 - MERGE and SCD Type 1.py` — matched update, not-matched insert, and
+   matched delete
 3. `02 - SCD Type 3.py` — keep the previous vehicle model
 4. `03 - SCD Type 2.py` — close the current row and insert the new current row
 5. `04 - Rerunning SCD Type 2.py` — rerun Type 2 without a second current row
