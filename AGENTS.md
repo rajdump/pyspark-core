@@ -62,7 +62,7 @@ Where to look:
    `docs/standards/coding-standards.md`.
 6. `to_dos/` and dated root notes — context only
 
-Outside that chain, the root `README.md` owns the learner overview and the
+Outside these sources, the root `README.md` owns the learner overview and the
 technical baseline (runtime, Spark and Python versions, governance,
 languages).
 

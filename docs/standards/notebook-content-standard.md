@@ -66,7 +66,7 @@ The first `%md` cell is the opening. It contains only:
 2. A short business or lesson-context introduction.
 3. One Markdown H2 whose heading text is Learning objectives, then 3–6
    observable bullets for teaching notebooks. Utility, setup, and cleanup
-   notebooks may have fewer bullets when the README contract has fewer
+   notebooks may have fewer bullets when the notebook has fewer
    real outcomes. Never pad.
 
 Forbidden in the opening (and do not put `# DBTITLE 1,Introduction` on any
