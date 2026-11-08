@@ -2,19 +2,21 @@
 # MAGIC %md
 # MAGIC # 01 - MERGE and SCD Type 1
 # MAGIC
-# MAGIC `driver_scd1` keeps one row per driver. When a driver's details change,
-# MAGIC SCD Type 1 overwrites the old values, so the table keeps only the latest
-# MAGIC values for each driver.
+# MAGIC `MERGE` compares source rows with a target table using a matching key.
+# MAGIC It can update existing rows, insert missing rows, and delete matched rows.
 # MAGIC
-# MAGIC This notebook uses `MERGE` to apply `driver_change_batch` to that table,
-# MAGIC then deletes a driver with a second `MERGE`.
+# MAGIC SCD Type 1 replaces old attribute values with new ones. The table keeps
+# MAGIC one row per driver with their latest details.
+# MAGIC
+# MAGIC In this notebook, merge `driver_change_batch` into `driver_scd1` to update
+# MAGIC D003's vehicle and insert D012. Then use a second `MERGE` to delete D008.
 # MAGIC
 # MAGIC Run notebook `00` first.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
 # MAGIC - Update and insert rows with one `MERGE`.
-# MAGIC - Apply an SCD Type 1 change by overwriting old values.
+# MAGIC - Apply SCD Type 1 by replacing a driver's vehicle details.
 # MAGIC - Delete a row with `MERGE`.
 
 # COMMAND ----------
@@ -22,8 +24,7 @@
 # MAGIC %md
 # MAGIC ## Create `driver_scd1`
 # MAGIC
-# MAGIC Start with every driver in `driver_base` except **D012**. The `MERGE`
-# MAGIC later inserts her. Expect **11** rows.
+# MAGIC Copy `driver_base` without **D012**. Expect **11** rows.
 
 # COMMAND ----------
 
@@ -43,17 +44,8 @@
 # MAGIC %md
 # MAGIC ## Apply the change batch with `MERGE`
 # MAGIC
-# MAGIC `MERGE` matches each batch row to `driver_scd1` on `driver_id`:
-# MAGIC
-# MAGIC - **D003** is in the table, so `WHEN MATCHED` overwrites its columns with
-# MAGIC   the Honda City values.
-# MAGIC - **D012** is not in the table, so `WHEN NOT MATCHED` inserts her.
-# MAGIC
-# MAGIC The statement lists the seven driver columns, so the batch's
-# MAGIC `effective_from` column is not written to `driver_scd1`.
-# MAGIC
-# MAGIC This batch has one row per driver. Multiple source rows attempting to
-# MAGIC update the same target row can make `MERGE` fail.
+# MAGIC Update **D003** to the Honda City and insert **D012**. The column lists
+# MAGIC keep `effective_from` out of `driver_scd1`.
 
 # COMMAND ----------
 
@@ -84,9 +76,8 @@
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC The `MERGE` result should show **1** updated row and **1** inserted row.
-# MAGIC The table now has **12** rows. D003 shows the Honda City, and the
-# MAGIC Ertiga values are gone.
+# MAGIC Expect **1** updated row, **1** inserted row, and **12** rows in the
+# MAGIC table. D003 now shows the Honda City.
 
 # COMMAND ----------
 
@@ -98,11 +89,8 @@
 # MAGIC %md
 # MAGIC ## Delete a row with `MERGE`
 # MAGIC
-# MAGIC `WHEN MATCHED THEN DELETE` removes each target row that matches the
-# MAGIC source. Here the source is one row: **D008 (Kavitha Nair)** leaves after
-# MAGIC her last trip on 11 March 2026. This is a scripted lab change.
-# MAGIC
-# MAGIC In a Type 1 table, deleting the row removes the driver completely.
+# MAGIC Delete **D008 (Kavitha Nair)**. This is a scripted lab change: she
+# MAGIC leaves after her last trip on 11 March 2026.
 
 # COMMAND ----------
 
@@ -115,8 +103,7 @@
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC The `MERGE` result should show **1** deleted row. The table now has
-# MAGIC **11** rows, and D008 is gone.
+# MAGIC Expect **1** deleted row and **11** rows in the table.
 
 # COMMAND ----------
 
@@ -128,9 +115,7 @@
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC `MERGE` can update, insert, and delete rows. The first `MERGE` updated D003
-# MAGIC and inserted D012. The second deleted D008. In SCD Type 1, the table keeps
-# MAGIC only the latest values for each driver.
+# MAGIC The first `MERGE` updated D003 and inserted D012. The second deleted D008.
 # MAGIC
 # MAGIC | Step | `driver_scd1` rows |
 # MAGIC |---|---:|
