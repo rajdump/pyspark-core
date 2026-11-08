@@ -6,8 +6,6 @@ Learn what a Delta table is and how it records changes. Compare managed and
 external tables, query and restore earlier versions, and see why a restore
 fails once `VACUUM` has deleted the old data files.
 
-Deletion vectors, `OPTIMIZE`, and schema changes are Module 11.
-
 ## What you'll learn
 
 - Explain how Delta records a row change compared with rewriting Parquet

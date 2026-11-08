@@ -6,9 +6,6 @@ Maintain Delta tables after Module 10: clean up deletion vectors, compact
 small files, and control how a table's schema accepts or changes with new
 writes.
 
-Auto compaction, target file size, `ZORDER`, liquid clustering, and
-Predictive Optimization are Module 19. `MERGE` is Module 12.
-
 ## What you'll learn
 
 - Explain how deletion vectors change `UPDATE` and `DELETE`, and remove old
