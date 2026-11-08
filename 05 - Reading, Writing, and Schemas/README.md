@@ -2,16 +2,18 @@
 
 ## Purpose
 
-Land the rideshare dataset on Unity Catalog Volumes, then read and write each
-production file format. Compare schema inference with explicit schemas, and
-preview the difference between files and managed tables.
+Land the rideshare dataset on Unity Catalog Volumes, then read each
+production file format and write practice outputs. Compare schema inference
+with explicit schemas, and preview the difference between files and managed
+tables.
 
 ## What you'll learn
 
 - Set up the course catalog, schemas, and volumes, and land the source files
 - Read CSV, JSON Lines, Parquet, XML, and Avro with inferred, embedded, and
   explicit schemas
-- Write each format back and check which types survive the round trip
+- Write CSV, JSON, Parquet, and Avro back and check which types survive the
+  round trip
 - Choose a save mode and write a partitioned output
 - Tell files on a Volume from a managed table
 
@@ -52,7 +54,8 @@ Landing files and the practice output folder are described in
 - Catalog `rideshare_dev`, with volumes `landing.source_files` and
   `processed.output_files`
 - Landing files for each dataset, including the controlled-bad CSVs
-- Practice outputs under `processed.output_files`
+- Practice outputs in the `practice/` folder of volume
+  `rideshare_dev.processed.output_files`
 - Managed tables `rideshare_dev.processed.trip_time_preview` and
   `rideshare_dev.processed.zone_demo`
 

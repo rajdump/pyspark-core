@@ -31,7 +31,7 @@ pipeline tables. The rows are a handmade extract built in the notebooks.
 
 ## What you'll have at the end
 
-Under `rideshare_dev.processed.output_files/practice/`:
+In the `practice/` folder of volume `rideshare_dev.processed.output_files`:
 
 - `fare_correction_parquet/`
 - `fare_correction_delta/`

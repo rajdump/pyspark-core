@@ -28,11 +28,12 @@ and `rideshare_dev.processed.trip_time_preview`.
 
 ## What you'll have at the end
 
-Curated Parquet under `rideshare_dev.processed.output_files`:
+Curated Parquet in the `curated/` folder of volume
+`rideshare_dev.processed.output_files`:
 
-- `curated/drivers_flat/`
-- `curated/trip/`
-- `curated/payment/`
+- `drivers_flat/`
+- `trip/`
+- `payment/`
 
 Grain and row counts are in
 [`docs/data/dataset-overview.md`](../docs/data/dataset-overview.md).
