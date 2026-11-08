@@ -420,4 +420,4 @@ first write.
 - Module 11 notebook **03** schema lab and notebook **04** evolution labs —
   Module 11 README; **00–02** DML is in those notebooks
 - Privileges — each module README
-- Medallion `bronze` / `silver` / `gold` — Modules 13–14
+- Medallion `bronze` / `silver` / `gold` — Modules 14–15

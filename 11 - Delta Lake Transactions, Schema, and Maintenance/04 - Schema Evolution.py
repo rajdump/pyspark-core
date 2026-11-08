@@ -252,4 +252,4 @@ df_new.write.mode("overwrite").saveAsTable("rideshare_dev.processed.fare_evoluti
 # MAGIC | 4 — `STRING` to `DOUBLE` | — | Still rejected with `mergeSchema` |
 # MAGIC | 5 — `DOUBLE` to `DECIMAL(10,2)` | Overwrite rejected | `overwriteSchema`: schema replaced, old rows gone |
 # MAGIC
-# MAGIC **Next:** Module 12 — Unity Catalog and Data Governance.
+# MAGIC **Next:** Module 12 — MERGE and Slowly Changing Dimensions.
