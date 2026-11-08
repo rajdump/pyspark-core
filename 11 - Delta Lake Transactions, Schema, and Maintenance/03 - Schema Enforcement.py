@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 03 - Schema Enforcement
 # MAGIC
@@ -203,6 +207,11 @@ try_append(df_type)
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC To be written from the run results.
+# MAGIC | Concept | Key takeaway |
+# MAGIC | --- | --- |
+# MAGIC | Schema enforcement | Delta checks each write against the table's columns and types before saving it. |
+# MAGIC | Rejected write | Nothing is saved, and no version is added. |
+# MAGIC | Accepted differences | A missing column that allows `NULL` (filled with `NULL`), and a different column order (matched by name). |
+# MAGIC | Rejected differences | An extra column, and, in this lab, a `STRING` value for a `DOUBLE` column. |
 # MAGIC
 # MAGIC **Next:** `04 - Schema Evolution`
