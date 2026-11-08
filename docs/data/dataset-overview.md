@@ -358,6 +358,58 @@ does not by itself delete that ADLS folder.
 `DROP TABLE` leaves `external-tables/` files. Module 5 `99` Level 1 does not
 clear `external-tables/` or `data/lab/` (same as Module 10 notebook 03).
 
+### Module 12 — MERGE and Slowly Changing Dimensions
+
+**Reads:** curated `drivers_flat` (Module 6). **Does not mutate** that
+folder, `trip_enriched`, or the KPI tables. **Writes:** managed Delta in
+`rideshare_dev.processed` (`saveAsTable`).
+[Module 12 README](../../12%20-%20MERGE%20and%20Slowly%20Changing%20Dimensions/README.md).
+
+`driver_base` is one row per `driver_id` — **12**, the same drivers as
+`kpi_driver_productivity`. Columns are `drivers_flat` without `trip_id`:
+
+```text
+driver_id string
+driver_name string
+license_number string
+vehicle_make string
+vehicle_model string
+vehicle_year long
+vehicle_body_type string
+```
+
+`driver_change_batch` has two rows. D003's new vehicle is a scripted lab
+change: Honda, City, `2023`, Sedan, copied from D002's real row. The D012
+row is copied from `driver_base`. Both rows include `effective_from`
+**2026-03-08**. Notebook **00** writes both tables.
+
+```text
+driver_id string
+driver_name string
+license_number string
+vehicle_make string
+vehicle_model string
+vehicle_year long
+vehicle_body_type string
+effective_from date
+```
+
+| Table | Grain | Notebook |
+|---|---|---|
+| `rideshare_dev.processed.driver_base` | One row per `driver_id` — **12** | **00** |
+| `rideshare_dev.processed.driver_change_batch` | D003's new vehicle and D012's current row | **00** |
+| `rideshare_dev.processed.driver_scd1` | One row per `driver_id`. Starts at **11**, ends at **12**. Same columns as `driver_base` | **01** |
+| `rideshare_dev.processed.driver_scd3` | One row per `driver_id`. Starts at **11**, ends at **12**. `driver_base` columns, then `previous_vehicle_model` string | **02** |
+| `rideshare_dev.processed.driver_scd2` | One row per driver version. Starts at **11**, ends at **13** versions with **12** current, and stays there after the rerun. `driver_base` columns, then `effective_from` date, `effective_to` date, `is_current` boolean | **03**, rerun in **04** |
+
+All five are managed (no `LOCATION`). `previous_vehicle_model` is only on
+`driver_scd3`. `effective_from`, `effective_to`, and `is_current` are only
+on `driver_scd2`.
+
+On `driver_scd2`, the starting rows have `effective_from` **2026-03-01**.
+D003's closed row gets `effective_to` **2026-03-08**; that end date is
+exclusive. Current rows have `effective_to` NULL.
+
 ## Unity Catalog platform reference
 
 ### UC objects
@@ -385,7 +437,7 @@ at a Volume path.
 
 Pipeline teaching tables — Unity Catalog managed Delta in
 `rideshare_dev.processed` (`landing` has none). Grain and schemas are in the
-pipeline sections above. Module 10 and 11 lab tables are listed under
+pipeline sections above. Module 10, 11, and 12 lab tables are listed under
 those module headings, not here.
 
 | Table | Module |
@@ -419,5 +471,6 @@ first write.
 - Module 10 extract rows and lab DDL — Module 10 README
 - Module 11 notebook **03** schema lab and notebook **04** evolution labs —
   Module 11 README; **00–02** DML is in those notebooks
+- Module 12 `MERGE` logic — the Module 12 notebooks
 - Privileges — each module README
 - Medallion `bronze` / `silver` / `gold` — Modules 16–17
