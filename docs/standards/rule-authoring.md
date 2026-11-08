@@ -177,7 +177,7 @@ Three fields, and no others. Do not invent frontmatter keys.
 
 Write a pattern that matches the intended artifact class and nothing wider.
 `[0-9][0-9] - */README.md` matches numbered module READMEs and correctly misses
-`vault/README.md`; a bare `README.md` pattern would not.
+the root `README.md`; a bare `README.md` pattern would not.
 
 ## Reads and references
 

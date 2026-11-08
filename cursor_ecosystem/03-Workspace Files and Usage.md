@@ -24,7 +24,7 @@ Author in Cursor
   Azure Databricks Git folder runs notebooks
 
   cursor_ecosystem/                 → author notes on Cursor routing
-  vault/ + to_dos/ + learnings/     → private tracking
+  to_dos/ + learnings/              → private tracking
 ```
 
 **If you are a learner:** start at root `README.md` → `COURSE_MODULES.md`
@@ -33,7 +33,6 @@ hit Module 5.
 
 **If you are authoring:** `AGENTS.md` → [02-How-This-Repository-Uses-Rules-and-Standards.md](02-How-This-Repository-Uses-Rules-and-Standards.md)
 for routing → `docs/standards/` → module `README.md` → slash commands.
-Use `vault/` for personal tracking, not as the public course spec.
 
 Author reading order: root `README.md` → `COURSE_MODULES.md` → target
 module `README.md` → this catalog as needed → `02` before notebook
@@ -172,19 +171,6 @@ normative standards.
 | [03-Workspace Files and Usage.md](03-Workspace%20Files%20and%20Usage.md) | This catalog — what each workspace path is for |
 | [FUTURE-TOPICS.md](FUTURE-TOPICS.md) | Backlog of Cursor topics intentionally kept out of File 01 |
 
-### Obsidian vault (`vault/`)
-
-Open **this folder** as the Obsidian vault, not the repo root. Course
-source of truth stays outside so Git/Databricks/Cursor paths stay stable.
-
-| File | Usage |
-|---|---|
-| `vault/README.md` | How to open the vault and what belongs there |
-| `vault/home.md` | Dashboard: current module, links into the repo |
-| `vault/progress.md` | Personal progress tracker (does not override `COURSE_MODULES.md`) |
-| `vault/decisions.md` | Decision log with links back to canonical docs |
-| `vault/.obsidian/` | Obsidian app settings for this vault |
-
 ### Author to-dos (`to_dos/`)
 
 | File | Usage |
@@ -205,5 +191,4 @@ None currently.
 | `.venv/`, `.ruff_cache/`, `.mypy_cache/`, `.pytest_cache/` | Local tool caches (gitignored) |
 | `.databricks/` | Databricks CLI / Asset Bundle local state (gitignored) |
 | `.vscode/` | Editor settings (gitignored) |
-| `.obsidian/` at **repo root** | Extra Obsidian config; the intended vault is `vault/` |
 | `output/` | Empty local folder; not tracked in Git |

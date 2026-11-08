@@ -16,7 +16,7 @@ Reference forms:
     [[Section name]]             resolved against this file's named documents
     [[readme-authoring#Name]]    qualified, when a bare name would be ambiguous
     [[#Section name]]            a heading in this same file
-    [[file#Name|display text]]   alias form, as used in vault/
+    [[file#Name|display text]]   alias form
 
 Usage: uv run python scripts/check_doc_references.py
 """

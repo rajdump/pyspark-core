@@ -70,7 +70,7 @@ It has five sections, ordered by what an agent needs first:
 
 Deeper facts are not copied into `AGENTS.md`. It names the dataset document rather than listing tables, and names the root `README.md` rather than restating the runtime baseline. Its opening paragraph summarizes the Git-to-Databricks workflow in one sentence; the steps live in the root `README.md`.
 
-**Read for facts** is the canonical home of source precedence. `vault/decisions.md` points to it instead of keeping a second copy, since `vault/` is itself context-only in that chain.
+**Read for facts** is the canonical home of source precedence.
 
 Two restrictions remain author-owned:
 
@@ -196,7 +196,7 @@ COURSE_MODULES.md
 
 So it covers the repository root `README.md`, the roadmap, and numbered module READMEs.
 
-For example, `08 - Aggregations and Window Functions/README.md` matches. `vault/README.md` does not.
+For example, `08 - Aggregations and Window Functions/README.md` matches. The root `README.md` does not match that glob.
 
 For ad-hoc work (Path C), the rule routes numbered module READMEs to
 `readme-authoring.md` and its canonical sources. It loads the **Module
