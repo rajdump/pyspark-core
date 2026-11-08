@@ -49,22 +49,11 @@ Each kind of fact has one owner. When two files disagree, the owner wins.
 - A module README is a learner page. It is not a fact source. Do not take
   a name, path, grant, or count from it.
 
-Where to look:
-
-1. `COURSE_MODULES.md` — roadmap and module status
-2. `NN - Descriptive Title/*.py` — the notebooks are the lessons
-3. `NN - Descriptive Title/requirements/` — approved BRDs and mappings, when
-   present
-4. `docs/data/dataset-overview.md` — dataset schemas, join keys, paths, and
-   pipeline contracts
-5. `docs/standards/` — authoring policy and pedagogy. For a notebook, read
-   `docs/standards/notebook-content-standard.md` and
-   `docs/standards/coding-standards.md`.
-6. `to_dos/` and dated root notes — context only
-
-Outside these sources, the root `README.md` owns the learner overview and the
-technical baseline (runtime, Spark and Python versions, governance,
-languages).
+For a notebook, also read `docs/standards/notebook-content-standard.md` and
+`docs/standards/coding-standards.md`. `to_dos/` and dated root notes are
+context only. Outside these sources, the root `README.md` owns the learner
+overview and the technical baseline (runtime, Spark and Python versions,
+governance, languages).
 
 ## Authoring workflow
 
@@ -84,7 +73,7 @@ uv run ruff check .
 uv run mypy .
 ```
 
-Both report expected pre-existing findings in learner notebooks:
+`ruff` and `mypy` report expected pre-existing findings in learner notebooks:
 Databricks-injected `spark`, `dbutils`, and `display` read as undefined,
 `# MAGIC` prose exceeds the line length, and per-cell imports trip
 import-position rules. Never "fix" those, and never add a `SparkSession` to a
