@@ -15,11 +15,12 @@ current rows unchanged.
 
 ## Before you start
 
-Finish Module 11 — Delta Lake Transactions, Schema, and Maintenance. You need
-catalog `rideshare_dev` and schema `processed` from Module 5. This module
-reads curated `drivers_flat` from volume `rideshare_dev.processed.output_files`.
-If you ran Module 5 cleanup Level 2, re-run Module 6 first — it deletes
-`drivers_flat`.
+- Finish Module 11 — Delta Lake Transactions, Schema, and Maintenance.
+- This module reads `curated/drivers_flat/`, written by Module 6 notebook
+  `02`.
+- If that folder is missing (for example after the Module 5 cleanup
+  notebook), re-run Module 6 notebook `02`. If that notebook can't find the
+  drivers file, re-run Module 5 notebook `01` first.
 
 ## Notebooks
 
