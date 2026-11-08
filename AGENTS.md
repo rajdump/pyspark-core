@@ -50,10 +50,10 @@ Each kind of fact has one owner. When two files disagree, the owner wins.
   a name, path, grant, or count from it.
 
 For a notebook, also read `docs/standards/notebook-content-standard.md` and
-`docs/standards/coding-standards.md`. `to_dos/` and dated root notes are
-context only. Outside these sources, the root `README.md` owns the learner
-overview and the technical baseline (runtime, Spark and Python versions,
-governance, languages).
+`docs/standards/coding-standards.md`. `to_dos/` is context only. Outside
+these sources, the root `README.md` owns the learner overview and the
+technical baseline (runtime, Spark and Python versions, governance,
+languages).
 
 ## Authoring workflow
 
