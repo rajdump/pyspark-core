@@ -114,7 +114,7 @@ print("Session timezone:", spark.conf.get("spark.sql.session.timeZone"))  # noqa
 
 # COMMAND ----------
 
-# Expected: CAST_INVALID_INPUT
+# Expected: CANNOT_PARSE_TIMESTAMP
 df.select(
     "trip_id",
     F.to_date(F.col("trip_date"), "yyyy-MM-dd").alias("trip_date"),
