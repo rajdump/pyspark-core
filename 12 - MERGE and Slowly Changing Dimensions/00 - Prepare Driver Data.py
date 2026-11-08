@@ -2,17 +2,10 @@
 # MAGIC %md
 # MAGIC # 00 - Prepare Driver Data
 # MAGIC
-# MAGIC Setup notebook for Module 12. It builds the two driver tables that every
-# MAGIC lesson in this module reads:
+# MAGIC Setup notebook for Module 12. It builds the two driver tables that the
+# MAGIC lessons in this module read.
 # MAGIC
-# MAGIC - `driver_base` — one row per driver, built from Module 6's curated
-# MAGIC   `drivers_flat`.
-# MAGIC - `driver_change_batch` — two driver changes that take effect on
-# MAGIC   8 March 2026.
-# MAGIC
-# MAGIC Run this notebook before notebook `01`. It reads `curated/drivers_flat/`,
-# MAGIC written by Module 6 notebook `02`. Run it again whenever you want to
-# MAGIC rebuild both tables from scratch.
+# MAGIC Run this notebook before notebook `01`.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
@@ -23,6 +16,16 @@
 
 # MAGIC %md
 # MAGIC ## Setup
+# MAGIC
+# MAGIC This notebook builds two tables:
+# MAGIC
+# MAGIC - `driver_base` — one row per driver, built from Module 6's curated
+# MAGIC   `drivers_flat`.
+# MAGIC - `driver_change_batch` — two driver changes that take effect on
+# MAGIC   8 March 2026.
+# MAGIC
+# MAGIC It reads `curated/drivers_flat/`, written by Module 6 notebook `02`. Run
+# MAGIC this notebook again whenever you want to rebuild both tables from scratch.
 
 # COMMAND ----------
 
