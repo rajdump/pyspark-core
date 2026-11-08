@@ -5,7 +5,7 @@ counts, Volume paths, and Unity Catalog object names.
 
 Explainer: [`dataset-guide.md`](dataset-guide.md). Lesson design and
 privileges: each module `README.md`.
-  
+
 ## Core data model
 
 Four core tables. Modules 1–4 build small in-memory DataFrames on these
@@ -95,23 +95,14 @@ trips_assigned  repeated trip_id list
 ## Module pipeline
 
 **5** lands files → **6** curated Parquet → **7** managed Delta → **8** KPI
-tables → **9** Spark SQL reread (no durable writes) → **10** isolated Delta
-labs → **11** isolated Delta labs (does not mutate pipeline tables).
+tables → **9** Spark SQL reread (no durable writes) → **10–12** isolated labs.
+Labs do not mutate `trip_enriched`, the KPI tables, or `curated/`.
 
-`…/` in the tables below expands from these Volume roots (also
-[Path patterns](#path-patterns)):
-
-```text
-/Volumes/rideshare_dev/landing/source_files/{dataset}/
-/Volumes/rideshare_dev/processed/output_files/practice/{output_name}/
-/Volumes/rideshare_dev/processed/output_files/curated/{output_name}/
-```
-
-Notebooks use `/Volumes/...` paths, not hardcoded `abfss://` URLs. Module 5
-notebooks **01** / **99** may build an `abfss://` root from config for
-external-location / managed-location DDL and ADLS teardown. Module 10
-notebook **03** and Module 11 notebooks derive `{url}/external-tables/…` for
-external table `LOCATION` — see [Path patterns](#path-patterns).
+`…/` in the tables below expands from the roots in
+[Path patterns](#path-patterns). Notebooks use `/Volumes/...` paths, not
+hardcoded `abfss://` URLs. Module 5 notebooks **01** / **99** may build an
+`abfss://` root from config for external-location / managed-location DDL and
+ADLS teardown.
 
 ### Module 5 — Reading, Writing, and Schemas
 
@@ -138,14 +129,10 @@ Parquet copies of the four core tables exist under `data/raw/` for
 authoring; Module 5 lands **one** format per dataset (table above).
 `drivers` is XML only.
 
-`rideshare_dev.processed.trip_time_preview` — same schema and grain as
-`trip_time` (**100**). Notebook **07** writes it. Module 6 notebook **01**
-reads it next to landing `trip_time`.
-
-`rideshare_dev.processed.zone_demo` — teaching-only two-column table
-(`pickup_zone string`, `dropoff_zone string`). Notebook **07** writes it to
-compare `saveAsTable` (name) vs `insertInto` (position). Later modules do
-not read it.
+| Table | Grain / rows | Notebook |
+|---|---|---|
+| `rideshare_dev.processed.trip_time_preview` | Same schema and grain as `trip_time` — **100**. Module 6 notebook **01** reads it next to landing `trip_time` | **07** |
+| `rideshare_dev.processed.zone_demo` | `pickup_zone` string, `dropoff_zone` string. Compares `saveAsTable` (name) with `insertInto` (position). Later modules do not read it | **07** |
 
 #### Controlled-bad variants
 
@@ -314,12 +301,9 @@ the Module 7 tables. It only runs the queries.
 
 ### Module 10 — Delta Lake Foundations
 
-**Reads / mutates:** none of `trip_enriched`, the KPI tables, or `curated/`.
-**Writes:** isolated lab folders and tables below.
+**Reads:** none of the pipeline tables. **Writes:** the lab objects below.
 [Module 10 README](../../10%20-%20Delta%20Lake%20Foundations/README.md)
 (extract, DDL, and cleanup).
-
-`{url}` is defined in [UC objects](#uc-objects).
 
 | Object | Location |
 |---|---|
@@ -332,20 +316,14 @@ the Module 7 tables. It only runs the queries.
 | `rideshare_dev.processed.fare_retention_lab` | Managed (no `LOCATION`) |
 
 Notebooks **01–02** use Volume paths under `practice/` (`ls` / `.save` /
-path DML). Notebook **03** `CREATE` uses that `external-tables` folder only
-— never the external-location root. `DROP TABLE` on the external name
-leaves those files. Notebook **05** setup drops `fare_retention_lab`.
-`DROP CATALOG CASCADE` drops the Unity Catalog names; it
-does not by itself delete that ADLS folder.
+path DML). Notebook **05** setup drops `fare_retention_lab`. `{url}` and the
+external-table rules are in [Path patterns](#path-patterns).
 
 ### Module 11 — Delta Lake Transactions, Schema, and Maintenance
 
-**Reads / mutates:** none of `trip_enriched`, the KPI tables, or `curated/`.
-**Writes:** isolated lab tables and the lab Parquet copy below.
+**Reads:** none of the pipeline tables. **Writes:** the lab objects below.
 [Module 11 README](../../11%20-%20Delta%20Lake%20Transactions%2C%20Schema%2C%20and%20Maintenance/README.md)
 (lab rows, DDL, mutations, copy, and cleanup).
-
-`{url}` is defined in [UC objects](#uc-objects).
 
 | Object | Location |
 |---|---|
@@ -355,13 +333,9 @@ does not by itself delete that ADLS folder.
 | `rideshare_dev.processed.fare_evolution_lab` | Managed (no `LOCATION`) — notebook **04** |
 | `rideshare_dev.processed.fare_widening_lab` | Managed (no `LOCATION`) — notebook **04** |
 
-`DROP TABLE` leaves `external-tables/` files. Module 5 `99` Level 1 does not
-clear `external-tables/` or `data/lab/` (same as Module 10 notebook 03).
-
 ### Module 12 — MERGE and Slowly Changing Dimensions
 
-**Reads:** curated `drivers_flat` (Module 6). **Does not mutate** that
-folder, `trip_enriched`, or the KPI tables. **Writes:** managed Delta in
+**Reads:** curated `drivers_flat` (Module 6). **Writes:** managed Delta in
 `rideshare_dev.processed` (`saveAsTable`).
 [Module 12 README](../../12%20-%20MERGE%20and%20Slowly%20Changing%20Dimensions/README.md).
 
@@ -378,21 +352,11 @@ vehicle_year long
 vehicle_body_type string
 ```
 
-`driver_change_batch` has two rows. D003's new vehicle is a scripted lab
-change: Honda, City, `2023`, Sedan, copied from D002's real row. The D012
-row is copied from `driver_base`. Both rows include `effective_from`
-**2026-03-08**. Notebook **00** writes both tables.
-
-```text
-driver_id string
-driver_name string
-license_number string
-vehicle_make string
-vehicle_model string
-vehicle_year long
-vehicle_body_type string
-effective_from date
-```
+`driver_change_batch` has two rows and uses those columns plus
+`effective_from` date. D003's new vehicle is a scripted lab change: Honda,
+City, `2023`, Sedan, copied from D002's real row. The D012 row is copied
+from `driver_base`. Both rows include `effective_from` **2026-03-08**.
+Notebook **00** writes both tables.
 
 | Table | Grain | Notebook |
 |---|---|---|
@@ -452,7 +416,13 @@ those module headings, not here.
 ### Path patterns
 
 `practice/` and `curated/` are directories inside `output_files`, created on
-first write.
+first write. `{url}` is defined in [UC objects](#uc-objects).
+
+```text
+/Volumes/rideshare_dev/landing/source_files/{dataset}/
+/Volumes/rideshare_dev/processed/output_files/practice/{output_name}/
+/Volumes/rideshare_dev/processed/output_files/curated/{output_name}/
+```
 
 | Kind | Destination |
 |---|---|
@@ -462,6 +432,12 @@ first write.
 | Pipeline managed tables | `rideshare_dev.processed` — [Managed tables](#managed-tables) |
 | External table `LOCATION` (Module 10 notebook 03; Module 11 notebooks 01–02) | `{url}/external-tables/…` |
 | Lab Parquet (Module 11 notebook 00) | workspace `data/lab/` (gitignored) → `{url}/external-tables/…` — [Module 11](#module-11--delta-lake-transactions-schema-and-maintenance) |
+
+`DROP TABLE` on an external table leaves the `{url}/external-tables/` files.
+`DROP CATALOG CASCADE` drops the Unity Catalog names; it does not by itself
+delete that ADLS folder. Module 5 notebook **99** Level 1 does not clear `external-tables/`
+or `data/lab/`. Module 10 notebook **03** creates its external table in
+`{url}/external-tables/` only, never at the external-location root.
 
 ## Does not cover
 
