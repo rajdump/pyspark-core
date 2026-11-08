@@ -3,8 +3,9 @@
 # MAGIC # 01 - MERGE and SCD Type 1
 # MAGIC
 # MAGIC `driver_scd1` keeps one row per driver. When a driver's details change,
-# MAGIC SCD Type 1 overwrites the old values, so no history is kept. This notebook
-# MAGIC uses `MERGE` to apply `driver_change_batch` to that table, then deletes a
+# MAGIC SCD Type 1 overwrites the old values, so no history is kept. 
+# MAGIC
+# MAGIC This notebook uses `MERGE` to apply `driver_change_batch` to that table, then deletes a
 # MAGIC driver with `MERGE`.
 # MAGIC
 # MAGIC Run notebook `00` first.
