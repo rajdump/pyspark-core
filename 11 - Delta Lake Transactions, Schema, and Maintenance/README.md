@@ -49,10 +49,10 @@ Notebooks **00–02** use the lab Parquet in
 — not the handmade extract and not the 100-row source files.
 
 Notebook **01** DML uses `row_id` and `passenger_fare` from that file.
-Notebook **02** continues on that same table: `OPTIMIZE`, two inserts that
-copy existing rows onto new `row_id` values, `OPTIMIZE` again, then
-`VACUUM`. Do not invent extra columns. Row picks and new values live in
-the notebook, not here.
+Notebook **02** continues on that same table: `OPTIMIZE`, `VACUUM`, two
+inserts of two new rows each (only `row_id` and `passenger_fare` set),
+`OPTIMIZE` again, then `VACUUM`. Do not invent extra columns. New IDs and
+fare values live in the notebook, not here.
 
 Notebook **03** creates its own managed table. It does not use notebooks
 **00–02** or the handmade extract. Columns:
@@ -91,8 +91,9 @@ tip_amount decimal(10,2)
 
 First write in **05**: deletion vectors **off**.
 Notebook **01**
-sets deletion vectors and auto-compaction **off** after registering
-notebook **00**'s table (lab control, not taught). Ignore `.crc` files
+sets deletion vectors and auto compaction **off** after registering
+notebook **00**'s table, then turns deletion vectors on in Step 2 (auto
+compaction off is lab control, not taught). Ignore `.crc` files
 in listings.
 
 Object locations:
@@ -129,12 +130,10 @@ Setup for notebook **01**. Open from the course Git folder.
 
 ### Learning objectives
 
-- Copy the lab Parquet, `LIST`, and `CONVERT TO DELTA` so notebook **01**
-  can register an external table
+- Convert a Parquet folder to Delta
 
 ### Lesson flow
 
-Setup for notebook **01**. Open from the course Git folder.
 `DROP TABLE IF EXISTS fare_dv_lab`; `rm` the destination folder; copy
 `fare_dv_lab.parquet`; `LIST`; `CONVERT TO DELTA`; `LIST`. Do not
 `CREATE TABLE`.
@@ -162,26 +161,35 @@ after Module 10 `05 - Delta Retention and VACUUM`.
 
 ### Learning objectives
 
-- Compare `UPDATE` with and without deletion vectors
-- Physically remove old row bytes with `REORG TABLE ... APPLY (PURGE)` and
-  `VACUUM`
+- Compare an `UPDATE` with deletion vectors off and on
+- See how a `DELETE` with deletion vectors marks a row instead of rewriting
+  a file
+- Use `REORG TABLE ... APPLY (PURGE)` to rewrite files that have deletion
+  vectors
+- Use `VACUUM` to delete files the table no longer uses
 
 ### Lesson flow
 
-After Module 10 `05 - Delta Retention and VACUUM`: cleanup of obsolete
-physical data on **00**'s large external `fare_dv_lab` (not `fare_maint_lab`
-/ `fare_timetravel_lab`; do not `rm` **00**'s folder). First cell: title, DV
-context, learning objectives only — no Reads / Writes / Prerequisites.
-Register **00**'s folder; DV and auto-compact **off** (control, not taught).
-Compare one `UPDATE` with DV off vs on (`LIST`, `DESCRIBE HISTORY`).
-`DELETE` a row (hidden until purge). `VACUUM RETAIN 0 HOURS`, then
-`REORG TABLE ... APPLY (PURGE)`, then a second `VACUUM`.
+Works on **00**'s large external `fare_dv_lab` (not `fare_maint_lab` /
+`fare_timetravel_lab`; do not `rm` **00**'s folder). Two tracked rows (IDs
+in the notebook). **0** Register **00**'s folder; deletion vectors and auto
+compaction **off** (control, not taught). **1** `UPDATE` with DV off.
+**2** DV on; `UPDATE` the same row. **3** `DELETE` the other row.
+**4** `VACUUM RETAIN 0 HOURS` with the retention check off. **5** `REORG
+TABLE ... APPLY (PURGE)`. **6** `VACUUM` again. Steps **1**–**6** each end with
+`LIST` and `DESCRIBE HISTORY` (`operationMetrics`). Clean up turns the retention
+check back on. First cell: title, DV context, learning objectives only —
+no Reads / Writes / Prerequisites.
 
 ### Expected state
 
 - Input: **00**'s folder `{url}/external-tables/fare_dv_lab`
 - Output: `rideshare_dev.processed.fare_dv_lab` at that location. DML uses
   `row_id` and `passenger_fare` from the lab file only.
+- Important values (in this lab): the DV-off `UPDATE` rewrites the whole
+  file; the DV-on `UPDATE` adds a one-row file and a `.bin`; the `DELETE`
+  adds no data file; the first `VACUUM` keeps the file with the DV; after
+  `REORG` and the second `VACUUM`, no `.bin` remains
 
 ### Boundaries
 
@@ -202,27 +210,28 @@ Compact the small files left on notebook **01**'s table.
 ### Learning objectives
 
 - Merge small files into larger files with `OPTIMIZE`
-- See that new writes create new small files
-- See that `OPTIMIZE` only compacts files that need it
+- See that each `INSERT` in this lab creates a new small file
+- See that `OPTIMIZE` doesn't always merge every file
 - Remove the replaced files with `VACUUM`
 
 ### Lesson flow
 
 Same table and folder as notebook **01**. Do not `DROP` the table and do
-not `rm` the folder. Confirm history ends at notebook **01**'s `VACUUM`.
-`LIST`, then `COUNT`. `OPTIMIZE`. History shows files removed and added;
-`LIST` still shows the replaced files; `COUNT` is unchanged. Two `INSERT`s
-copy existing rows onto new `row_id` values, and each adds a small file.
-`OPTIMIZE` again. `VACUUM RETAIN 0 HOURS` with the retention safety check
-off, then turn the check back on. `LIST` shows only files the table still
-uses.
+not `rm` the folder. `LIST` (note file sizes). **1** `OPTIMIZE`; `LIST`
+still shows the replaced files; history shows files removed and added.
+**2** `VACUUM RETAIN 0 HOURS` with the retention safety check off. **3** Two
+`INSERT`s of two rows each (`row_id`, `passenger_fare` only); in this lab
+each adds a small file. **4** `OPTIMIZE` again; in this lab it merges only
+the two new small files. **5** `VACUUM` again; `LIST` shows only files the
+table still uses. After each `OPTIMIZE` and `VACUUM`, read the latest
+history row (`removed_files`, `deletedFiles`, `added_files`). Clean up
+turns the check back on.
 
 ### Expected state
 
 - Input: `rideshare_dev.processed.fare_dv_lab` after notebook **01**
-- Output: the same table at `{url}/external-tables/fare_dv_lab`. `OPTIMIZE`
-  does not change the row count. The inserts add rows. `VACUUM` removes
-  the files `OPTIMIZE` replaced.
+- Output: the same table at `{url}/external-tables/fare_dv_lab`. The
+  inserts add **4** rows. `VACUUM` removes the files `OPTIMIZE` replaced.
 
 ### Boundaries
 
@@ -248,7 +257,9 @@ This notebook creates its own small table. It doesn't need notebooks
 ### Lesson flow
 
 **0** `DROP TABLE IF EXISTS`, then `CREATE` `row_id`, `business`, and
-`passenger_fare`. `DESCRIBE TABLE`. **1** Append rows whose columns and
+`passenger_fare`. `DESCRIBE TABLE`. Each append runs through a `try_append`
+helper (`saveAsTable` append, no options) that prints the error type and
+first line instead of stopping the notebook. **1** Append rows whose columns and
 types match the table. **2** Append a row that adds `tip_amount`. A
 rejected write doesn't add a version. **3** Append a row without
 `passenger_fare`. **4** Append the same columns in a different order.
@@ -259,8 +270,9 @@ full history, and `DESCRIBE TABLE`. The summary is written from the run.
 
 - Output: `rideshare_dev.processed.fare_schema_lab` (managed; no
   `LOCATION`)
-- Expected failure: the extra-column append in step **2** is rejected and
-  does not add a history version
+- Expected failure: the extra-column append in step **2** and the text
+  `passenger_fare` append in step **5** are rejected and do not add a
+  history version
 
 ### Boundaries
 
@@ -290,10 +302,11 @@ Scenario **3** needs Databricks Runtime 15.4 LTS or above.
 
 **Setup** `CREATE OR REPLACE` `fare_evolution_lab` with `row_id`,
 `business`, `passenger_fare` and insert the five rows notebook **03**
-ended with. Scenarios **1**, **2**, **4**, and **5** reset that table the
-same way. **1** Append notebook **03**'s extra-column `tip_amount` row
-without `mergeSchema`, then with it. **2** Reset; append a renamed `fare`
-column without `mergeSchema`, then with it. **3** On `fare_widening_lab` (`trip_count
+ended with. Run cell by cell: failing writes are not caught. Scenarios
+**1**, **2**, **4**, and **5** reset that table the same way. **1** Append
+notebook **03**'s extra-column `tip_amount` row without `mergeSchema`,
+then with it. **2** Reset; append a renamed `fare` column without
+`mergeSchema`, then with it. **3** On `fare_widening_lab` (`trip_count
 INT`), append a `BIGINT` too large for `INT` with `mergeSchema`, enable
 type widening, then append again. **4** Reset; append notebook **03**'s
 text `passenger_fare` row with `mergeSchema`. **5** Reset; overwrite with
@@ -305,9 +318,10 @@ The summary is written from the run.
 - Output: `rideshare_dev.processed.fare_evolution_lab` and
   `rideshare_dev.processed.fare_widening_lab` (managed; no `LOCATION`)
 - Expected failure: the extra-column append in step **1** before
-  `mergeSchema`; the incompatible-type append in step **4**; the overwrite
-  without `overwriteSchema` in step **5**; the first type-widening append in
-  step **3** before the table property is on
+  `mergeSchema`; the renamed-column append in step **2** before
+  `mergeSchema`; the first type-widening append in step **3** before the
+  table property is on; the incompatible-type append in step **4**; the
+  overwrite without `overwriteSchema` in step **5**
 
 ### Boundaries
 

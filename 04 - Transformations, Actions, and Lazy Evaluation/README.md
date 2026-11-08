@@ -77,7 +77,7 @@ on this compute.
 
 ### Lesson flow
 
-`upper` first, missing-fare `filter` last, then `groupBy` + `sum`;
+`upper` first, then the missing-fare `filter`, then `groupBy` + `sum`;
 `.explain(mode="extended")` before any result; `show()`; Spark UI SQL /
 DataFrame query details.
 
@@ -111,14 +111,14 @@ and read `HashAggregate` / `Exchange` / `HashAggregate`.
 
 Not applicable — no persistent data state.
 
-### Next
-
-`04 - Jobs, Stages, and Tasks`
-
 ### Boundaries
 
 Do not call `repartition` to fake input partitions. Job and stage structure
 wait for notebook **04**.
+
+### Next
+
+`04 - Jobs, Stages, and Tasks`
 
 ## Notebook 04 — Jobs, Stages, and Tasks
 
@@ -143,13 +143,13 @@ partitions.
 
 Not applicable — no persistent data state.
 
-### Next
-
-`05 - Common DataFrame Actions`
-
 ### Boundaries
 
 Do not crash an executor to demo fault tolerance.
+
+### Next
+
+`05 - Common DataFrame Actions`
 
 ## Notebook 05 — Common DataFrame Actions
 
@@ -175,13 +175,13 @@ large `n`.
 
 Not applicable — no persistent data state.
 
-### Next
-
-Module 5 — Reading, Writing, and Schemas.
-
 ### Boundaries
 
 Do not teach writes. Do not add DAG, cache, checkpoint, or RDD content.
+
+### Next
+
+Module 5 — Reading, Writing, and Schemas.
 
 ## Minimum privileges required
 

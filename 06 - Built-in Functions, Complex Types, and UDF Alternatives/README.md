@@ -40,8 +40,10 @@ Recall Module 3 (`01 - NULL Semantics and Predicate Correctness.py`–
 `03 - Safe Type Casting.py`): NULL-aware filters, normalize-before-drop,
 `F.coalesce`, `try_cast`.
 
-This module reads the **landing volume** and (`01 - Column Transforms with
-Built-in Functions.py` only) one **managed table**. It does **not** read
+Notebooks **01**–**03** read the **landing volume**; `01 - Column
+Transforms with Built-in Functions.py` also reads one **managed table**.
+`04 - Built-ins First, When (Not) to Use UDFs.py` reads the curated
+**`payment`** output from **03**. No notebook reads
 `/Volumes/rideshare_dev/processed/output_files/practice/`.
 
 Optional hygiene: Module 5 `99 - Rideshare Project Cleanup and Reset.py`
@@ -62,7 +64,7 @@ Schemas, column names, join keys, and Volume path rules:
 
 | Output | Path | Grain / contract |
 |---|---|---|
-| Flattened drivers | `/Volumes/rideshare_dev/processed/output_files/curated/drivers_flat/` | One row per **`driver_id`** + **`trip_id`** after **`explode`** on **`trips_assigned`**; trips **1–100** |
+| Flattened drivers | `/Volumes/rideshare_dev/processed/output_files/curated/drivers_flat/` | One row per **`driver_id`** + **`trip_id`** after **`explode`** on **`trips_assigned.trip_id`**; trips **1–100** |
 | Cleaned trip | `/Volumes/rideshare_dev/processed/output_files/curated/trip/` | One row per **`trip_id`** from **`bad_trip_data.csv`** after missing-key rejection and **`dropDuplicates`**; 106 rows; preserve location join keys |
 | Cleaned payment | `/Volumes/rideshare_dev/processed/output_files/curated/payment/` | One row per **`trip_id`** from **`bad_payment_data.csv`** after missing-key rejection; 105 rows |
 
@@ -96,15 +98,18 @@ write.
 Volume vs managed table on **`trip_time`**: landing
 **`/Volumes/rideshare_dev/landing/source_files/trip_time/trip_time.parquet`**
 vs **`rideshare_dev.processed.trip_time_preview`** — same transforms after
-load; built-ins by dataset (**`trip`**: string, numeric/decimal, conditional
-— no date cols; **`trip_time`**: **`trip_date`**, **`hour_of_day`**; optional
-light **`payment`** decimals); no curated write — **`03`** re-reads landing.
+load (date parts and **`day_part`**; inline, then a reusable list of Column
+expressions passed with `*`); **`trip`** CSV: string (**`trim`**,
+**`upper`**, **`concat_ws`**), numeric (arithmetic, **`round`**, **`abs`**),
+conditional (**`ride_duration_band`**); **`payment`** Avro decimals
+(**`charge_before_tip`**, **`tip_percent_of_base`**); no curated write —
+**`03`** re-reads landing.
 
 ### Expected state
 
 - Input: landing **`trip_time`** Parquet and
   **`rideshare_dev.processed.trip_time_preview`**; also landing **`trip`**
-  (and optional light **`payment`**)
+  CSV and **`payment`** Avro
 - Output: none (no curated write)
 
 ### Next
@@ -119,17 +124,21 @@ Flatten nested **`drivers`** XML and write curated `drivers_flat`.
 
 ### Learning objectives
 
-- Access struct fields, work with array columns, and flatten with
-  **`explode`** / **`explode_outer`**
+- Access struct fields and count array elements with **`F.size`**
+- Flatten an array with **`explode`** and compare it with **`explode_outer`**
+- Write a flattened dataset as Parquet
 
 ### Lesson flow
 
 Landing **`drivers`** XML with **`rowTag`** (same as Module 5
 `05 - Reading XML.py` — do not read
 `/Volumes/rideshare_dev/processed/output_files/practice/`); struct fields
-(**`vehicle.*`**); arrays; **`explode`** / **`explode_outer`** on
-**`trips_assigned`**; write
-**`/Volumes/rideshare_dev/processed/output_files/curated/drivers_flat/`**.
+(**`vehicle.*`**); **`trips_assigned.trip_id`** array and **`F.size`**;
+**`explode`** on **`trips_assigned.trip_id`**; **`explode`** vs
+**`explode_outer`** on a demo where `D001`'s array is set to `NULL`; write
+**`/Volumes/rideshare_dev/processed/output_files/curated/drivers_flat/`**
+(`driver_id`, `driver_name`, `license_number`, `vehicle_make`,
+`vehicle_model`, `vehicle_year`, `vehicle_body_type`, `trip_id`).
 
 ### Expected state
 
@@ -149,18 +158,29 @@ Full-size controlled-bad CSVs → curated **`trip`** and **`payment`**.
 
 ### Learning objectives
 
-- Review Module 3 cleaning patterns on full-size controlled-bad CSV variants
-  and persist cleaned DataFrames to curated outputs
+- Read CSV files with all-string schemas and convert columns with
+  **`try_cast`**
+- Remove records without a `trip_id` and duplicate trip records
+- Standardize labels and validate numeric values
+- Write cleaned DataFrames as Parquet and check them after reading back
 
 ### Lesson flow
 
 Full-size **`bad_trip_data.csv`** (108 source rows) and
-**`bad_payment_data.csv`** (106 source rows); one forward chain per file
-(missing-key rejection, **`dropDuplicates`** on trip **`trip_id`**,
-normalization, failed-conversion handling, invalid-value rules); persist
-enrichment/cleaning columns only here; write
+**`bad_payment_data.csv`** (106 source rows), read with all-string schemas;
+one forward chain per file. Trip: **`try_cast`** → reject missing
+`trip_id` → **`dropDuplicates`** on `trip_id` → `service_type`
+trim/lower, empty / `"n/a"` / `NULL` → `"unknown"` → invalid distance and
+minutes → `NULL` (rows kept) → uppercase `service_type` (`UNKNOWN`) and
+derive `service_label`, `trip_distance_km`,
+`request_to_driver_arrival_mins`, `diff_ride_duration_wait_mins`,
+`ride_duration_band`. Payment: **`try_cast`** amounts to `decimal(10,2)` →
+reject missing `trip_id` → `payment_method` trim/lower, empty / `NULL` →
+`"unknown"` → negative amounts → `NULL` → derive `charge_before_tip` and
+`tip_percent_of_base`. Persist enrichment/cleaning columns only here. Write
 **`/Volumes/rideshare_dev/processed/output_files/curated/trip/`** and
-**`/Volumes/rideshare_dev/processed/output_files/curated/payment/`**.
+**`/Volumes/rideshare_dev/processed/output_files/curated/payment/`**
+(overwrite), then read both back and check schemas and counts.
 
 ### Expected state
 
@@ -168,6 +188,8 @@ enrichment/cleaning columns only here; write
   **`bad_payment_data.csv`** (106 source rows)
 - Output: curated **`trip/`** (106 rows) and **`payment/`** (105 rows). See
   Dataset.
+- Expected rows: trip 108 → 107 (missing key) → 106 (duplicate trip 101);
+  payment 106 → 105 (missing key; no duplicates)
 
 ### Next
 
@@ -177,23 +199,31 @@ enrichment/cleaning columns only here; write
 
 ### Context
 
-Built-ins as default; Python UDF contrast only — do not overwrite curated
-outputs.
+Same `tip_band` rule on curated **`payment`** twice: built-in **`F.when`**
+and a Python UDF. Read-only.
 
 ### Learning objectives
 
-- Explain when to prefer built-ins over Python UDFs (and when Pandas/Arrow
-  UDFs exist as an advanced fallback outside this course)
+- Write a labelling rule with **`F.when`**
+- Write the same rule as a Python UDF with **`F.udf`**
+- Handle `NULL` values in built-in expressions and Python UDFs
+- Explain how Spark runs built-in functions and Python UDFs differently
+- Decide when a Python UDF is the right choice
 
 ### Lesson flow
 
-Built-ins as default; Python UDF contrast; short Pandas/Arrow note (not
-taught further); demo on a small column rule — **do not overwrite** curated
-outputs.
+Read curated **`payment`** (105 rows); five demo trips, one per label
+(`demo_trip_ids` 1, 2, 3, 102, 103); `tip_band` rule on
+`tip_percent_of_base` (`unknown` / `none` / `low` / `medium` / `high`);
+**`F.when`** version (`isNull` first); Python UDF with **`F.udf`** and
+`StringType()` (handle `None` first); same values; executor JVM vs Python
+worker and Catalyst; use a UDF only when built-ins can't express the rule;
+short Pandas UDF / Arrow note (not taught further).
 
 ### Expected state
 
-- Input: a small column-rule demo (not a curated overwrite)
+- Input: `/Volumes/rideshare_dev/processed/output_files/curated/payment/`
+  (105 rows)
 - Output: none — do not overwrite curated outputs
 
 ### Boundaries
@@ -202,7 +232,7 @@ Do not overwrite curated **`trip/`**, **`payment/`**, or **`drivers_flat/`**.
 
 ### Next
 
-Module 7 — Joins and Set Operations.
+Module 7 `01 - Introduction to PySpark Joins`.
 
 ## Minimum privileges required
 
@@ -212,7 +242,9 @@ Module 7 — Joins and Set Operations.
   - **`USE SCHEMA`** on **`rideshare_dev.landing`** and
     **`rideshare_dev.processed`**
   - **`READ VOLUME`** on **`rideshare_dev.landing.source_files`**
-  - **`WRITE VOLUME`** on **`rideshare_dev.processed.output_files`**
+  - **`READ VOLUME`** and **`WRITE VOLUME`** on
+    **`rideshare_dev.processed.output_files`** (`04 - Built-ins First, When
+    (Not) to Use UDFs.py` reads curated **`payment`**)
   - **`SELECT`** on **`rideshare_dev.processed.trip_time_preview`**
     (`01 - Column Transforms with Built-in Functions.py` only)
 - Workspace: **`CAN ATTACH TO`** (or **`CAN RESTART`**) on the compute used here

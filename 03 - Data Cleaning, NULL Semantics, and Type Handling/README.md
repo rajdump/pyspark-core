@@ -107,14 +107,16 @@ invalid text; original `NULL` is not a rejected row.
 
 Not applicable — no persistent data state.
 
-### Next
-
-`04 - Numeric Overflow and Date-Timestamp Parsing`
+Expected failure: `cast` to `decimal(10,2)` (`CAST_INVALID_INPUT`).
 
 ### Boundaries
 
 Overflow and date/timestamp parsing wait for notebook **04**. Do not disable
 ANSI.
+
+### Next
+
+`04 - Numeric Overflow and Date-Timestamp Parsing`
 
 ## Notebook 04 — Numeric Overflow and Date-Timestamp Parsing
 
@@ -142,14 +144,17 @@ invalid text; original `NULL` is not a failed conversion.
 
 Not applicable — no persistent data state.
 
-### Next
-
-Module 4 — Transformations, Actions, and Lazy Evaluation.
+Expected failure: `+` on max `int` (`ARITHMETIC_OVERFLOW`); `to_date` with
+`yyyy-MM-dd` (`CAST_INVALID_INPUT`).
 
 ### Boundaries
 
 Integer `cast` overflow, `try_sum` / `try_avg` / `try_divide`, and invalid
 format patterns are out of scope. Do not disable ANSI.
+
+### Next
+
+Module 4 — Transformations, Actions, and Lazy Evaluation.
 
 ## Minimum privileges required
 

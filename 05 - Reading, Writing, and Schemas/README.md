@@ -47,13 +47,16 @@ Complete these before running **`01 - Unity Catalog Volumes and Data Landing`**:
 2. Ability to **`CREATE CATALOG`** and **`CREATE EXTERNAL LOCATION`** on the
    metastore, plus **`CREATE EXTERNAL LOCATION`** on the storage credential
    named in the config cell
-3. Azure Data Lake Storage Gen2 account + container, and a Unity Catalog
-   **storage credential** that already exists and can access that storage
-   (Access Connector / credential setup is in the course PDF — not this repo)
+3. Azure Data Lake Storage Gen2 account + container, and the Azure storage
+   access setup: an Azure Access Connector with a managed identity, the
+   required Azure RBAC permissions on the storage, and a Unity Catalog
+   **storage credential** that uses that identity (not created in this repo)
 4. This course repo as a Databricks **Git folder** (open Notebook **01** from
    that folder so the copy cell can find `data/raw`)
 5. Notebook attached to compute
-6. In **`01 - Unity Catalog Volumes and Data Landing`** and
+6. Read the **Unity Catalog objects** and **Unity Catalog Volumes and Data
+   Landing** Notion lessons
+7. In **`01 - Unity Catalog Volumes and Data Landing`** and
    **`99 - Rideshare Project Cleanup and Reset`**, overwrite the config cell
    with **your** storage account, container, storage credential, and ADLS
    folder
@@ -87,15 +90,24 @@ controlled-bad CSVs for Module 6.
 
 ### Learning objectives
 
-- Set the lab configuration and create `rideshare_dev` landing and processed volumes
-- Copy canonical + controlled-bad sources into landing and verify
+- Create the project root folder in ADLS
+- Register the ADLS storage path as an external location in Unity Catalog
+- Create the catalog, schemas, and volumes used by the course
+- Copy the course sample files (canonical + controlled-bad) into the landing
+  volume
+- Verify that the storage setup is ready for later lessons
 
 ### Lesson flow
 
 Config cell (your Azure values); create ADLS project folder in Azure Portal;
-external location `el_rideshare_dev`, catalog `rideshare_dev`, schemas,
-volumes; `mkdirs`; copy canonical + controlled-bad sources into landing;
-verify.
+external location `el_rideshare_dev`; **Test connection** in Catalog
+Explorer (a File Events Read check may appear and does not need to
+succeed); catalog `rideshare_dev` with managed location
+`{abfss_root}/uc-managed`; schema `landing`; external volume
+`landing.source_files` at `{abfss_root}/landing`; `mkdirs` one folder per
+dataset; copy canonical + controlled-bad sources into landing; verify;
+schema `processed`; external volume `processed.output_files` at
+`{abfss_root}/processed` (may be empty).
 
 ### Expected state
 
@@ -103,7 +115,9 @@ verify.
   values
 - Output: landing files under
   `/Volumes/rideshare_dev/landing/source_files/{dataset}/`; catalog
-  `rideshare_dev`; external location `el_rideshare_dev`; schemas and volumes
+  `rideshare_dev` (managed location `{abfss_root}/uc-managed`); external
+  location `el_rideshare_dev`; schemas `landing` / `processed`; volumes
+  `landing.source_files` / `processed.output_files`
 
 ### Next
 
@@ -188,8 +202,8 @@ Read **`trip_time`** from landing.
 
 Read **`trip_time`** from landing; Parquet vs CSV schema handling;
 **`.parquet(...)`** shorthand; read without a schema (types from the footer);
-explicit schema (DDL string and **`StructType`**); light reshape; Parquet
-round trip.
+explicit schema (DDL string and **`StructType`**); light reshape (`select`;
+rename **`hour_of_day`** → **`pickup_hour`**); Parquet round trip.
 
 ### Expected state
 
@@ -284,16 +298,15 @@ managed **`saveAsTable`** preview.
 
 ### Lesson flow
 
-Save modes (**`overwrite`**, **`append`**, **`ignore`**, **`errorifexists`**);
+Read **`trip_time`** with an explicit schema into **`write_source`**; save
+modes (**`overwrite`**, **`append`**, **`ignore`**, **`errorifexists`**);
 partitioned write by **`hour_of_day`**; Delta **file** write and read by path;
 managed **`saveAsTable`** to **`rideshare_dev.processed.trip_time_preview`**
-(files go to the catalog managed location, not the external volume);
+(files go to the catalog managed location, not the external volume) and
+**`DESCRIBE EXTENDED`**;
 **`saveAsTable`** vs **`insertInto`** on
 **`rideshare_dev.processed.zone_demo`** (append a swapped-column DataFrame:
-name match vs position match); files vs tables; Module 6
-`01 - Column Transforms with Built-in Functions.py` reads
-`trip_time_preview` alongside landing **`trip_time`** Parquet; deep Delta →
-Module 10.
+name match vs position match); files vs tables.
 
 ### Expected state
 
@@ -304,6 +317,10 @@ Module 10.
   `/Volumes/rideshare_dev/processed/output_files/`; managed tables
   **`rideshare_dev.processed.trip_time_preview`** and
   **`rideshare_dev.processed.zone_demo`**
+- Important values: save-mode demo **5** rows after `overwrite`, **10**
+  after `append`, unchanged after `ignore`
+- Expected failure: `errorifexists` when `practice/write_modes_demo/`
+  already exists
 
 ### Next
 
@@ -329,12 +346,14 @@ default.
 ### Lesson flow
 
 Level 1 clear `/Volumes/rideshare_dev/processed/output_files/practice/`;
-Level 2 clear `/Volumes/rideshare_dev/processed/output_files/curated/`
-(Module 6 Parquet); Level 3 clear landing; Level 4 full teardown (drops
-managed tables including Module 7/8 `saveAsTable` outputs). In Level 4 the
-ADLS folder delete can fail with `LOCATION_OVERLAP` because the catalog
-managed storage sits inside it; the notebook then prints a manual Azure
-Portal delete step.
+Level 2 clear all folders under
+`/Volumes/rideshare_dev/processed/output_files/curated/` (re-run Module 6
+onward to rebuild); Level 3 clear landing; Level 4 full teardown: clear
+volume files, `DROP CATALOG rideshare_dev CASCADE` (drops managed tables
+including Module 7/8 `saveAsTable` outputs), delete the ADLS project
+folder, then `DROP EXTERNAL LOCATION el_rideshare_dev FORCE`. If the ADLS
+folder delete fails, the notebook prints a manual Azure Portal delete
+step.
 
 ### Expected state
 
@@ -343,7 +362,7 @@ behind. It removes objects created by this module and later writes.
 
 ### Boundaries
 
-Level 2 deletes Module 6 curated Parquet. Level 4 drops the catalog and
+Level 2 deletes all curated folders. Level 4 drops the catalog and
 managed tables (including Module 7/8 `saveAsTable` outputs). Flags stay off
 until the learner intends that blast radius.
 
@@ -357,10 +376,12 @@ workflow that invokes this notebook).
 - Unity Catalog: **`CREATE CATALOG`** and **`CREATE EXTERNAL LOCATION`** on the
   metastore; **`CREATE EXTERNAL LOCATION`** on the storage credential in the
   config cell; **`CREATE SCHEMA`**, **`CREATE VOLUME`**, and read/write course
-  volumes under `rideshare_dev` after creation
+  volumes under `rideshare_dev` after creation; **`CREATE TABLE`** on
+  **`rideshare_dev.processed`** (`07 - Write Patterns and Table Preview.py`
+  creates `trip_time_preview` and `zone_demo`)
 - Workspace: **`CAN ATTACH TO`** (or **`CAN RESTART`**) on the compute used here
-- Azure RBAC: roles on **your** storage account for the access connector behind
-  your storage credential (including File Events–related roles when testing
-  the external location — see `01 - Unity Catalog Volumes and Data Landing.py`
-  troubleshooting)
+- Azure RBAC: the required permissions on **your** storage account for the
+  access connector behind your storage credential. This lab doesn't use File
+  Events, so its File Events Read check in Test connection does not need to
+  succeed
 - Storage credential: must already exist; this module does not create it

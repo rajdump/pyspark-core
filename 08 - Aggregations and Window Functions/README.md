@@ -15,7 +15,8 @@ By the end of this module, you'll be able to:
 - Choose whether to filter input rows (`WHERE`) or aggregated groups (`HAVING`)
 - Use advanced aggregates and pivoting to summarize and reshape data
 - Build windows for ranking, running calculations, and row-to-row comparisons
-- Control NULL sort placement with **`nullsFirst` / `nullsLast`**
+- Control NULL sort placement with **`asc_nulls_last` / `desc_nulls_first` /
+  `desc_nulls_last`**
 - Select **Top-N per group** (including tie-selection policy) and draw
   reproducible samples with **`sample`** / **`sampleBy`** / **`randomSplit`**
 - Apply the module patterns in `11 - Build KPI Tables.py` to write three
@@ -34,13 +35,13 @@ Complete Module 7 notebooks **`01`–`07`**. You need:
 `trip_driver_assignment` appears where a **1:M** grain (many trips per driver)
 makes a point that trip grain cannot. `01 - GroupBy and Basic Aggregations.py`
 loads `trip_enriched` and summarizes it by `service_type`.
-`02 - NULL Handling in Aggregations.py` owns the inherited-NULL map; later
-notebooks load without re-describing it.
+`02 - NULL Handling in Aggregations.py` teaches how inherited NULLs affect
+aggregates; later notebooks name only the NULLs their example needs.
 
 Also recall: Module 3 NULL / `F.coalesce`; Module 4 wide/`Exchange` stages;
 Module 7 `02 - Join Cardinality, NULL Keys, and Cross Joins.py` (grain and key
-profiling). `Window` + `row_number` dedup is introduced in **06**; Top-N
-reuses the pattern in **09**.
+profiling). `Window` + `row_number` ranking and Top-N filtering are
+introduced in **06**; **09** adds tie handling and NULL placement.
 
 Does **not** read `/Volumes/rideshare_dev/processed/output_files/practice/`
 or Module 6 `/Volumes/rideshare_dev/processed/output_files/curated/` — the
@@ -128,9 +129,12 @@ Basic `groupBy()` syntax and aggregate functions on one key — no write.
 
 ### Lesson flow
 
-Output grain (`distinct().count()` predicts, `groupBy().count()` confirms);
-`groupBy().agg()` with multiple aggregates + aliasing; `countDistinct` on a
-non-NULL column; bare non-key column is not allowed (window → **06**).
+Output grain by `service_type` (`distinct().count()` predicts,
+`groupBy().count()` confirms); `groupBy().agg()` without and with `alias`
+(`count`, `sum`, rounded `avg`, `min` / `max`); `count("*")` vs
+`countDistinct("pickup_zone")` per service type. Equivalent SQL shown in
+markdown. Grouped results hold only grouping keys and aggregates, not
+non-grouped columns such as `trip_id` (key takeaway, no failing cell).
 
 ### Expected state
 
@@ -160,10 +164,12 @@ How NULL values and NULL keys change aggregate results — no write.
 
 ### Lesson flow
 
-Inherited NULLs in `trip_enriched`; three counts (`count("*")`,
-`count(column)`, `countDistinct`); NULL key group vs `countDistinct` on
-`payment_method`; `sum` / `avg` / `min` / `max` skip NULLs; `avg` 104 vs 106
-denominator; `F.coalesce` when NULL means zero; all-NULL group returns NULL.
+Three counts (`count("*")`, `count(column)`, `countDistinct`) across
+columns, then per `service_type`; NULL key group vs `countDistinct` on
+`payment_method` (6 groups vs 5; `unknown` ≠ `NULL`); `sum` / `avg` skip
+NULL tips (`avg` vs `sum / count("*")`); `F.coalesce` to zero; small
+handmade DataFrame where both `cash` fares are NULL → `sum` / `avg` /
+`min` / `max` return NULL.
 
 ### Expected state
 
@@ -215,19 +221,21 @@ profile story — no write.
 - Collect grouped values into an array, keeping duplicates, with
   `collect_list()`
 - Collect distinct grouped values into an array with `collect_set()`
+- Sort a collected array with `sort_array()`
 - Count distinct combinations of values across columns with `countDistinct()`
 
 ### Lesson flow
 
-`collect_list` on driver service types (one value per trip, repeats retained);
-`collect_set` on driver service types (each type once); `sort_array` applied to
-both to produce consistent, comparable arrays; two-column `countDistinct` on
-pickup-to-drop-off routes per driver.
+Drivers **D001** and **D002**: `collect_list` on service types (repeats
+kept); `collect_set` (each type once; neither guarantees order);
+`sort_array` on both; two-column `countDistinct` on pickup/drop-off
+location IDs across all assignments.
 
 ### Expected state
 
 - Input: `trip_driver_assignment`
 - Output: none (no write)
+- Important values: 100 assignments, **91** distinct routes
 
 ### Next
 
@@ -237,20 +245,27 @@ pickup-to-drop-off routes per driver.
 
 ### Context
 
-Reshape grouped results with `pivot`.
+Reshape borough × service type trip counts with `pivot` — no write.
 
 ### Learning objectives
 
-- Use pivoting to summarize and reshape data
+- Turn the values of a column into separate columns with `pivot()`
+- Choose a column that is suitable to pivot
+- Understand when pivoting is useful and when it should be avoided
 
 ### Lesson flow
 
-Multi-column grouping (one row per observed pair); `pivot` + explicit values.
+`groupBy("pickup_borough", "service_type")` count; `groupBy` borough +
+`pivot("service_type", service_types)` with an explicit value list
+(equivalent SQL `PIVOT` in markdown); `NULL` cell = combination
+absent, not 0; distinct count of `service_type` vs `trip_id` to show which
+column is suitable to pivot.
 
 ### Expected state
 
 - Input: `trip_enriched`
 - Output: none (no write)
+- Expected rows: **18** borough × service type combinations
 
 ### Next
 
@@ -260,21 +275,27 @@ Multi-column grouping (one row per observed pair); `pivot` + explicit values.
 
 ### Context
 
-Windows preserve input rows — contrast with `groupBy`.
+Windows preserve input rows — contrast with `groupBy`. Drivers **D001** and
+**D010** only (17 assignments).
 
 ### Learning objectives
 
-- Build windows for ranking and partition-only aggregates
-- Preview Top-2 filter-after-rank (full Top-N → **09**)
+- Compare `groupBy().agg()` with window aggregations
+- Rank rows within each group with `row_number()`, `rank()`, and
+  `dense_rank()`
+- Filter ranked rows to select the top rows from each group
 
 ### Lesson flow
 
-`groupBy` vs `Window`; partition-only aggregates; ranking-API ties; Top-2
-filter-after-rank preview → **09**.
+Per-driver trip count, total distance, and average distance with
+`groupBy().agg()` vs `Window.partitionBy("driver_id")` (equivalent SQL in
+markdown); rank trips by `trip_distance_miles` desc with `row_number` /
+`rank` / `dense_rank`; keep the four longest trips per driver by filtering
+each rank column `<= 4` (ties at the cutoff → **09**).
 
 ### Expected state
 
-- Input: `trip_enriched`, `trip_driver_assignment`
+- Input: `trip_driver_assignment`
 - Output: none (no write)
 
 ### Next
@@ -285,22 +306,35 @@ filter-after-rank preview → **09**.
 
 ### Context
 
-Ordered frames: running totals and `first_value` / `last_value`. May first
-aggregate to daily grain, then window over that.
+Ordered frames: running totals and `first_value` / `last_value` on a
+9-row sample — **Brooklyn** and **Manhattan** trips on `2026-03-01` and
+`2026-03-02` (2 Brooklyn, 7 Manhattan).
 
 ### Learning objectives
 
-- Build windows for running calculations and partition edge values
+- Calculate a running total with
+  `rowsBetween(Window.unboundedPreceding, Window.currentRow)`
+- Explain why an `orderBy()` window without `rowsBetween()` gives tied rows
+  the same total
+- Read the first and last fare with `first_value()`, `last_value()`, and
+  `Window.unboundedFollowing`
 
 ### Lesson flow
 
-Default `RANGE` vs explicit `ROWS`; ordered `first_value` / `last_value`;
-daily running totals.
+Partition-only borough total fare; running `base_fare_amount` ordered by
+`trip_date`, `hour_of_day`, `trip_id` (default frame and explicit `ROWS` give
+the same result because the order is unique); order by `trip_date` only →
+default `RANGE` frame gives tied dates the same total; `ROWS` with
+date-only order vs unique order (tied rows have no fixed order);
+`first_value` / `last_value` with a frame ending at `currentRow` vs
+`unboundedFollowing`.
 
 ### Expected state
 
 - Input: `trip_enriched`
 - Output: none (no write)
+- Important values: with the default `RANGE` frame, all Manhattan trips on
+  `2026-03-01` show **95.20**
 
 ### Next
 
@@ -315,11 +349,17 @@ Row-to-row comparisons across an ordered window using `lag()` and `lead()`.
 ### Learning objectives
 
 - Compare adjacent rows using `lag()` and `lead()`
+- Explain how `orderBy()` determines which rows `lag()` and `lead()` access
+- Handle the `NULL` returned for the first row (`lag()`) and the last row
+  (`lead()`)
 
 ### Lesson flow
 
-`lag()` and `lead()` on the 14-day daily summary; day-over-day difference;
-`NULL` boundary rows and row-offset vs calendar-day behavior.
+Drop NULL-`trip_date` trips **101–106**, then daily `trip_count` and
+`daily_base_fare` (14 days); `lag()` / `lead()` over
+`Window.orderBy("trip_date")`;
+`daily_change_in_revenue` = current − previous; `NULL` on the first row
+(`lag`) and last row (`lead`); offsets are row positions.
 
 ### Expected state
 
@@ -339,13 +379,17 @@ Top-N per group and NULL sort placement.
 ### Learning objectives
 
 - Select Top-N per group (including tie-selection policy)
-- Control NULL sort placement with `nullsFirst` / `nullsLast`
+- Control NULL sort placement with `asc_nulls_last()`, `desc_nulls_first()`,
+  and `desc_nulls_last()`
 
 ### Lesson flow
 
-Top-N per group (`row_number` + filter; extends **06** Top-2); Top-N
-selection policy (`row_number <= N` vs `rank <= N`, secondary sort);
-`nullsFirst` / `nullsLast` (standalone sort placement).
+Top-2 longest trips per `service_type` (`row_number` + filter); `SHARED`
+trips **20** and **96** tie at **8.87** miles — Top-1 with
+`row_number() <= 1` vs `rank() <= 1`, then `trip_id` tie-breaker; NULL
+placement on `STANDARD` (NULL distance: trips **103**, **105**, **106**)
+with `asc()`, `asc_nulls_last()`, `desc_nulls_last()`, and
+`desc_nulls_first()`.
 
 ### Expected state
 
@@ -364,13 +408,19 @@ Draw reproducible subsets of rows with `sample`, `sampleBy`, and `randomSplit` �
 
 ### Learning objectives
 
-- Draw reproducible samples with `sample` / `sampleBy` / `randomSplit`
+- Select a random portion of rows with `sample()`
+- Select a different portion from each group with `sampleBy()`; groups you
+  don't list are left out
+- Divide a DataFrame into non-overlapping parts with `randomSplit()`
+- Use a `seed` to get the same random rows on rerun
 
 ### Lesson flow
 
-`sample` with approximate fraction and seed reproducibility; `sampleBy`
-stratified by `service_type` (omitted keys receive fraction 0); `randomSplit`
-into weighted subsets with a seed.
+`sample` (`fraction=0.1`, `seed=42`; same input and seed give the same rows
+in this lab);
+`sampleBy` by `service_type` (`STANDARD` 0.2, `SHARED` 0.3, `PREMIUM` 0.3,
+`XL` 0.5; omitted `UNKNOWN` gets fraction 0); `randomSplit([0.7, 0.3],
+seed=42)`. Counts are approximate.
 
 ### Expected state
 
@@ -385,7 +435,7 @@ into weighted subsets with a seed.
 
 ### Context
 
-Write-only: three managed `kpi_*` Delta tables for Module 9.
+Write three managed `kpi_*` Delta tables for Module 9.
 
 ### Learning objectives
 
@@ -393,8 +443,11 @@ Write-only: three managed `kpi_*` Delta tables for Module 9.
 
 ### Lesson flow
 
-Write-only: three managed `kpi_*` Delta tables (`saveAsTable`). Formulas:
-see Shared paths and assets.
+Check source counts (106 / 100); for each table: prepare (drop NULL
+`trip_date` for daily) → aggregate → preview → `.mode("overwrite")
+.saveAsTable(...)` → read back and check the row count (14 / 20 / 12).
+Driver rank uses an unpartitioned window (warning expected; 12 rows).
+Formulas: see Shared paths and assets.
 
 ### Expected state
 
@@ -404,7 +457,8 @@ see Shared paths and assets.
 
 ### Next
 
-Module 9 — Spark SQL and DataFrame Interoperability.
+Module 9 — Spark SQL and DataFrame Interoperability
+(`01 - Dual API Foundations and When to Choose`).
 
 ## Minimum privileges required
 

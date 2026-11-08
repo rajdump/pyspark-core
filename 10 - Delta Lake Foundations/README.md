@@ -12,9 +12,10 @@ By the end of this module, you'll be able to:
 
 - Show why a one-row fare correction is a full Parquet rewrite, and apply the
   same correction as a Delta `UPDATE` that records the change in `_delta_log`
-- Walk `_delta_log` commit by commit (`protocol` / `metaData` / `commitInfo` /
-  `add` / `remove`), reconstruct the current snapshot, and read
-  `DESCRIBE HISTORY`
+- Explore `_delta_log` commit by commit, identify its actions (`protocol` /
+  `metaData` / `commitInfo` / `add` / `remove`), reconstruct the current
+  snapshot from `add` / `remove`, and read `DESCRIBE HISTORY` (`version`,
+  `timestamp`, `operation`, `operationMetrics`)
 - Contrast managed and external Unity Catalog tables on who chooses the
   storage location, what `DROP TABLE` does to the data, and how an external
   table is registered again from its existing files
@@ -113,16 +114,19 @@ then the same correction as a Delta `UPDATE`.
 Isolated `fare_correction_parquet/` vs `fare_correction_delta/` (do not
 touch `fare_log_delta/`). Write 4 Parquet rows (1003 tip **6.00**, no
 `_delta_log`) → business need (1003 → **10.00**, keep **4** rows) → Parquet
-read/`when`/overwrite → Parquet limits (no transactional `UPDATE`; failed
-writes can leave a bad folder) → same original rows as Delta (DV off) → path
-`UPDATE` → verify → `ls` leftover files + `_delta_log` (do **not** open JSON;
-do **not** name `add`/`remove`). Note: Volume folders so `ls` works; managed
-tables such as `trip_enriched` are also Delta under `abfss://`.
+read/`when`/overwrite (not transactional; a failed write can leave a bad
+folder) → `UPDATE` on the Parquet path fails → same original rows as Delta
+(DV off) → path `UPDATE` → verify → `ls` leftover files + `_delta_log`
+(do **not** open JSON; do **not** name `add`/`remove`). Note: Volume
+folders so `ls` works; managed tables such as `trip_enriched` are also
+Delta, but Unity Catalog manages their storage locations.
 
 ### Expected state
 
 - Output: `fare_correction_parquet/`, `fare_correction_delta/`
 - Expected rows: **4** after the worked `UPDATE` (1003 tip **10.00**)
+- Expected failure: `UPDATE` on the Parquet path (Parquet has no row-level
+  `UPDATE`)
 
 ### Boundaries
 
@@ -141,19 +145,25 @@ Walk `_delta_log` commit by commit on a Volume folder — no catalog table.
 
 ### Learning objectives
 
-- Walk `_delta_log` commit by commit (`protocol` / `metaData` /
-  `commitInfo` / `add` / `remove`), reconstruct the current snapshot, and
-  read `DESCRIBE HISTORY`
+- Explore the `_delta_log` folder and its numbered JSON log files
+- Identify the actions in a log file: `protocol`, `metaData`, `commitInfo`,
+  `add`, and `remove`
+- Reconstruct the current snapshot by replaying `add` / `remove` and compare
+  it with the files in the folder
+- Use `DESCRIBE HISTORY` to inspect `version`, `timestamp`, `operation`, and
+  `operationMetrics`
 
 ### Lesson flow
 
 Create Volume folder `fare_log_delta/` (empty DataFrameWriter `.save`, empty
-v0). Walk commits: v0 empty (`protocol`/`metaData`/`commitInfo`, typically no
-data `.parquet`, Delta read **0**) → v1 `add` **1001–1003** from
-`trips_extract` (**3**) → v2 `add` **1004** (**4**) → v3 `UPDATE` 1003
-`remove`+`add` (**4**, leftover file may remain) → v4 `DELETE` **1002**
-`remove`+`add` (**3**). Replay add/remove vs `ls` (snapshot ≠ leftover
-files). `DESCRIBE HISTORY` on the path. Stop before time travel.
+v0; deletion vectors off, optimized writes on). Read each commit's JSON with
+`spark.read.json`. Walk commits: v0 empty (`protocol` / `metaData` /
+`commitInfo`, typically no data `.parquet`, Delta read **0**) → v1 `add`
+**1001–1003** from `trips_extract` (**3**) → v2 `add` **1004** (**4**) →
+v3 `UPDATE` 1003 `remove`+`add` (**4**, leftover file may remain) → v4
+`DELETE` **1002** `remove`+`add` (**3**). Replay add/remove vs `ls`
+(snapshot ≠ leftover files). `DESCRIBE HISTORY` on the path. Stop before
+time travel.
 
 ### Expected state
 
@@ -207,7 +217,7 @@ registered; managed data is marked for deletion; external files remain) →
 - Output: `rideshare_dev.processed.fare_managed_lab` is absent after `DROP`;
   `rideshare_dev.processed.fare_external_lab` is registered again at
   `{url}/external-tables/fare_external_lab`
-- Expected rows: empty CREATE **0**; after INSERT **4**; after external
+- Expected rows: after INSERT **4**; after external
   re-register **4**
 
 ### Boundaries

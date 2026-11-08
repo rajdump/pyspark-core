@@ -12,13 +12,13 @@ By the end of this module, you'll be able to:
 - Choose among direct `%sql`, `spark.table`, `spark.sql`→DataFrame, and
   DF→`createOrReplaceTempView` for a given task
 - Write SQL joins with qualified aliases, `CASE WHEN`, `COALESCE`,
-  `GROUP BY`, and `HAVING` (including compound predicates)
+  `GROUP BY`, `HAVING`, and `NOT EXISTS`
 - Reshape with SQL `PIVOT` / `UNPIVOT` and contrast SQL `TABLESAMPLE` with
   seeded DataFrame sampling
 - Rank and filter with window `OVER` + `QUALIFY`, and compute running
   totals / `LAG` on daily KPI grain
-- Compose multi-step logic with CTEs and safe named `:params` (not
-  f-string SQL)
+- Compose multi-step logic with CTEs and named `:params` passed through
+  `args` (not pasted into the query text)
 - Rebuild the three Module 8 KPI calculations in Spark SQL
 
 ## Prerequisites
@@ -51,7 +51,10 @@ Module 8 [`README.md`](../08%20-%20Aggregations%20and%20Window%20Functions/READM
 | Role | Location |
 |---|---|
 | Reads | Unity Catalog managed tables listed above |
-| Writes | **None** to managed tables — session temp views only (`03 - SQL Pivot, Unpivot, and Sampling.py`) |
+| Writes | **None** to managed tables — session temp views only (below) |
+
+Session temp views: `01 - Dual API Foundations and When to Choose.py` and
+`03 - SQL Pivot, Unpivot, and Sampling.py`.
 
 `06 - End-to-End SQL Pipeline.py` calculates the same three Module 8 KPIs
 in Spark SQL from `trip_enriched` and `trip_driver_assignment`. It only
@@ -76,17 +79,18 @@ No `GROUP BY`.
 
 ### Lesson flow
 
-UC `%sql` + `spark.table`; `spark.sql`→DF; row-level `CASE` →
-`tip_amount_band` (≠ Module 6 percent `tip_band`); DF→temp view;
-when-to-choose table. **No `GROUP BY`.** Locked bands: zero 26 / low 40 /
-medium 20 / high 18 / no_data 2.
+`%sql` on the UC table (`LIMIT 5`, `SHOW TABLES`, `DESCRIBE TABLE`); same
+query with `spark.table` + `select` / `limit`; `spark.sql`→DF keeping
+non-NULL tips (**104**); `%sql` `CASE WHEN` → `tip_amount_band` (≠ Module 6
+percent `tip_band`); same column with `F.when`, then
+`createOrReplaceTempView("trip_tip_band")` and `%sql`; when-to-choose
+table. **No `GROUP BY`.**
 
 ### Expected state
 
 - Input: `trip_enriched`
-- Output: none to managed tables
-- Expected rows: locked bands zero 26 / low 40 / medium 20 / high 18 /
-  no_data 2
+- Output: session temp view `trip_tip_band` only
+- Expected rows: non-NULL tips **104**
 
 ### Next
 
@@ -96,26 +100,35 @@ medium 20 / high 18 / no_data 2.
 
 ### Context
 
-Layered SQL: projection through `HAVING`, including a deliberate ambiguous
-reference.
+Build one SQL query step by step: projection through `HAVING`, including a
+deliberate ambiguous reference, then `NOT EXISTS`.
 
 ### Learning objectives
 
-- Write SQL joins with qualified aliases, `CASE WHEN`, `COALESCE`,
-  `GROUP BY`, and `HAVING` (including compound predicates)
+- Add calculated columns with `CASE WHEN` and `COALESCE`
+- Join two tables and qualify column names with table aliases
+- Summarize rows with `GROUP BY` and filter groups with `HAVING`
+- Find rows with no match using `NOT EXISTS`
 
 ### Lesson flow
 
-Layered arc: projection → service `tier` CASE → `COALESCE` → JOIN
-(deliberate `AMBIGUOUS_REFERENCE` then fix) → first `GROUP BY` → `HAVING`.
-Side path: `NOT EXISTS` undriven (**6**). After JOIN: high 15 / standard 64 /
-other 21.
+Projection → service `tier` `CASE` (`PREMIUM` high; `STANDARD` / `XL`
+standard; else other) → `COALESCE(tip_amount, 0)` as `safe_tip` →
+`INNER JOIN` `trip_driver_assignment` (deliberate `AMBIGUOUS_REFERENCE` on
+`service_type`, then fix with `t.` aliases) → `GROUP BY tier` →
+`HAVING total_base_fare > 500` → `NOT EXISTS` trips with no driver
+(`LEFT ANTI JOIN` mentioned).
 
 ### Expected state
 
 - Input: `trip_enriched`, `trip_driver_assignment`
 - Output: none to managed tables
-- Expected rows: undriven **6**; after JOIN high 15 / standard 64 / other 21
+- Expected rows: projection **106**; after JOIN **100**; `GROUP BY` **3**;
+  after `HAVING` **2**; no driver **6** (trips 101–106)
+- Important values: tier trip counts high 15 / standard 64 / other 21;
+  `other` (308.68) is removed by `HAVING`
+- Expected failure: unqualified `service_type` after the join
+  (`AMBIGUOUS_REFERENCE`)
 
 ### Next
 
@@ -134,15 +147,20 @@ SQL `PIVOT` / `UNPIVOT` and a brief `TABLESAMPLE` contrast.
 
 ### Lesson flow
 
-Borough×service counts (**18**) → `PIVOT` service columns → `COALESCE` zeros
-+ SQL `TEMP VIEW` → `UNPIVOT` back to rows; brief non-deterministic
-`TABLESAMPLE`.
+Borough×service counts (**18**) → `PIVOT` five listed service types (**5**
+borough rows; missing combination = `NULL`) → `COALESCE` zeros in SQL
+`CREATE OR REPLACE TEMP VIEW borough_service_wide` → `UNPIVOT` back to rows
+(**25**; zeros kept, `NULL`s would be excluded by default) →
+`TABLESAMPLE (25 PERCENT)` without a seed; `REPEATABLE (seed)` and PySpark
+`.sample(seed=...)` / `.fillna` / `.unpivot` contrasts in Key Takeaways.
 
 ### Expected state
 
 - Input: `trip_enriched`
-- Output: session temp view only (not a managed-table write)
-- Expected rows: borough×service counts **18**
+- Output: session temp view `borough_service_wide` only (not a
+  managed-table write)
+- Expected rows: borough×service counts **18**; `PIVOT` **5**; `UNPIVOT`
+  **25**
 
 ### Next
 
@@ -161,14 +179,19 @@ Window `OVER` + `QUALIFY`, and running totals / `LAG` on daily KPI grain.
 
 ### Lesson flow
 
-Part 1: `ROW_NUMBER` + `QUALIFY` Top-2 by tip (**9** rows) + subquery
-equivalent. Part 2: running distance + `LAG` + direction `CASE`.
+Part 1: `ROW_NUMBER` zones by `total_tip` within each borough → `QUALIFY`
+Top-2 (Staten Island has one zone) → subquery + `WHERE` equivalent. Part 2
+on daily grain: running `total_distance_miles` with `ROWS BETWEEN UNBOUNDED
+PRECEDING AND CURRENT ROW` → `LAG` and `distance_change` → direction
+`CASE` (`n/a` on the first day, then up / down / flat).
 
 ### Expected state
 
 - Input: `kpi_zone_performance`, `kpi_daily_trip_summary`
 - Output: none to managed tables
-- Expected rows: Top-2 by tip **9**
+- Expected rows: ranked zones **20**; Top-2 by tip **9** (subquery
+  version: same **9**); daily rows **14**
+- Important values: final `running_distance` **793.20**
 
 ### Next
 
@@ -178,22 +201,30 @@ equivalent. Part 2: running distance + `LAG` + direction `CASE`.
 
 ### Context
 
-CTEs and safe named `:params` — not f-string SQL.
+CTEs and named `:params` — values passed as parameters, not pasted into the
+query text.
 
 ### Learning objectives
 
-- Compose multi-step logic with CTEs and safe named `:params` (not f-string
-  SQL)
+- Name a query step with a CTE (`WITH ... AS`)
+- Combine several CTEs in one query
+- Pass values into SQL with named parameters such as `:borough`
+- Use CTEs and named parameters together
 
 ### Lesson flow
 
-Single CTE → multi-CTE tip-share → nested-subquery contrast → `:borough`
-params (anti f-string) → CTE + params.
+Single CTE `borough_tips` (**5** boroughs) → two CTEs (`borough_tips`,
+`fleet_total`) for each borough's tip share (**5**) → same query with
+nested subqueries → nested-subquery version with `:borough` via
+`spark.sql(..., args=...)`, run for Manhattan and Queens → CTE version
+with the same parameter.
 
 ### Expected state
 
 - Input: `trip_enriched`
 - Output: none to managed tables
+- Expected rows: **5** per borough query; parameter runs **1** each
+- Important values: tip share Manhattan **43.7%**, Queens **11.2%**
 
 ### Next
 
@@ -212,10 +243,11 @@ Queries only.
 
 ### Lesson flow
 
-Daily summary: drop NULL `trip_date` (**100** rows), then `GROUP BY
-trip_date` (**14**). Zone summary: group by pickup zone, then add
-`tip_percent_of_base` (**20**, all **106** trips). Driver summary: CTE
-`driver_agg` (**12**), then `DENSE_RANK` by total distance. Does not write
+Check source counts (106 / 100). Daily summary: drop NULL `trip_date`
+(**100** rows), then `GROUP BY trip_date` (**14**). Zone summary: group by
+pickup zone with counts and sums, then add `tip_percent_of_base` `CASE` and
+averages (**20**, all **106** trips). Driver summary: CTE `driver_agg`
+(**12**), then `DENSE_RANK` by total distance. Does not write
 the Module 8 `kpi_*` tables. Formulas: Module 8 Shared paths and assets.
 
 ### Expected state
@@ -228,7 +260,7 @@ the Module 8 `kpi_*` tables. Formulas: Module 8 Shared paths and assets.
 
 ### Next
 
-Module 10 — Delta Lake Foundations.
+Module 10 — Delta Lake Foundations (`01 - Parquet Rewrite vs Delta UPDATE`).
 
 ## Minimum privileges required
 
@@ -240,7 +272,8 @@ Module 10 — Delta Lake Foundations.
     - `rideshare_dev.processed.trip_driver_assignment`
     - `rideshare_dev.processed.kpi_daily_trip_summary`
     - `rideshare_dev.processed.kpi_zone_performance`
-  - Session **`CREATE OR REPLACE TEMP VIEW`** is allowed
-    (`03 - SQL Pivot, Unpivot, and Sampling.py`); that is not schema/table
+  - Session temp views are allowed
+    (`01 - Dual API Foundations and When to Choose.py`,
+    `03 - SQL Pivot, Unpivot, and Sampling.py`); that is not schema/table
     DDL on `rideshare_dev.processed`
 - Workspace: **`CAN ATTACH TO`** (or **`CAN RESTART`**) on the compute used here

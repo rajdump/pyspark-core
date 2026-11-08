@@ -17,7 +17,7 @@ By the end of this module, you'll be able to:
 - Profile keys (`rows`, `countDistinct`, nulls) before joining, explain
   why `NULL` keys do not match (`NULL = NULL` is not true), and use
   **`eqNullSafe`** when `NULL` keys must match
-- Explain **`crossJoin`** and an always-true join condition
+- Explain **`crossJoin`**
 - Compare a Sort-Merge Join with a Broadcast Hash Join, and use
   **`F.broadcast`** on a small zone lookup
 - Use **`left_semi` / `left_anti`**, and contrast anti-join with **`subtract()`**
@@ -100,8 +100,8 @@ skill-building only (no write).
 
 ### Lesson flow
 
-Two constructed frames with `drivers_flat` columns: `driver_trips`
-(D001/8, D002/4) and `driver_trip_details` (D001/8, D002/5).
+Two constructed frames: `driver_trips` (D001/8, D002/4; `driver_name`)
+and `driver_trip_details` (D001/8, D002/5; `service_type`).
 Single-column join on `trip_id` in string and Boolean form → 1 row each;
 multi-column join on `driver_id` + `trip_id` in list and Boolean form →
 1 row each; inner / left / right / full on the list form → 1, 2, 2, 3 rows.
@@ -194,16 +194,22 @@ with `F.broadcast`; reset the broadcast settings.
 
 - Use `left_semi` / `left_anti`, and contrast anti-join with `subtract()`
   (bridge to **06**)
+- Confirm that `left_semi` + `left_anti` row counts equal the left row count
 
 ### Lesson flow
 
-`left_semi` / `left_anti` (trip 106 on anti); reverse anti; bridge to
-**`subtract()`** in **06**.
+`left_semi`; compare with an inner join (same rows, different columns);
+`left_anti`; semi + anti = left row count; `subtract()` on `trip_id`
+(columns returned and duplicate handling vs `left_anti`); bridge to
+**06**.
 
 ### Expected state
 
 - Input: curated `trip/` (106), curated `payment/` (105)
 - Output: none (no write)
+- Expected rows: `left_semi` **105**; inner join **105**; `left_anti`
+  **1** (trip 106); semi + anti **106**
+- Important values: inner join **22** columns vs `left_semi` **13**
 
 ### Next
 
@@ -222,13 +228,18 @@ Stack frames with `union` / `unionByName` — constructed frames only.
 
 ### Lesson flow
 
-`union` vs `unionByName`; column-order trap; `allowMissingColumns`; when
-`distinct()` after union.
+`morning` (trips 1–2) and `afternoon` (trips 3–4); `union` matches by
+position and keeps duplicates; column-order trap (swapped pickup/dropoff,
+no error); `unionByName` fixes it; missing column raises
+`AnalysisException`, then `allowMissingColumns=True` fills `NULL`; `union`
+with itself, then `distinct()`.
 
 ### Expected state
 
 - Input: constructed frames (no landing read)
 - Output: none (no write)
+- Expected failure: `unionByName` with a missing column and no
+  `allowMissingColumns` (`AnalysisException`; caught in the notebook)
 
 ### Next
 
@@ -247,8 +258,9 @@ Whole-row set ops on constructed frames.
 
 ### Lesson flow
 
-Constructed frames with repeated rows (trips 8, 9, and 10); `intersect` vs
-`intersectAll`; `subtract` vs `exceptAll`.
+Constructed `left_df` (8, 8, 9, 9, 10) and `right_df` (8, 8, 9); columns
+match by position; `intersect` vs `intersectAll`; `subtract` vs
+`exceptAll`.
 
 ### Expected state
 
