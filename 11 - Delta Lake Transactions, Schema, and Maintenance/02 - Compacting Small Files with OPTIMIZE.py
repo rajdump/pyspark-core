@@ -7,8 +7,8 @@
 # MAGIC ## Learning objectives
 # MAGIC
 # MAGIC - Merge small files into larger files with `OPTIMIZE`.
-# MAGIC - See that each new `INSERT` creates a new small file.
-# MAGIC - See that `OPTIMIZE` merges only the new small files, not the files it already compacted.
+# MAGIC - See that each `INSERT` in this lab creates a new small file.
+# MAGIC - See that the second `OPTIMIZE` merges only the two new small files and leaves the larger files alone.
 # MAGIC - Remove the replaced files with `VACUUM`.
 
 # COMMAND ----------

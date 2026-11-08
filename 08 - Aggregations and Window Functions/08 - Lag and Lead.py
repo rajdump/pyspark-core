@@ -16,10 +16,10 @@
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Read the previous trip's fare with `lag()` and the next trip's fare with `lead()`.
-# MAGIC - Calculate the change in fare between consecutive trips.
+# MAGIC - Read the previous date's total with `lag()` and the next date's total with `lead()`.
+# MAGIC - Calculate the change in daily base fare since the previous date.
 # MAGIC - Explain how `orderBy()` determines which rows `lag()` and `lead()` access.
-# MAGIC - Handle the `null` returned for the first row (`lag()`) and the last row (`lead()`) in each partition.
+# MAGIC - Handle the `null` returned for the first row (`lag()`) and the last row (`lead()`).
 
 # COMMAND ----------
 
