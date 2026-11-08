@@ -39,7 +39,7 @@ In `rideshare_dev.processed`:
 - `driver_scd3`
 - `driver_scd2`
 
-Grain is in
+Locations are in
 [`docs/data/dataset-overview.md`](../docs/data/dataset-overview.md).
 
 ## Privileges

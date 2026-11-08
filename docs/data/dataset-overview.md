@@ -3,8 +3,8 @@
 Canonical contracts for the shared rideshare dataset: schemas, join keys, row
 counts, Volume paths, and Unity Catalog object names.
 
-Explainer: [`dataset-guide.md`](dataset-guide.md). Lesson design and
-privileges: each module `README.md`.
+Explainer: [`dataset-guide.md`](dataset-guide.md). Privileges: each module
+`README.md`.
 
 ## Core data model
 
@@ -296,14 +296,10 @@ Column formulas: `11 - Build KPI Tables.py` in that module.
 (session temp views only).
 [Module 9 README](../../09%20-%20Spark%20SQL%20and%20DataFrame%20Interoperability/README.md).
 
-Notebook **06** calculates the same three Module 8 KPIs in Spark SQL from
-the Module 7 tables. It only runs the queries.
-
 ### Module 10 — Delta Lake Foundations
 
 **Reads:** none of the pipeline tables. **Writes:** the lab objects below.
-[Module 10 README](../../10%20-%20Delta%20Lake%20Foundations/README.md)
-(extract, DDL, and cleanup).
+[Module 10 README](../../10%20-%20Delta%20Lake%20Foundations/README.md).
 
 | Object | Location |
 |---|---|
@@ -322,57 +318,28 @@ external-table rules are in [Path patterns](#path-patterns).
 ### Module 11 — Delta Lake Transactions, Schema, and Maintenance
 
 **Reads:** none of the pipeline tables. **Writes:** the lab objects below.
-[Module 11 README](../../11%20-%20Delta%20Lake%20Transactions%2C%20Schema%2C%20and%20Maintenance/README.md)
-(lab rows, DDL, mutations, copy, and cleanup).
+[Module 11 README](../../11%20-%20Delta%20Lake%20Transactions%2C%20Schema%2C%20and%20Maintenance/README.md).
 
 | Object | Location |
 |---|---|
 | `data/lab/fare_dv_lab.parquet` | Author workspace file (~300 MB). Gitignored — not on GitHub. Not in Module 5 landing. |
-| `rideshare_dev.processed.fare_dv_lab` | `{url}/external-tables/fare_dv_lab` — notebook **00** copies then `CONVERT TO DELTA`; notebook **01** registers the UC name; notebook **02** compacts small files with `OPTIMIZE` and `VACUUM` — **not** a Volume path |
+| `rideshare_dev.processed.fare_dv_lab` | `{url}/external-tables/fare_dv_lab` — **not** a Volume path |
 | `rideshare_dev.processed.fare_schema_lab` | Managed (no `LOCATION`) — notebook **03** |
 | `rideshare_dev.processed.fare_evolution_lab` | Managed (no `LOCATION`) — notebook **04** |
 | `rideshare_dev.processed.fare_widening_lab` | Managed (no `LOCATION`) — notebook **04** |
 
 ### Module 12 — MERGE and Slowly Changing Dimensions
 
-**Reads:** curated `drivers_flat` (Module 6). **Writes:** managed Delta in
-`rideshare_dev.processed` (`saveAsTable`).
+**Reads:** curated `drivers_flat` (Module 6). **Writes:** the lab objects below.
 [Module 12 README](../../12%20-%20MERGE%20and%20Slowly%20Changing%20Dimensions/README.md).
 
-`driver_base` is one row per `driver_id` — **12**, the same drivers as
-`kpi_driver_productivity`. Columns are `drivers_flat` without `trip_id`:
-
-```text
-driver_id string
-driver_name string
-license_number string
-vehicle_make string
-vehicle_model string
-vehicle_year long
-vehicle_body_type string
-```
-
-`driver_change_batch` has two rows and uses those columns plus
-`effective_from` date. D003's new vehicle is a scripted lab change: Honda,
-City, `2023`, Sedan, copied from D002's real row. The D012 row is copied
-from `driver_base`. Both rows include `effective_from` **2026-03-08**.
-Notebook **00** writes both tables.
-
-| Table | Grain | Notebook |
-|---|---|---|
-| `rideshare_dev.processed.driver_base` | One row per `driver_id` — **12** | **00** |
-| `rideshare_dev.processed.driver_change_batch` | D003's new vehicle and D012's current row | **00** |
-| `rideshare_dev.processed.driver_scd1` | One row per `driver_id`. Starts at **11**, ends at **12**. Same columns as `driver_base` | **01** |
-| `rideshare_dev.processed.driver_scd3` | One row per `driver_id`. Starts at **11**, ends at **12**. `driver_base` columns, then `previous_vehicle_model` string | **02** |
-| `rideshare_dev.processed.driver_scd2` | One row per driver version. Starts at **11**, ends at **13** versions with **12** current, and stays there after the rerun. `driver_base` columns, then `effective_from` date, `effective_to` date, `is_current` boolean | **03**, rerun in **04** |
-
-All five are managed (no `LOCATION`). `previous_vehicle_model` is only on
-`driver_scd3`. `effective_from`, `effective_to`, and `is_current` are only
-on `driver_scd2`.
-
-On `driver_scd2`, the starting rows have `effective_from` **2026-03-01**.
-D003's closed row gets `effective_to` **2026-03-08**; that end date is
-exclusive. Current rows have `effective_to` NULL.
+| Object | Location |
+|---|---|
+| `rideshare_dev.processed.driver_base` | Managed (no `LOCATION`) |
+| `rideshare_dev.processed.driver_change_batch` | Managed (no `LOCATION`) |
+| `rideshare_dev.processed.driver_scd1` | Managed (no `LOCATION`) |
+| `rideshare_dev.processed.driver_scd3` | Managed (no `LOCATION`) |
+| `rideshare_dev.processed.driver_scd2` | Managed (no `LOCATION`) |
 
 ## Unity Catalog platform reference
 
@@ -444,9 +411,9 @@ or `data/lab/`. Module 10 notebook **03** creates its external table in
 - Why the model looks this way, and why row counts / NULLs change —
   [`dataset-guide.md`](dataset-guide.md)
 - KPI column formulas — `08 - Aggregations and Window Functions/11 - Build KPI Tables.py`
-- Module 10 extract rows and lab DDL — Module 10 README
-- Module 11 notebook **03** schema lab and notebook **04** evolution labs —
-  Module 11 README; **00–02** DML is in those notebooks
+- Module 10 extract rows and lab DDL — the Module 10 notebooks
+- Module 11 notebook **03** schema lab, notebook **04** evolution labs, and
+  notebooks **00–02** DML — those notebooks
 - Module 12 `MERGE` logic — the Module 12 notebooks
 - Privileges — each module README
 - Medallion `bronze` / `silver` / `gold` — Modules 16–17
