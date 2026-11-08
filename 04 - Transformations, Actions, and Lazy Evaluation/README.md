@@ -3,9 +3,9 @@
 ## Purpose
 
 Understand Spark's lazy execution model on chains you already write.
-DataFrames build logical plans that run only when an action is called. The
-optimizer can rewrite that plan. Some transformations shuffle data between
-worker nodes, and others do not.
+DataFrames build logical plans that run only when an action is called, and
+the optimizer can rewrite that plan. Some transformations shuffle data
+between worker nodes, and others do not.
 
 ## What you'll learn
 
