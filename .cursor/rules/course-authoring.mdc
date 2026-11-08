@@ -11,11 +11,11 @@ You are editing a course README, a module README, or the course roadmap.
   from the author.
 - **Root `README.md`** — edit in place. Its own existing structure is the
   only structural source for that file.
-- **Numbered module `README.md`** — a learner page: purpose, prerequisites,
-  the notebooks in this module, tables used, and privileges. Not a lesson
-  design. Do not copy formulas, cell order, or expected row counts into it.
-  For folder or notebook naming, read [[Module folders]] and
-  [[Notebook files]] in `docs/standards/naming-conventions.md`.
+- **Numbered module `README.md`** — follow
+  `docs/standards/readme-authoring.md`. Do not copy formulas, cell order,
+  or row counts into it. For folder or notebook naming, read
+  [[Module folders]] and [[Notebook files]] in
+  `docs/standards/naming-conventions.md`.
 
 Automatic-write restrictions are owned by the [[Author-only writes]] section
 in `AGENTS.md`.

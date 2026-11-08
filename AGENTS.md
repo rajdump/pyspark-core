@@ -46,22 +46,21 @@ Each kind of fact has one owner. When two files disagree, the owner wins.
 - Schemas, paths, grain, and row counts: `docs/data/dataset-overview.md`
 - Formulas and lesson logic: the notebook that computes them
 - An approved mapping, when one exists: that module's `requirements/`
-- A module README is a learner page. It is not a fact source.
+- A module README is a learner page. It is not a fact source. Do not take
+  a name, path, grant, or count from it.
 
 Where to look:
 
 1. `COURSE_MODULES.md` — roadmap and module status
 2. `NN - Descriptive Title/*.py` — the notebooks are the lessons
-3. `NN - Descriptive Title/README.md` — purpose, what you'll learn, before
-   you start, notebooks, what you'll have at the end, and privileges
-4. `NN - Descriptive Title/requirements/` — approved BRDs and mappings, when
+3. `NN - Descriptive Title/requirements/` — approved BRDs and mappings, when
    present
-5. `docs/data/dataset-overview.md` — dataset schemas, join keys, paths, and
+4. `docs/data/dataset-overview.md` — dataset schemas, join keys, paths, and
    pipeline contracts
-6. `docs/standards/` — authoring policy and pedagogy. For a notebook, read
+5. `docs/standards/` — authoring policy and pedagogy. For a notebook, read
    `docs/standards/notebook-content-standard.md` and
    `docs/standards/coding-standards.md`.
-7. `to_dos/` and dated root notes — context only
+6. `to_dos/` and dated root notes — context only
 
 Outside that chain, the root `README.md` owns the learner overview and the
 technical baseline (runtime, Spark and Python versions, governance,

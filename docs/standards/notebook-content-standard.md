@@ -88,9 +88,6 @@ Compute, access-mode, source-path, cleanup-level, output-grain, and catalog
 notes belong on a post-opening setup or before-you-run `%md` cell, even
 when they only weaken a demonstration rather than hard-fail it.
 
-What README Expected state does and does not authorize in a notebook is
-owned by [[Notebook contracts]] in `docs/standards/readme-authoring.md`.
-
 ## Notebook-level structure
 
 Every learner notebook follows this shape:
@@ -213,16 +210,14 @@ Spark tour. Where relevant, name the production concern a topic addresses
 
 ## Where this applies
 
-- Module `README.md` learning-objective **tone and production framing**
-  only; structure and concrete facts — see
-  `docs/standards/readme-authoring.md`
 - Learner notebooks (markdown cells, comments)
+- The tone of **What you'll learn** on a module README. The headings
+  themselves are owned by `docs/standards/readme-authoring.md`.
 
 ## Does not cover
 
 - Code syntax and security — see `docs/standards/coding-standards.md`.
-- Module README structure and design-complete — see
-  `docs/standards/readme-authoring.md`.
+- Module README headings — see `docs/standards/readme-authoring.md`.
 - Minimum-privilege documentation — see
   `docs/standards/permissions-and-governance.md`.
 - Compute selection — see `docs/standards/compute-validation-policy.md`.
