@@ -1,8 +1,9 @@
 """Generate the RideEase fleet-system driver feeds from data/raw.
 
 Reads ``data/raw/xml/drivers.xml``, ``data/raw/csv/trip.csv`` and
-``data/raw/csv/trip_time.csv``. Writes daily driver files under
-``data/raw/rideease_fleet/``. Existing ``data/raw`` files are never changed.
+``data/raw/csv/trip_time.csv``. Writes daily driver feeds under
+``data/raw/rideease_fleet/drivers/`` (``incremental``, ``cdc``, ``full``) and
+``data/raw/rideease_fleet/assignments/``. Existing ``data/raw`` files are never changed.
 
 Each driver's starting home_zone_id is the pickup zone of their earliest trip.
 Phone numbers, status, audit timestamps, and the change events are scripted lab
@@ -71,9 +72,18 @@ def days():
         day += timedelta(days=1)
 
 
-def day_path(feed, prefix, day):
-    folder = OUT / feed / f"{day:%Y}" / f"{day:%m}" / f"{day:%d}"
-    return folder / f"{prefix}_{day:%Y%m%d}_{CUTOFF_HOUR:02d}00.csv"
+FEEDS = {
+    "drivers": ("drivers/incremental", "drivers"),
+    "drivers_cdc": ("drivers/cdc", "drivers_cdc"),
+    "drivers_full": ("drivers/full", "drivers_full"),
+    "assignments": ("assignments", "assignments"),
+}
+
+
+def day_path(feed, day):
+    folder, prefix = FEEDS[feed]
+    dated = OUT / folder / f"{day:%Y}" / f"{day:%m}" / f"{day:%d}"
+    return dated / f"{prefix}_{day:%Y%m%d}_{CUTOFF_HOUR:02d}00.csv"
 
 
 def write_csv(path, columns, rows):
@@ -219,19 +229,19 @@ def read_back(daily, cdc_by_day, full, assignments, trip_time):
     """Re-read every written file and compare it with what was generated."""
     written_pairs = []
     for day in days():
-        assert read_rows(day_path("drivers", "drivers", day)) == [
+        assert read_rows(day_path("drivers", day)) == [
             {k: str(v) for k, v in as_text(r, DRIVER_COLUMNS).items()} for r in daily[day]
         ], f"drivers file {day} differs after writing"
-        assert read_rows(day_path("drivers_cdc", "drivers_cdc", day)) == [
+        assert read_rows(day_path("drivers_cdc", day)) == [
             {k: str(v) for k, v in as_text(r, CDC_COLUMNS).items()} for r in cdc_by_day[day]
         ], f"drivers_cdc file {day} differs after writing"
-        for a in read_rows(day_path("assignments", "assignments", day)):
+        for a in read_rows(day_path("assignments", day)):
             assert trip_time[int(a["trip_id"])].date() == day, f"assignment in wrong file {day}"
             written_pairs.append((a["driver_id"], int(a["trip_id"])))
     expected_pairs = sorted((a["driver_id"], a["trip_id"]) for a in assignments)
     assert sorted(written_pairs) == expected_pairs, "assignment files do not match drivers.xml"
     for day, rows in full.items():
-        assert read_rows(day_path("drivers_full", "drivers_full", day)) == [
+        assert read_rows(day_path("drivers_full", day)) == [
             {k: str(v) for k, v in as_text(r, DRIVER_COLUMNS).items()} for r in rows
         ], f"drivers_full file {day} differs after writing"
 
@@ -260,19 +270,19 @@ def main():
 
     counts = []
     for day in days():
-        n_daily = write_csv(day_path("drivers", "drivers", day), DRIVER_COLUMNS,
+        n_daily = write_csv(day_path("drivers", day), DRIVER_COLUMNS,
                             [as_text(r, DRIVER_COLUMNS) for r in daily[day]])
-        n_cdc = write_csv(day_path("drivers_cdc", "drivers_cdc", day), CDC_COLUMNS,
+        n_cdc = write_csv(day_path("drivers_cdc", day), CDC_COLUMNS,
                           [as_text(r, CDC_COLUMNS) for r in cdc_by_day[day]])
         day_assign = sorted(
             (a for a in assignments if trip_time[a["trip_id"]].date() == day),
             key=lambda a: a["trip_id"],
         )
-        n_assign = write_csv(day_path("assignments", "assignments", day),
+        n_assign = write_csv(day_path("assignments", day),
                              ASSIGNMENT_COLUMNS, day_assign)
         counts.append((day, n_daily, n_cdc, n_assign))
     for day, rows in full.items():
-        write_csv(day_path("drivers_full", "drivers_full", day), DRIVER_COLUMNS,
+        write_csv(day_path("drivers_full", day), DRIVER_COLUMNS,
                   [as_text(r, DRIVER_COLUMNS) for r in rows])
 
     read_back(daily, cdc_by_day, full, assignments, trip_time)

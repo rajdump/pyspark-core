@@ -20,7 +20,7 @@ creating a second current row.
 
 - Finish Module 11 — Delta Lake Transactions, Schema, and Maintenance.
 - Run the notebooks from the course **Git folder**. Notebook `00` copies the
-  driver files from `data/raw/rideease_fleet/drivers/`.
+  driver files from `data/raw/rideease_fleet/drivers/incremental/`.
 - The `rideshare_dev.landing.source_files` Volume from Module 5 notebook `01`
   must exist.
 

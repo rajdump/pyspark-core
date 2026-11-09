@@ -104,27 +104,34 @@ reserved for fiction. All timestamps are UTC.
 
 ### Layout
 
+One driver dataset, sent three ways, plus the assignments:
+
 ```text
-data/raw/rideease_fleet/{feed}/{yyyy}/{mm}/{dd}/{feed}_{yyyymmdd}_2300.csv
+data/raw/rideease_fleet/
+├── drivers/
+│   ├── incremental/{yyyy}/{mm}/{dd}/drivers_{yyyymmdd}_2300.csv
+│   ├── cdc/{yyyy}/{mm}/{dd}/drivers_cdc_{yyyymmdd}_2300.csv
+│   └── full/{yyyy}/{mm}/{dd}/drivers_full_{yyyymmdd}_2300.csv
+└── assignments/{yyyy}/{mm}/{dd}/assignments_{yyyymmdd}_2300.csv
 ```
 
 | Feed | Contents | Files | Rows |
 |---|---|---:|---:|
-| `drivers` | Latest row per driver changed in the window | 14 (1–14 March) | **20** |
-| `drivers_cdc` | Every change, in order, with `op` / `change_seq` / `change_ts` | 14 | **22** (12 `I`, 9 `U`, 1 `D`) |
-| `drivers_full` | All drivers in the source as of the cutoff | 2 (7 and 14 March) | **23** (12 + 11) |
+| `drivers/incremental` | Latest row per driver changed in the window | 14 (1–14 March) | **20** |
+| `drivers/cdc` | Every change, in order, with `op` / `change_seq` / `change_ts` | 14 | **22** (12 `I`, 9 `U`, 1 `D`) |
+| `drivers/full` | All drivers in the source as of the cutoff | 2 (7 and 14 March) | **23** (12 + 11) |
 | `assignments` | `driver_id`, `trip_id` for trips in the window | 14 | **100** |
 
 Each file covers the window from the previous 23:00 UTC cutoff (exclusive) to
 its own 23:00 UTC cutoff (inclusive). Days without changes still get a
-header-only file. The 1 March `drivers` and `drivers_cdc` files are the
+header-only file. The 1 March `incremental` and `cdc` files are the
 initial load: their window has no lower bound, so `drivers_cdc_20260301` holds
-the February inserts. Each `drivers_full` file is a snapshot of the source at
+the February inserts. Each `full` file is a snapshot of the source at
 its own cutoff.
 
 ### Driver columns
 
-`drivers` and `drivers_full` have these 12 columns; `drivers_cdc` adds
+`incremental` and `full` files have these 12 columns; `cdc` files add
 `op` string (`I` / `U` / `D`), `change_seq` bigint (1–22, increasing across
 all files), and `change_ts` timestamp. A `D` row carries the last known
 values.
@@ -146,7 +153,7 @@ updated_at         timestamp  when the source record last changed
 
 ### Change events
 
-| Time (UTC) | Driver | Change | `drivers` | `drivers_cdc` |
+| Time (UTC) | Driver | Change | `incremental` | `cdc` |
 |---|---|---|---|---|
 | Feb 2026 | 11 drivers (all except D011) | Existing records | 1 March file (11) | 11 × `I` |
 | 5 Mar 08:00 | D011 | Joins (first trip 10:00) | ✓ | `I` |
@@ -165,14 +172,14 @@ Every assigned trip falls at a time when its driver existed and was `Active`.
 
 ### Feed limitations
 
-- `drivers` sends no deletion indicator. D004's deletion is visible only in
-  `drivers_cdc` or by comparing `drivers_full` snapshots.
-- `drivers` keeps only the latest row per driver per window. D002's two phone
-  changes on 7 March appear as one row; `drivers_cdc` keeps both.
+- `incremental` sends no deletion indicator. D004's deletion is visible only
+  in `cdc` or by comparing `full` snapshots.
+- `incremental` keeps only the latest row per driver per window. D002's two
+  phone changes on 7 March appear as one row; `cdc` keeps both.
 
 ### Lab assumptions
 
-- A change takes effect at `updated_at`; a `drivers_cdc` `D` takes effect at
+- A change takes effect at `updated_at`; a `cdc` `D` takes effect at
   `change_ts` (its `updated_at` keeps the last known value). SCD Type 2 dates
   are dates: `effective_start_date` is the date of `updated_at`; the previous
   version's `effective_end_date` is the next version's start date (exclusive).
@@ -190,10 +197,10 @@ Computed from the files, not yet verified by a notebook run.
 
 | Target | Feed | Expected |
 |---|---|---|
-| Type 1 | `drivers` | **11** rows — D008 removed; D004 and D010 retained |
-| Type 3 | `drivers` | **12** rows — D006 current zone **10**, previous **17** |
-| Type 2 | `drivers` | **17** rows, **11** current — D008's version ends 2026-03-12; D004 retained |
-| Type 2 | `drivers` + D004's `drivers_cdc` delete (closed at 2026-03-13) | **17** rows, **10** current |
+| Type 1 | `incremental` | **11** rows — D008 removed; D004 and D010 retained |
+| Type 3 | `incremental` | **12** rows — D006 current zone **10**, previous **17** |
+| Type 2 | `incremental` | **17** rows, **11** current — D008's version ends 2026-03-12; D004 retained |
+| Type 2 | `incremental` + D004's `cdc` delete (closed at 2026-03-13) | **17** rows, **10** current |
 
 D006's three Type 2 versions (zone 19, 17, 10) all carry the 11 March phone
 number, with unchanged dates.
@@ -436,10 +443,10 @@ external-table rules are in [Path patterns](#path-patterns).
 
 ### Module 12 — MERGE and Slowly Changing Dimensions
 
-**Reads:** the `drivers` feed under `data/raw/rideease_fleet/` (see
+**Reads:** `data/raw/rideease_fleet/drivers/incremental/` (see
 [RideEase fleet system feeds](#supplementary-rideease-fleet-system-feeds-generated)).
 Notebook **00** copies it to
-`…/landing/source_files/rideease_fleet/drivers/{yyyy}/{mm}/{dd}/` and appends it
+`…/landing/source_files/rideease_fleet/drivers/incremental/{yyyy}/{mm}/{dd}/` and appends it
 to the staging table. **Writes:** the lab objects below.
 [Module 12 README](../../12%20-%20MERGE%20and%20Slowly%20Changing%20Dimensions/README.md).
 
@@ -455,7 +462,7 @@ to the staging table. **Writes:** the lab objects below.
 Each `dim_driver_*` table is built independently from the staging table, one
 day at a time, 1–14 March.
 
-Expected results from the `drivers` feed (not yet verified by a notebook run):
+Expected results from the `incremental` feed (not yet verified by a notebook run):
 
 | Target | Expected |
 |---|---|
@@ -464,7 +471,7 @@ Expected results from the `drivers` feed (not yet verified by a notebook run):
 | `dim_driver_scd2` (Type 2) | **17** rows, **11** current — D008 closed; D004 retained |
 
 D006's 11 March phone change updates all three of her Type 2 versions
-without changing their dates. D004's deletion is not in the `drivers` feed;
+without changing their dates. D004's deletion is not in the `incremental` feed;
 its effect is listed under
 [Projected dimension results by feed](#projected-dimension-results-by-feed).
 
@@ -514,7 +521,7 @@ first write. `{url}` is defined in [UC objects](#uc-objects).
 
 ```text
 /Volumes/rideshare_dev/landing/source_files/{dataset}/
-/Volumes/rideshare_dev/landing/source_files/{source_system}/{feed}/{yyyy}/{mm}/{dd}/
+/Volumes/rideshare_dev/landing/source_files/{source_system}/{dataset}/{feed}/{yyyy}/{mm}/{dd}/
 /Volumes/rideshare_dev/processed/output_files/practice/{output_name}/
 /Volumes/rideshare_dev/processed/output_files/curated/{output_name}/
 ```
@@ -522,7 +529,7 @@ first write. `{url}` is defined in [UC objects](#uc-objects).
 | Kind | Destination |
 |---|---|
 | Landing files | `…/landing/source_files/{dataset}/` |
-| Source-system feeds (Module 12 notebook 00) | `…/landing/source_files/{source_system}/{feed}/{yyyy}/{mm}/{dd}/` |
+| Source-system feeds (Module 12 notebook 00) | `…/landing/source_files/{source_system}/{dataset}/{feed}/{yyyy}/{mm}/{dd}/` |
 | Practice files (Module 5 teaching writes; Module 10 notebooks 01–02) | `…/practice/{output_name}/` |
 | Curated Parquet (Module 6 writes; Module 7 reads) | `…/curated/{output_name}/` |
 | Pipeline managed tables | `rideshare_dev.processed` — [Managed tables](#managed-tables) |
