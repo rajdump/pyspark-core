@@ -9,29 +9,35 @@ creating a second current row.
 
 ## What you'll learn
 
-- Pass the batch ID to a notebook with a widget
-- Apply SCD Type 1 with one `MERGE` per day: update and insert
+- Ingest one daily extract per batch into a staging Delta table, with a
+  `batch_id` widget
+- Apply SCD Type 1 with one `MERGE` per batch: update and insert
 - Keep the current and previous home zone with SCD Type 3
-- Close the current row and insert a new current row with SCD Type 2
-- Update corrected values in every Type 2 version without a new version
-- Rerun the Type 2 `MERGE` without opening a second current row
+- Close the current row and insert a new current row with SCD Type 2, with
+  corrections applied to every version
+- Rerun a batch without changing the results, and run the whole flow from one
+  notebook
 
 ## Before you start
 
 - Finish Module 11 — Delta Lake Transactions, Schema, and Maintenance.
-- Run the notebooks from the course **Git folder**. Notebook `00` copies the
+- Run the notebooks from the course **Git folder**. Notebook `01` copies the
   driver files from `data/raw/rideease_fleet/drivers/incremental/`.
 - The `rideshare_dev.landing.source_files` Volume from Module 5 notebook `01`
   must exist.
 
 ## Notebooks
 
-1. `00 - Ingest Driver Incremental Extracts.py` — land the nightly driver
-   extracts and load `stg_fleet_drivers`
-2. `01 - MERGE and SCD Type 1.py` — one daily `MERGE` with update and insert
-3. `02 - SCD Type 3.py` — keep the current and previous home zone
-4. `03 - SCD Type 2.py` — close the current row and insert the new current row
-5. `04 - Rerunning SCD Type 2.py` — rerun Type 2 without a second current row
+0. `00 - Run Daily Driver Batch.py` — run one batch through notebooks `01`–`04`
+   and compare the SCD tables
+1. `01 - Ingest Driver Incremental Extracts.py` — land one nightly driver
+   extract and load it into `stg_fleet_drivers`
+2. `02 - MERGE and SCD Type 1.py` — one `MERGE` per batch with update and insert
+3. `03 - SCD Type 3.py` — keep the current and previous home zone; rerun check
+4. `04 - SCD Type 2.py` — close the current row and insert the new current row;
+   rerun check
+5. `99 - Reset Module 12 Tables.py` — drop the module's tables and landed files
+   to start over
 
 ## What you'll have at the end
 

@@ -447,7 +447,7 @@ external-table rules are in [Path patterns](#path-patterns).
 
 **Reads:** `data/raw/rideease_fleet/drivers/incremental/` (see
 [RideEase fleet system feeds](#supplementary-rideease-fleet-system-feeds-generated)).
-Each run of notebook **00** takes a `batch_id` (e.g. `20260305_2300`), copies
+Each run of notebook **01** takes a `batch_id` (e.g. `20260305_2300`), copies
 that one extract to
 `…/landing/source_files/rideease_fleet/drivers/incremental/{yyyy}/{mm}/{dd}/`,
 and loads it into the staging table with `replaceWhere` on `batch_id` (a rerun
@@ -534,7 +534,7 @@ first write. `{url}` is defined in [UC objects](#uc-objects).
 | Kind | Destination |
 |---|---|
 | Landing files | `…/landing/source_files/{dataset}/` |
-| Source-system feeds (Module 12 notebook 00) | `…/landing/source_files/{source_system}/{dataset}/{feed}/{yyyy}/{mm}/{dd}/` |
+| Source-system feeds (Module 12 notebook 01) | `…/landing/source_files/{source_system}/{dataset}/{feed}/{yyyy}/{mm}/{dd}/` |
 | Practice files (Module 5 teaching writes; Module 10 notebooks 01–02) | `…/practice/{output_name}/` |
 | Curated Parquet (Module 6 writes; Module 7 reads) | `…/curated/{output_name}/` |
 | Pipeline managed tables | `rideshare_dev.processed` — [Managed tables](#managed-tables) |
