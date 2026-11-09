@@ -73,8 +73,10 @@ for notebook in [
 # MAGIC
 # MAGIC The drivers changed in this batch, as each SCD table now stores them. For
 # MAGIC example, after `20260310_2300` D006 has one row with zone 10 in Type 1, zone
-# MAGIC 10 with previous zone 17 in Type 3, and three versions in Type 2. A batch
-# MAGIC with no changes shows no rows.
+# MAGIC 10 with previous zone 17 in Type 3, and three versions in Type 2. After
+# MAGIC `20260312_2300` D008 shows `Departed` in Type 1 and Type 3; in Type 2 her
+# MAGIC last row stays `Active` and ends on `2026-03-12`. A batch with no changes
+# MAGIC shows no rows.
 
 # COMMAND ----------
 
