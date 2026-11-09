@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 01 - Ingest Driver Incremental Extracts
 # MAGIC
@@ -172,6 +176,12 @@ df = (
 # MAGIC FROM rideshare_dev.processed.stg_fleet_drivers
 # MAGIC GROUP BY batch_id
 # MAGIC ORDER BY batch_id
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT * FROM rideshare_dev.processed.stg_fleet_drivers
+# MAGIC
 
 # COMMAND ----------
 
