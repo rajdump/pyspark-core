@@ -2,10 +2,10 @@
 # MAGIC %md
 # MAGIC # 04 - SCD Type 2
 # MAGIC
-# MAGIC SCD Type 2 keeps full history. When a tracked column changes, the current
-# MAGIC row is closed and a new current row is added. Here the tracked columns are
-# MAGIC the vehicle, the status, and the home zone. Name, licence, and phone are
-# MAGIC corrections: they update every version of the driver, with no new version.
+# MAGIC SCD Type 2 keeps full history. When a driver's name, licence, phone, home
+# MAGIC zone, vehicle, or status changes, the current row is closed and a new
+# MAGIC current row is added. Older versions are never changed, so each one shows
+# MAGIC the driver as they were.
 # MAGIC
 # MAGIC In this notebook, apply one batch from `stg_fleet_drivers` to
 # MAGIC `dim_driver_scd2` per run. Run notebook `01` with the same `batch_id` first,
@@ -13,8 +13,8 @@
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Close the current row and insert a new version for a tracked change.
-# MAGIC - Update corrected values on every version without a new version.
+# MAGIC - Close the current row and insert a new version when a driver changes.
+# MAGIC - Read a driver's versions by their validity dates.
 # MAGIC - Rerun a batch without creating a second current row.
 
 # COMMAND ----------
@@ -34,14 +34,14 @@
 # MAGIC | 4 | `20260304_2300` | none | 11 | 11 |
 # MAGIC | 5 | `20260305_2300` | add D011; new: D010 `Suspended`, D006 zone 17 | 14 | 12 |
 # MAGIC | 6 | `20260306_2300` | none | 14 | 12 |
-# MAGIC | 7 | `20260307_2300` | D002 phone: correction, no new version | 14 | 12 |
-# MAGIC | 8 | `20260308_2300` | new version for D003 (Honda City) | 15 | 12 |
-# MAGIC | 9 | `20260309_2300` | new version for D010 (`Active`) | 16 | 12 |
-# MAGIC | 10 | `20260310_2300` | new version for D006 (zone 10) | 17 | 12 |
-# MAGIC | 11 | `20260311_2300` | D006 phone: correction on all 3 versions | 17 | 12 |
-# MAGIC | 12 | `20260312_2300` | D008 departs: row closed, stays `Active`; no new row | 17 | 11 |
-# MAGIC | 13 | `20260313_2300` | none | 17 | 11 |
-# MAGIC | 14 | `20260314_2300` | none | 17 | 11 |
+# MAGIC | 7 | `20260307_2300` | new version for D002 (phone) | 15 | 12 |
+# MAGIC | 8 | `20260308_2300` | new version for D003 (Honda City) | 16 | 12 |
+# MAGIC | 9 | `20260309_2300` | new version for D010 (`Active`) | 17 | 12 |
+# MAGIC | 10 | `20260310_2300` | new version for D006 (zone 10) | 18 | 12 |
+# MAGIC | 11 | `20260311_2300` | new version for D006 (phone) | 19 | 12 |
+# MAGIC | 12 | `20260312_2300` | D008 departs: row closed, stays `Active`; no new row | 19 | 11 |
+# MAGIC | 13 | `20260313_2300` | none | 19 | 11 |
+# MAGIC | 14 | `20260314_2300` | none | 19 | 11 |
 
 # COMMAND ----------
 
@@ -74,45 +74,10 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Step 1: apply corrections to every version
+# MAGIC ## Step 1: close changed versions
 # MAGIC
-# MAGIC Newer name, licence, or phone values replace the old ones on all versions of
-# MAGIC the driver. Only changes newer than the driver's current row are used. The
-# MAGIC validity dates do not change.
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC MERGE INTO rideshare_dev.processed.dim_driver_scd2 AS t
-# MAGIC USING (
-# MAGIC   -- this batch's changes that are newer than the driver's current row
-# MAGIC   SELECT s.*
-# MAGIC   FROM rideshare_dev.processed.stg_fleet_drivers AS s
-# MAGIC   JOIN rideshare_dev.processed.dim_driver_scd2 AS c
-# MAGIC     ON c.driver_id = s.driver_id AND c.is_current
-# MAGIC   WHERE s.batch_id = :batch_id AND s.updated_at > c.updated_at
-# MAGIC ) AS s
-# MAGIC ON t.driver_id = s.driver_id  -- every version of the driver
-# MAGIC WHEN MATCHED AND (
-# MAGIC   t.driver_name <> s.driver_name
-# MAGIC   OR t.license_number <> s.license_number
-# MAGIC   OR t.phone_number <> s.phone_number
-# MAGIC ) THEN UPDATE SET
-# MAGIC   t.driver_name = s.driver_name,
-# MAGIC   t.license_number = s.license_number,
-# MAGIC   t.phone_number = s.phone_number,
-# MAGIC   -- record which load last changed the row
-# MAGIC   t.batch_id = s.batch_id,
-# MAGIC   t.dw_loaded_at = current_timestamp()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## Step 2: close changed versions
-# MAGIC
-# MAGIC If the vehicle, status, or home zone changed, the current row gets an end
-# MAGIC date and stops being current. If only a correction arrived, the current row
-# MAGIC stays current and records the change time.
+# MAGIC If a newer row has a different value in any column, the current row gets an
+# MAGIC end date and stops being current.
 # MAGIC
 # MAGIC A departure closes the row without changing its values: D008's last row stays
 # MAGIC `Active`, and its end date `2026-03-12` shows when she left.
@@ -126,9 +91,11 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC   WHERE batch_id = :batch_id
 # MAGIC ) AS s
 # MAGIC ON t.driver_id = s.driver_id AND t.is_current  -- current row only
-# MAGIC -- tracked column changed: close the current row
 # MAGIC WHEN MATCHED AND s.updated_at > t.updated_at AND (
-# MAGIC   s.home_zone_id <> t.home_zone_id
+# MAGIC   s.driver_name <> t.driver_name
+# MAGIC   OR s.license_number <> t.license_number
+# MAGIC   OR s.phone_number <> t.phone_number
+# MAGIC   OR s.home_zone_id <> t.home_zone_id
 # MAGIC   OR s.vehicle_make <> t.vehicle_make
 # MAGIC   OR s.vehicle_model <> t.vehicle_model
 # MAGIC   OR s.vehicle_year <> t.vehicle_year
@@ -139,20 +106,14 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC   t.is_current = false,
 # MAGIC   t.batch_id = s.batch_id,
 # MAGIC   t.dw_loaded_at = current_timestamp()
-# MAGIC -- correction only (applied in step 1): keep the row, record the change time
-# MAGIC WHEN MATCHED AND s.updated_at > t.updated_at THEN UPDATE SET
-# MAGIC   t.updated_at = s.updated_at,
-# MAGIC   t.batch_id = s.batch_id,
-# MAGIC   t.dw_loaded_at = current_timestamp()
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Step 3: insert new versions and new drivers
+# MAGIC ## Step 2: insert new versions and new drivers
 # MAGIC
-# MAGIC Insert a current row for each change that has no version yet: drivers whose
-# MAGIC row was closed in step 2, and new drivers. A `Departed` driver gets no new
-# MAGIC row.
+# MAGIC Insert a current row for drivers whose row was closed in step 1, and for new
+# MAGIC drivers. A `Departed` driver gets no new row.
 
 # COMMAND ----------
 
@@ -172,10 +133,12 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC FROM rideshare_dev.processed.stg_fleet_drivers AS s
 # MAGIC WHERE s.batch_id = :batch_id
 # MAGIC   AND s.driver_status <> 'Departed'
-# MAGIC   -- skip if a version from this change, or a later one, already exists
+# MAGIC   -- skip if the driver still has a current row,
+# MAGIC   -- or a version from this change or a later one exists
 # MAGIC   AND NOT EXISTS (
 # MAGIC     SELECT 1 FROM rideshare_dev.processed.dim_driver_scd2 AS d
-# MAGIC     WHERE d.driver_id = s.driver_id AND d.updated_at >= s.updated_at
+# MAGIC     WHERE d.driver_id = s.driver_id
+# MAGIC       AND (d.is_current OR d.updated_at >= s.updated_at)
 # MAGIC   )
 
 # COMMAND ----------
@@ -184,7 +147,7 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC ## Check the table
 # MAGIC
 # MAGIC Compare the row and current-row counts with the table in Setup. D006 builds
-# MAGIC up three versions (zones 19, 17, 10), all with the same corrected phone.
+# MAGIC up four versions: zones 19, 17, and 10, then the new phone.
 
 # COMMAND ----------
 
@@ -225,9 +188,8 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC Each run applied one batch in three steps: corrections on every version,
-# MAGIC close changed versions, insert new versions. After `20260314_2300`,
-# MAGIC `dim_driver_scd2` has **17** rows and **11** current rows; D008's last
-# MAGIC version ends on 2026-03-12.
+# MAGIC Each run applied one batch in two steps: close changed versions, then insert
+# MAGIC new versions. After `20260314_2300`, `dim_driver_scd2` has **19** rows and
+# MAGIC **11** current rows; D008's last version ends on 2026-03-12.
 # MAGIC
 # MAGIC **Next:** run the remaining batches with `00 - Run Daily Driver Batch`.

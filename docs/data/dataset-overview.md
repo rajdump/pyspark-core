@@ -183,9 +183,9 @@ Every assigned trip falls at a time when its driver existed and was `Active`.
   `change_ts` (its `updated_at` keeps the last known value). SCD Type 2 dates
   are dates: `effective_start_date` is the date of `updated_at`; the previous
   version's `effective_end_date` is the next version's start date (exclusive).
-- Type 2 tracks `vehicle_*`, `driver_status`, and `home_zone_id`. Changes to
-  `driver_name`, `license_number`, or `phone_number` update every version of
-  that driver without a new version or new dates.
+- Type 2 tracks every source column from `driver_name` to `driver_status`.
+  Any change closes the current version and adds a new one; earlier versions
+  are never updated.
 - Targets mirror the source. `Departed` and `Suspended` are ordinary updates
   in Type 1 and Type 3. In Type 2, `Departed` closes the current version
   without a replacement; the closed version keeps the values it had
@@ -201,11 +201,11 @@ Computed from the files, not yet verified by a notebook run.
 |---|---|---|
 | Type 1 | `incremental` | **12** rows — D008 kept as `Departed`; D004 retained |
 | Type 3 | `incremental` | **12** rows — D006 current zone **10**, previous **17** |
-| Type 2 | `incremental` | **17** rows, **11** current — D008's version ends 2026-03-12; D004 retained |
-| Type 2 | `incremental` + D004's `cdc` delete (closed at 2026-03-13) | **17** rows, **10** current |
+| Type 2 | `incremental` | **19** rows, **11** current — D008's version ends 2026-03-12; D004 retained |
+| Type 2 | `incremental` + D004's `cdc` delete (closed at 2026-03-13) | **19** rows, **10** current |
 
-D006's three Type 2 versions (zone 19, 17, 10) all carry the 11 March phone
-number, with unchanged dates.
+D006 has four Type 2 versions: zones 19, 17, and 10, then the 11 March phone
+change. Each version keeps the phone number it had at the time.
 
 ## Module pipeline
 
@@ -483,10 +483,9 @@ Expected results from the `incremental` feed (not yet verified by a notebook run
 |---|---|
 | `dim_driver_scd1` (Type 1) | **12** rows — D008 kept as `Departed`; D004 retained |
 | `dim_driver_scd3` (Type 3) | **12** rows — D006 current zone **10**, previous **17** |
-| `dim_driver_scd2` (Type 2) | **17** rows, **11** current — D008 closed; D004 retained |
+| `dim_driver_scd2` (Type 2) | **19** rows, **11** current — D008 closed; D004 retained |
 
-D006's 11 March phone change updates all three of her Type 2 versions
-without changing their dates. D004's deletion is not in the `incremental` feed;
+D006's 11 March phone change adds her fourth Type 2 version. D004's deletion is not in the `incremental` feed;
 its effect is listed under
 [Projected dimension results by feed](#projected-dimension-results-by-feed).
 

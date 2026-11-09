@@ -13,8 +13,8 @@ Running the 14 batches in order replays two weeks of driver changes.
   `batch_id` widget
 - Apply SCD Type 1 with one `MERGE` per batch: update and insert
 - Keep the current and previous home zone with SCD Type 3
-- Close the current row and insert a new current row with SCD Type 2, with
-  corrections applied to every version
+- Close the current row and insert a new current row with SCD Type 2 when a
+  driver changes
 - Rerun a batch without changing the results, and run the whole flow from one
   notebook
 
