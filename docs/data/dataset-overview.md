@@ -195,7 +195,8 @@ Every assigned trip falls at a time when its driver existed and was `Active`.
 
 ### Projected dimension results by feed
 
-Computed from the files, not yet verified by a notebook run.
+Computed from the files. The `incremental` rows were verified by a notebook run on
+2026-11-09; the `cdc` row has not been run.
 
 | Target | Feed | Expected |
 |---|---|---|
@@ -477,7 +478,7 @@ Dimension columns (all three keep the 12 driver columns):
 independently from the staging table, one batch per run, with the same
 `batch_id`.
 
-Expected results from the `incremental` feed (not yet verified by a notebook run):
+Expected results from the `incremental` feed, verified by a notebook run on 2026-11-09:
 
 | Target | Expected |
 |---|---|
