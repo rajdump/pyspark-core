@@ -26,8 +26,8 @@ creating a second current row.
 
 ## Notebooks
 
-1. `00 - Prepare Driver Data.py` — land the daily driver files and load
-   `stg_fleet_drivers`
+1. `00 - Ingest Driver Incremental Extracts.py` — land the nightly driver
+   extracts and load `stg_fleet_drivers`
 2. `01 - MERGE and SCD Type 1.py` — one daily `MERGE` with update, insert, and
    delete of departed drivers
 3. `02 - SCD Type 3.py` — keep the current and previous home zone
