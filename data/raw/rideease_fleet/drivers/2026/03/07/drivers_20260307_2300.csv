@@ -1,0 +1,2 @@
+driver_id,driver_name,license_number,phone_number,home_zone_id,vehicle_make,vehicle_model,vehicle_year,vehicle_body_type,driver_status,created_at,updated_at
+D002,Priya Sharma,DL-2024-0002,(646) 555-0132,9,Honda,City,2023,Sedan,Active,2026-02-04 09:00:00,2026-03-07 15:00:00

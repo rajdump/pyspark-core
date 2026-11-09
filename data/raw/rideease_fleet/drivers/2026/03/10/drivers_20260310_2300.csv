@@ -1,0 +1,2 @@
+driver_id,driver_name,license_number,phone_number,home_zone_id,vehicle_make,vehicle_model,vehicle_year,vehicle_body_type,driver_status,created_at,updated_at
+D006,Ananya Iyer,DL-2024-0006,(212) 555-0106,10,Kia,Seltos,2024,SUV,Active,2026-02-12 09:00:00,2026-03-10 12:00:00

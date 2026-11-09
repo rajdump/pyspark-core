@@ -1,0 +1,2 @@
+driver_id,driver_name,license_number,phone_number,home_zone_id,vehicle_make,vehicle_model,vehicle_year,vehicle_body_type,driver_status,created_at,updated_at
+D008,Kavitha Nair,DL-2024-0008,(212) 555-0108,2,Toyota,Innova,2021,MPV,Departed,2026-02-16 09:00:00,2026-03-12 10:00:00

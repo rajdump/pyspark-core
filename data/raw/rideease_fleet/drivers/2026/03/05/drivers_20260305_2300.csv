@@ -1,0 +1,4 @@
+driver_id,driver_name,license_number,phone_number,home_zone_id,vehicle_make,vehicle_model,vehicle_year,vehicle_body_type,driver_status,created_at,updated_at
+D006,Ananya Iyer,DL-2024-0006,(212) 555-0106,17,Kia,Seltos,2024,SUV,Active,2026-02-12 09:00:00,2026-03-05 12:00:00
+D010,Meena Kumari,DL-2024-0010,(212) 555-0110,6,Hyundai,Verna,2024,Sedan,Suspended,2026-02-20 09:00:00,2026-03-05 09:00:00
+D011,Arjun Das,DL-2024-0011,(212) 555-0111,16,Maruti,Brezza,2023,SUV,Active,2026-03-05 08:00:00,2026-03-05 08:00:00

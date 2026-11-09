@@ -1,0 +1,2 @@
+driver_id,driver_name,license_number,phone_number,home_zone_id,vehicle_make,vehicle_model,vehicle_year,vehicle_body_type,driver_status,created_at,updated_at,op,change_seq,change_ts
+D004,Sneha Reddy,DL-2024-0004,(212) 555-0104,6,Hyundai,Creta,2023,SUV,Active,2026-02-08 09:00:00,2026-02-08 09:00:00,D,22,2026-03-13 11:00:00

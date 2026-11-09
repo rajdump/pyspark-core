@@ -1,0 +1,2 @@
+driver_id,driver_name,license_number,phone_number,home_zone_id,vehicle_make,vehicle_model,vehicle_year,vehicle_body_type,driver_status,created_at,updated_at,op,change_seq,change_ts
+D010,Meena Kumari,DL-2024-0010,(212) 555-0110,6,Hyundai,Verna,2024,Sedan,Active,2026-02-20 09:00:00,2026-03-09 08:00:00,U,18,2026-03-09 08:00:00

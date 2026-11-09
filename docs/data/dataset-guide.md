@@ -106,6 +106,9 @@ and folders and do not read or change the pipeline tables — see
 [Module 10](dataset-overview.md#module-10--delta-lake-foundations) and
 [Module 11](dataset-overview.md#module-11--delta-lake-transactions-schema-and-maintenance).
 
+Module 12 is not in it. It reads new driver feeds and builds its own lab
+tables — see [How drivers change over time](#how-drivers-change-over-time).
+
 ## What each module uses and creates
 
 The names below are here to orient you. They are not the contract — exact
@@ -199,6 +202,28 @@ flowchart LR
 Module 9 creates nothing. It re-reads what Modules 7 and 8 built, which is the
 point: the same questions, answered in SQL.
 
+## How drivers change over time
+
+From Module 12 on, drivers no longer arrive as one fixed file. RideEase's fleet
+system sends a file every night at 23:00 UTC with only the drivers that changed
+that day: new drivers and changed drivers come mixed in the same file, and
+drivers that did not change are not sent. Over 1–14 March one driver joins, one
+is suspended and later reactivated, one changes car, one moves home zone twice,
+two change phone numbers, one departs, and one record is removed from the
+system entirely.
+
+The same story is also written as a change log (CDC), which keeps every change
+in order including deletions, and as full snapshots of all drivers on chosen
+days. Each format shows the story differently, and that is deliberate: the
+nightly change file cannot show the removed record, the change log can, and
+comparing two snapshots can. Module 12 uses the nightly change files; later
+modules use the other formats.
+
+The trips themselves do not change. Every trip still belongs to one driver, and
+every driver was active when their trips took place. The events, files, and row
+counts are in
+[RideEase fleet system feeds](dataset-overview.md#supplementary-rideease-fleet-system-feeds-generated).
+
 ## Where the data lives
 
 `landing` and `processed` are simply two Unity Catalog schemas, not quality
@@ -261,6 +286,7 @@ Two consequences worth carrying forward:
 | Column names, types, and row contracts | [Core data model](dataset-overview.md#core-data-model) |
 | Which keys join to which | [Join keys](dataset-overview.md#join-keys) |
 | Nested driver fields | [Supplementary: `drivers`](dataset-overview.md#supplementary-drivers-nested-xml) |
+| Daily driver feeds, change events, and their limits | [RideEase fleet system feeds](dataset-overview.md#supplementary-rideease-fleet-system-feeds-generated) |
 | Source formats, Volume paths, and per-stage row counts | [Module pipeline](dataset-overview.md#module-pipeline) |
 | Which columns are NULL and why | [Module 7 — Joins and Set Operations](dataset-overview.md#module-7--joins-and-set-operations) |
 | Catalog, schema, volume, and table names | [Unity Catalog platform reference](dataset-overview.md#unity-catalog-platform-reference) |
