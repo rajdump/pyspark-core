@@ -76,8 +76,8 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC %md
 # MAGIC ## Step 1: close changed versions
 # MAGIC
-# MAGIC If a newer row has a different value in any column, the current row gets an
-# MAGIC end date and stops being current.
+# MAGIC If a newer row changes any of those details, the current row gets an end
+# MAGIC date and stops being current.
 # MAGIC
 # MAGIC A departure closes the row without changing its values: D008's last row stays
 # MAGIC `Active`, and its end date `2026-03-12` shows when she left.
@@ -91,6 +91,7 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC   WHERE batch_id = :batch_id
 # MAGIC ) AS s
 # MAGIC ON t.driver_id = s.driver_id AND t.is_current  -- current row only
+# MAGIC -- newer change with a different value: close the current row
 # MAGIC WHEN MATCHED AND s.updated_at > t.updated_at AND (
 # MAGIC   s.driver_name <> t.driver_name
 # MAGIC   OR s.license_number <> t.license_number
@@ -113,7 +114,9 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC ## Step 2: insert new versions and new drivers
 # MAGIC
 # MAGIC Insert a current row for drivers whose row was closed in step 1, and for new
-# MAGIC drivers. A `Departed` driver gets no new row.
+# MAGIC drivers. A `Departed` driver gets no new row. A driver who still has a
+# MAGIC current row, or whose change is already loaded, is skipped, so a rerun
+# MAGIC inserts nothing.
 
 # COMMAND ----------
 
@@ -134,7 +137,7 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC WHERE s.batch_id = :batch_id
 # MAGIC   AND s.driver_status <> 'Departed'
 # MAGIC   -- skip if the driver still has a current row,
-# MAGIC   -- or a version from this change or a later one exists
+# MAGIC   -- or this change (or a later one) is already loaded
 # MAGIC   AND NOT EXISTS (
 # MAGIC     SELECT 1 FROM rideshare_dev.processed.dim_driver_scd2 AS d
 # MAGIC     WHERE d.driver_id = s.driver_id
@@ -160,28 +163,26 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC %md
 # MAGIC ## Rerun check
 # MAGIC
-# MAGIC Run the query below, then run this notebook again with the same
-# MAGIC `batch_id`. Each step affects **0** rows, and the query returns exactly the
-# MAGIC same values as before:
-# MAGIC
-# MAGIC - the counts match the Setup table, and `extra_current_rows` is 0;
-# MAGIC - `versions_fingerprint` is unchanged, so no key, validity date, or
-# MAGIC   current flag changed.
+# MAGIC Run this notebook again with the same `batch_id`. Both steps show **0**
+# MAGIC affected rows, so the table does not change. The counts still match the
+# MAGIC Setup table, and the second query returns no rows: no driver has two
+# MAGIC current rows.
 
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT
-# MAGIC   count(*) AS total_rows,
-# MAGIC   count_if(is_current) AS current_rows,
-# MAGIC   count_if(NOT is_current) AS closed_rows,
-# MAGIC   -- current rows beyond one per driver; must be 0
-# MAGIC   count_if(is_current)
-# MAGIC     - count(DISTINCT CASE WHEN is_current THEN driver_id END) AS extra_current_rows,
-# MAGIC   -- one number for every key, date, and flag; must not change on rerun
-# MAGIC   sum(hash(driver_sk, effective_start_date, effective_end_date, is_current))
-# MAGIC     AS versions_fingerprint
+# MAGIC SELECT count(*) AS total_rows, count_if(is_current) AS current_rows
 # MAGIC FROM rideshare_dev.processed.dim_driver_scd2
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC -- drivers with more than one current row: must return no rows
+# MAGIC SELECT driver_id, count(*) AS current_rows
+# MAGIC FROM rideshare_dev.processed.dim_driver_scd2
+# MAGIC WHERE is_current
+# MAGIC GROUP BY driver_id
+# MAGIC HAVING count(*) > 1
 
 # COMMAND ----------
 

@@ -56,6 +56,8 @@ from pyspark.sql import functions as F
 # The extract timestamps are UTC.
 spark.conf.set("spark.sql.session.timeZone", "UTC")  # noqa: F821
 
+# COMMAND ----------
+
 # Creates the Batch ID box; the default is the first batch.
 dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 batch_id = dbutils.widgets.get("batch_id")  # noqa: F821
@@ -63,8 +65,8 @@ batch_id = dbutils.widgets.get("batch_id")  # noqa: F821
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Build the source and landing paths for this batch. The cell stops if the
-# MAGIC course has no extract for the batch, before anything is written.
+# MAGIC Build the source and landing paths for this batch, then stop if the course
+# MAGIC has no extract for the batch, before anything is written.
 
 # COMMAND ----------
 
@@ -81,6 +83,9 @@ landing_folder = (
     f"{day_folder}"
 )
 
+# COMMAND ----------
+
+# Stop here if the course has no extract for this batch.
 if not os.path.isfile(source_file):
     raise FileNotFoundError(f"No extract for batch {batch_id}")
 
@@ -142,6 +147,8 @@ df = (
     .csv(f"{landing_folder}/{file_name}")
 )
 
+# COMMAND ----------
+
 # Load columns: which batch, which day, which file, and when it was loaded.
 df = (
     df.withColumn("batch_id", F.lit(batch_id))
@@ -149,6 +156,8 @@ df = (
     .withColumn("source_file", F.lit(file_name))
     .withColumn("ingested_at", F.current_timestamp())
 )
+
+# COMMAND ----------
 
 # replaceWhere overwrites only this batch's rows: a rerun replaces the batch
 # instead of adding duplicates.
