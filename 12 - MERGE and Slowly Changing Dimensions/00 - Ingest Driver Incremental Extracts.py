@@ -2,140 +2,158 @@
 # MAGIC %md
 # MAGIC # 00 - Ingest Driver Incremental Extracts
 # MAGIC
-# MAGIC RideEase's fleet system sends a file every night at 23:00 UTC with the
-# MAGIC drivers that changed that day. This notebook lands 14 days of these files
-# MAGIC (1–14 March 2026) in the landing Volume and loads them into one staging
-# MAGIC table, `stg_fleet_drivers`. Notebooks `01`–`04` build the SCD tables from it.
+# MAGIC RideEase's fleet system produces a daily CSV extract of changed drivers.
+# MAGIC This notebook copies one extract from the course Git folder into landing,
+# MAGIC then loads it into the staging Delta table `stg_fleet_drivers`.
 # MAGIC
-# MAGIC Run this notebook from the course Git folder before notebook `01`.
+# MAGIC The copy simulates receiving the file from the fleet system.
+# MAGIC
+# MAGIC Run it from the course Git folder, once per batch, in order, before the SCD
+# MAGIC notebooks.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Land daily source files in a Unity Catalog Volume.
-# MAGIC - Load the files into a staging table with load columns.
+# MAGIC - Pass a batch ID to a notebook with a widget.
+# MAGIC - Land a daily extract in a dated folder.
+# MAGIC - Load one batch into a staging Delta table without duplicating rows on rerun.
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Setup
 # MAGIC
-# MAGIC Paths for the driver files in the course folder and in the landing Volume.
+# MAGIC Enter the batch in the `batch_id` widget, for example `20260305_2300`
+# MAGIC (date and extract time). The cell stops if the course has no extract for
+# MAGIC that batch, before anything is written.
 
 # COMMAND ----------
 
+import os
 import shutil
 from pathlib import Path
 
+from pyspark.sql import functions as F
 
-def find_repo_root(start: Path) -> Path:
-    for path in [start, *start.parents]:
-        if (path / "data" / "raw").is_dir():
-            return path
-    raise FileNotFoundError(
-        "Could not find a folder containing data/raw. "
-        "Open this notebook from the course Git folder and try again."
-    )
+spark.conf.set("spark.sql.session.timeZone", "UTC")  # noqa: F821
 
+dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
+batch_id = dbutils.widgets.get("batch_id")  # noqa: F821
 
-repo_root = find_repo_root(Path.cwd())
-source_folder = repo_root / "data/raw/rideease_fleet/drivers/incremental"
-landing_folder = Path(
-    "/Volumes/rideshare_dev/landing/source_files/rideease_fleet/drivers/incremental"
+year, month, day = batch_id[0:4], batch_id[4:6], batch_id[6:8]
+file_name = f"drivers_{batch_id}.csv"
+
+repo = Path.cwd().parent
+source_file = (
+    f"{repo}/data/raw/rideease_fleet/drivers/incremental/"
+    f"{year}/{month}/{day}/{file_name}"
+)
+landing_folder = (
+    "/Volumes/rideshare_dev/landing/source_files/rideease_fleet/drivers/incremental/"
+    f"{year}/{month}/{day}"
 )
 
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## Land the driver files
-# MAGIC
-# MAGIC Copy the 14 nightly files to the landing Volume, keeping the `2026/03/DD`
-# MAGIC folders. Expect **14** files.
-
-# COMMAND ----------
-
-shutil.copytree(source_folder, landing_folder, dirs_exist_ok=True)
-
-landed_files = sorted(landing_folder.rglob("*.csv"))
-for path in landed_files:
-    print(path.relative_to(landing_folder))
-print(f"\n{len(landed_files)} files")
+if not os.path.isfile(source_file):
+    raise FileNotFoundError(f"No extract for batch {batch_id}")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Load `stg_fleet_drivers`
+# MAGIC ## Land the extract
 # MAGIC
-# MAGIC Read all 14 files with an explicit schema and add three load columns:
+# MAGIC Create the dated folder and copy the file into it. Rerunning the same batch
+# MAGIC overwrites the same file.
+
+# COMMAND ----------
+
+os.makedirs(landing_folder, exist_ok=True)
+shutil.copy(source_file, landing_folder)
+print(os.listdir(landing_folder))
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Create the staging table
 # MAGIC
-# MAGIC - `batch_id` — the extract run, from the file name, e.g. `20260305_2300`
-# MAGIC - `extract_date` — the day the file covers
-# MAGIC - `source_file` — the file the row came from
-# MAGIC
-# MAGIC Days without changes have header-only files, so they add no rows.
-# MAGIC Expect **20** rows.
+# MAGIC The 12 driver columns, plus four load columns. Runs once; later runs reuse
+# MAGIC the table.
 
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC CREATE OR REPLACE TABLE rideshare_dev.processed.stg_fleet_drivers AS
-# MAGIC SELECT
-# MAGIC   *,
-# MAGIC   regexp_extract(_metadata.file_name, 'drivers_([0-9]{8}_[0-9]{4})', 1) AS batch_id,
-# MAGIC   to_date(regexp_extract(_metadata.file_name, 'drivers_([0-9]{8})', 1), 'yyyyMMdd')
-# MAGIC     AS extract_date,
-# MAGIC   _metadata.file_name AS source_file
-# MAGIC FROM read_files(
-# MAGIC   '/Volumes/rideshare_dev/landing/source_files/rideease_fleet/drivers/incremental',
-# MAGIC   format => 'csv',
-# MAGIC   header => true,
-# MAGIC   timestampFormat => 'yyyy-MM-dd HH:mm:ss',
-# MAGIC   schema => '
-# MAGIC     driver_id STRING, driver_name STRING, license_number STRING,
-# MAGIC     phone_number STRING, home_zone_id INT,
-# MAGIC     vehicle_make STRING, vehicle_model STRING, vehicle_year INT,
-# MAGIC     vehicle_body_type STRING, driver_status STRING,
-# MAGIC     created_at TIMESTAMP, updated_at TIMESTAMP'
+# MAGIC CREATE TABLE IF NOT EXISTS rideshare_dev.processed.stg_fleet_drivers (
+# MAGIC   driver_id STRING, driver_name STRING, license_number STRING,
+# MAGIC   phone_number STRING, home_zone_id INT,
+# MAGIC   vehicle_make STRING, vehicle_model STRING, vehicle_year INT,
+# MAGIC   vehicle_body_type STRING, driver_status STRING,
+# MAGIC   created_at TIMESTAMP, updated_at TIMESTAMP,
+# MAGIC   batch_id STRING, extract_date DATE, source_file STRING, ingested_at TIMESTAMP
 # MAGIC )
 
 # COMMAND ----------
 
-# MAGIC %sql
-# MAGIC SELECT * FROM rideshare_dev.processed.stg_fleet_drivers
-# MAGIC ORDER BY extract_date, driver_id
+# MAGIC %md
+# MAGIC ## Load the batch
+# MAGIC
+# MAGIC Read the landed file with an explicit schema and add the load columns.
+# MAGIC `replaceWhere` overwrites only this batch's rows, so rerunning a batch
+# MAGIC replaces it instead of adding duplicates (`ingested_at` gets the new time).
+
+# COMMAND ----------
+
+df = (
+    spark.read.schema(  # noqa: F821
+        "driver_id STRING, driver_name STRING, license_number STRING, "
+        "phone_number STRING, home_zone_id INT, vehicle_make STRING, "
+        "vehicle_model STRING, vehicle_year INT, vehicle_body_type STRING, "
+        "driver_status STRING, created_at TIMESTAMP, updated_at TIMESTAMP"
+    )
+    .option("header", True)
+    .option("timestampFormat", "yyyy-MM-dd HH:mm:ss")
+    .csv(f"{landing_folder}/{file_name}")
+)
+
+df = (
+    df.withColumn("batch_id", F.lit(batch_id))
+    .withColumn("extract_date", F.to_date(F.lit(f"{year}-{month}-{day}")))
+    .withColumn("source_file", F.lit(file_name))
+    .withColumn("ingested_at", F.current_timestamp())
+)
+
+(
+    df.write.mode("overwrite")
+    .option("replaceWhere", f"batch_id = '{batch_id}'")
+    .saveAsTable("rideshare_dev.processed.stg_fleet_drivers")
+)
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Check the staging table
 # MAGIC
-# MAGIC Count the rows per day. Expect **8** days with changes:
+# MAGIC Rows staged per batch so far. Header-only batches add no rows, so they do
+# MAGIC not appear.
 # MAGIC
-# MAGIC | `extract_date` | Rows |
+# MAGIC | `batch_id` | Rows |
 # MAGIC |---|---:|
-# MAGIC | 2026-03-01 | 11 |
-# MAGIC | 2026-03-05 | 3 |
-# MAGIC | 2026-03-07 to 2026-03-12 | 1 each |
+# MAGIC | `20260301_2300` | 11 |
+# MAGIC | `20260305_2300` | 3 |
+# MAGIC | `20260307_2300` to `20260312_2300` | 1 each |
 
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT extract_date, count(*) AS row_count
+# MAGIC SELECT batch_id, count(*) AS row_count
 # MAGIC FROM rideshare_dev.processed.stg_fleet_drivers
-# MAGIC GROUP BY extract_date
-# MAGIC ORDER BY extract_date
+# MAGIC GROUP BY batch_id
+# MAGIC ORDER BY batch_id
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC The 14 nightly driver files are in the landing Volume, and their 20 rows
-# MAGIC are in `stg_fleet_drivers` with `batch_id`, `extract_date`, and
-# MAGIC `source_file`.
+# MAGIC One run landed one extract in its dated folder and loaded its rows into
+# MAGIC `stg_fleet_drivers`. After all batches up to `20260312_2300`, the table has
+# MAGIC **20** rows.
 # MAGIC
-# MAGIC | Object | Contents |
-# MAGIC |---|---|
-# MAGIC | `…/source_files/rideease_fleet/drivers/incremental/` | 14 files |
-# MAGIC | `rideshare_dev.processed.stg_fleet_drivers` | 20 rows |
-# MAGIC
-# MAGIC **Next:** `01 - MERGE and SCD Type 1`
+# MAGIC **Next:** `01 - MERGE and SCD Type 1` with the same `batch_id`.

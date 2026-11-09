@@ -9,8 +9,8 @@ creating a second current row.
 
 ## What you'll learn
 
-- Apply SCD Type 1 with one `MERGE` per day: update, insert, and delete
-  departed drivers
+- Pass the batch ID to a notebook with a widget
+- Apply SCD Type 1 with one `MERGE` per day: update and insert
 - Keep the current and previous home zone with SCD Type 3
 - Close the current row and insert a new current row with SCD Type 2
 - Update corrected values in every Type 2 version without a new version
@@ -28,8 +28,7 @@ creating a second current row.
 
 1. `00 - Ingest Driver Incremental Extracts.py` — land the nightly driver
    extracts and load `stg_fleet_drivers`
-2. `01 - MERGE and SCD Type 1.py` — one daily `MERGE` with update, insert, and
-   delete of departed drivers
+2. `01 - MERGE and SCD Type 1.py` — one daily `MERGE` with update and insert
 3. `02 - SCD Type 3.py` — keep the current and previous home zone
 4. `03 - SCD Type 2.py` — close the current row and insert the new current row
 5. `04 - Rerunning SCD Type 2.py` — rerun Type 2 without a second current row

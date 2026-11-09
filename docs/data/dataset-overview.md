@@ -186,10 +186,12 @@ Every assigned trip falls at a time when its driver existed and was `Active`.
 - Type 2 tracks `vehicle_*`, `driver_status`, and `home_zone_id`. Changes to
   `driver_name`, `license_number`, or `phone_number` update every version of
   that driver without a new version or new dates.
-- `Departed` deletes the row in Type 1 and closes the current version in
-  Type 2 without a replacement; the closed version keeps the values it had
-  (`Active`), and its end date shows the departure. `Suspended` is an
-  ordinary update.
+- Targets mirror the source. `Departed` and `Suspended` are ordinary updates
+  in Type 1 and Type 3. In Type 2, `Departed` closes the current version
+  without a replacement; the closed version keeps the values it had
+  (`Active`), and its end date shows the departure. A target row is deleted
+  only when the source deletes it (D004, visible in `cdc` or by comparing
+  `full` snapshots).
 
 ### Projected dimension results by feed
 
@@ -197,7 +199,7 @@ Computed from the files, not yet verified by a notebook run.
 
 | Target | Feed | Expected |
 |---|---|---|
-| Type 1 | `incremental` | **11** rows — D008 removed; D004 and D010 retained |
+| Type 1 | `incremental` | **12** rows — D008 kept as `Departed`; D004 retained |
 | Type 3 | `incremental` | **12** rows — D006 current zone **10**, previous **17** |
 | Type 2 | `incremental` | **17** rows, **11** current — D008's version ends 2026-03-12; D004 retained |
 | Type 2 | `incremental` + D004's `cdc` delete (closed at 2026-03-13) | **17** rows, **10** current |
@@ -445,9 +447,11 @@ external-table rules are in [Path patterns](#path-patterns).
 
 **Reads:** `data/raw/rideease_fleet/drivers/incremental/` (see
 [RideEase fleet system feeds](#supplementary-rideease-fleet-system-feeds-generated)).
-Notebook **00** copies it to
-`…/landing/source_files/rideease_fleet/drivers/incremental/{yyyy}/{mm}/{dd}/` and appends it
-to the staging table. **Writes:** the lab objects below.
+Each run of notebook **00** takes a `batch_id` (e.g. `20260305_2300`), copies
+that one extract to
+`…/landing/source_files/rideease_fleet/drivers/incremental/{yyyy}/{mm}/{dd}/`,
+and loads it into the staging table with `replaceWhere` on `batch_id` (a rerun
+replaces the batch, no duplicates). **Writes:** the lab objects below.
 [Module 12 README](../../12%20-%20MERGE%20and%20Slowly%20Changing%20Dimensions/README.md).
 
 | Object | Location |
@@ -458,15 +462,16 @@ to the staging table. **Writes:** the lab objects below.
 | `rideshare_dev.processed.dim_driver_scd2` | Managed (no `LOCATION`) |
 
 `stg_fleet_drivers` = the 12 driver columns + `batch_id` string (e.g.
-`20260308_2300`), `extract_date` date, `source_file` string — **20** rows.
-Each `dim_driver_*` table is built independently from the staging table, one
-day at a time, 1–14 March.
+`20260308_2300`), `extract_date` date, `source_file` string, `ingested_at`
+timestamp — **20** rows after all 14 batches. Each `dim_driver_*` table is built
+independently from the staging table, one batch per run, with the same
+`batch_id`.
 
 Expected results from the `incremental` feed (not yet verified by a notebook run):
 
 | Target | Expected |
 |---|---|
-| `dim_driver_scd1` (Type 1) | **11** rows — D008 removed; D004 and D010 retained |
+| `dim_driver_scd1` (Type 1) | **12** rows — D008 kept as `Departed`; D004 retained |
 | `dim_driver_scd3` (Type 3) | **12** rows — D006 current zone **10**, previous **17** |
 | `dim_driver_scd2` (Type 2) | **17** rows, **11** current — D008 closed; D004 retained |
 
