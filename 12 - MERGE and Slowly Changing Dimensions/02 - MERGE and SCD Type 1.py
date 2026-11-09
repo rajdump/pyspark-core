@@ -53,19 +53,18 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 
 # MAGIC %md
 # MAGIC ## Create `dim_driver_scd1`
-# MAGIC
-# MAGIC The 12 driver columns, plus `batch_id` and `dw_loaded_at` to record which
-# MAGIC load last changed each row. Runs once; later runs reuse the table.
 
 # COMMAND ----------
 
 # MAGIC %sql
+# MAGIC -- runs once; later runs reuse the table
 # MAGIC CREATE TABLE IF NOT EXISTS rideshare_dev.processed.dim_driver_scd1 (
 # MAGIC   driver_id STRING, driver_name STRING, license_number STRING,
 # MAGIC   phone_number STRING, home_zone_id INT,
 # MAGIC   vehicle_make STRING, vehicle_model STRING, vehicle_year INT,
 # MAGIC   vehicle_body_type STRING, driver_status STRING,
 # MAGIC   created_at TIMESTAMP, updated_at TIMESTAMP,
+# MAGIC   -- which load last changed the row, and when
 # MAGIC   batch_id STRING, dw_loaded_at TIMESTAMP
 # MAGIC )
 
@@ -73,12 +72,11 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 
 # MAGIC %md
 # MAGIC ## The batch's changes
-# MAGIC
-# MAGIC The staging rows for this `batch_id`. A batch with no changes shows no rows.
 
 # COMMAND ----------
 
 # MAGIC %sql
+# MAGIC -- a batch with no changes shows no rows
 # MAGIC SELECT * FROM rideshare_dev.processed.stg_fleet_drivers
 # MAGIC WHERE batch_id = :batch_id
 # MAGIC ORDER BY driver_id
@@ -87,12 +85,6 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 
 # MAGIC %md
 # MAGIC ## Apply the batch with `MERGE`
-# MAGIC
-# MAGIC - A driver already in the table is updated, but only if the change is newer
-# MAGIC   (`s.updated_at > t.updated_at`). An older or repeated change is skipped.
-# MAGIC - A new driver is inserted.
-# MAGIC
-# MAGIC `created_at` is not updated: when the driver was created does not change.
 
 # COMMAND ----------
 
@@ -105,6 +97,7 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC ) AS s
 # MAGIC ON t.driver_id = s.driver_id
 # MAGIC -- existing driver with a newer change: overwrite the values
+# MAGIC -- (an older or repeated change is skipped)
 # MAGIC WHEN MATCHED AND s.updated_at > t.updated_at THEN UPDATE SET
 # MAGIC   t.driver_name = s.driver_name,
 # MAGIC   t.license_number = s.license_number,
@@ -115,6 +108,7 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC   t.vehicle_year = s.vehicle_year,
 # MAGIC   t.vehicle_body_type = s.vehicle_body_type,
 # MAGIC   t.driver_status = s.driver_status,
+# MAGIC   -- created_at is not updated: it never changes
 # MAGIC   t.updated_at = s.updated_at,
 # MAGIC   t.batch_id = s.batch_id,
 # MAGIC   t.dw_loaded_at = current_timestamp()
@@ -140,6 +134,15 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 
 # MAGIC %sql
 # MAGIC SELECT * FROM rideshare_dev.processed.dim_driver_scd1 ORDER BY driver_id
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Rerun check
+# MAGIC
+# MAGIC Run this notebook again with the same `batch_id`. The `MERGE` result shows
+# MAGIC **0** updated and **0** inserted rows: the batch is no newer than the rows
+# MAGIC already in the table.
 
 # COMMAND ----------
 

@@ -65,11 +65,11 @@ batch_id = dbutils.widgets.get("batch_id")  # noqa: F821
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Build the source and landing paths for this batch, then stop if the course
-# MAGIC has no extract for the batch, before anything is written.
+# MAGIC ## Find the extract
 
 # COMMAND ----------
 
+# Source (Git folder) and landing paths for this batch.
 # 20260305_2300 -> 2026/03/05 and drivers_20260305_2300.csv
 day_folder = f"{batch_id[0:4]}/{batch_id[4:6]}/{batch_id[6:8]}"
 file_name = f"drivers_{batch_id}.csv"
@@ -85,7 +85,7 @@ landing_folder = (
 
 # COMMAND ----------
 
-# Stop here if the course has no extract for this batch.
+# Stop before writing anything if the course has no extract for this batch.
 if not os.path.isfile(source_file):
     raise FileNotFoundError(f"No extract for batch {batch_id}")
 
@@ -93,27 +93,22 @@ if not os.path.isfile(source_file):
 
 # MAGIC %md
 # MAGIC ## Land the extract
-# MAGIC
-# MAGIC Copy the file into its dated landing folder. A rerun overwrites the same
-# MAGIC file.
 
 # COMMAND ----------
 
 os.makedirs(landing_folder, exist_ok=True)  # creates 2026/03/05/ if missing
-shutil.copy(source_file, landing_folder)
+shutil.copy(source_file, landing_folder)  # a rerun overwrites the file
 print(os.listdir(landing_folder))
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Create the staging table
-# MAGIC
-# MAGIC The 12 driver columns, plus four load columns. Runs once; later runs reuse
-# MAGIC the table.
 
 # COMMAND ----------
 
 # MAGIC %sql
+# MAGIC -- runs once; later runs reuse the table
 # MAGIC CREATE TABLE IF NOT EXISTS rideshare_dev.processed.stg_fleet_drivers (
 # MAGIC   driver_id STRING, driver_name STRING, license_number STRING,
 # MAGIC   phone_number STRING, home_zone_id INT,
@@ -128,9 +123,6 @@ print(os.listdir(landing_folder))
 
 # MAGIC %md
 # MAGIC ## Load the batch
-# MAGIC
-# MAGIC Read the landed file with an explicit schema, add the load columns, and
-# MAGIC write it to staging.
 
 # COMMAND ----------
 
@@ -171,13 +163,11 @@ df = (
 
 # MAGIC %md
 # MAGIC ## Check the staging table
-# MAGIC
-# MAGIC Rows staged per batch so far. Batches with 0 changes add no rows, so they
-# MAGIC do not appear.
 
 # COMMAND ----------
 
 # MAGIC %sql
+# MAGIC -- rows per batch; batches with 0 changes do not appear
 # MAGIC SELECT batch_id, count(*) AS row_count
 # MAGIC FROM rideshare_dev.processed.stg_fleet_drivers
 # MAGIC GROUP BY batch_id

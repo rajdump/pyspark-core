@@ -6,8 +6,9 @@
 # MAGIC extract (notebook `01`), then apply it to each SCD table. Enter the batch
 # MAGIC once and run the batches in order.
 # MAGIC
-# MAGIC For the first batch, run notebooks `01` to `04` one by one to see each
-# MAGIC step. Use this notebook for the rest. To start over, run notebook `99`.
+# MAGIC Run notebooks `01` to `04` one by one for `20260301_2300` and
+# MAGIC `20260305_2300` to see each step. Use this notebook for the other batches.
+# MAGIC To start over, run notebook `99`.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
@@ -22,22 +23,24 @@
 # MAGIC Run the next cell once. A **Batch ID** box appears at the top of the
 # MAGIC notebook. Enter one batch per run, in this order:
 # MAGIC
-# MAGIC | Run | `batch_id` | Driver changes |
-# MAGIC |---:|---|---|
-# MAGIC | 1 | `20260301_2300` | first extract: 11 drivers |
-# MAGIC | 2 | `20260302_2300` | none |
-# MAGIC | 3 | `20260303_2300` | none |
-# MAGIC | 4 | `20260304_2300` | none |
-# MAGIC | 5 | `20260305_2300` | D011 joins; D010 `Suspended`; D006 zone 17 |
-# MAGIC | 6 | `20260306_2300` | none |
-# MAGIC | 7 | `20260307_2300` | D002 phone |
-# MAGIC | 8 | `20260308_2300` | D003 Honda City |
-# MAGIC | 9 | `20260309_2300` | D010 `Active` |
-# MAGIC | 10 | `20260310_2300` | D006 zone 10 |
-# MAGIC | 11 | `20260311_2300` | D006 phone |
-# MAGIC | 12 | `20260312_2300` | D008 `Departed` |
-# MAGIC | 13 | `20260313_2300` | none |
-# MAGIC | 14 | `20260314_2300` | none |
+# MAGIC | Run | `batch_id` | Change in the extract | Type 1 and Type 3 | Type 2 |
+# MAGIC |---:|---|---|---|---|
+# MAGIC | 1 | `20260301_2300` | first extract: 11 drivers | insert 11 | insert 11 |
+# MAGIC | 2 | `20260302_2300` | none | — | — |
+# MAGIC | 3 | `20260303_2300` | none | — | — |
+# MAGIC | 4 | `20260304_2300` | none | — | — |
+# MAGIC | 5 | `20260305_2300` | D011 joins; D010 `Suspended`; D006 zone 19 → 17 | insert D011; update D010, D006 | insert D011; new versions for D010, D006 |
+# MAGIC | 6 | `20260306_2300` | none | — | — |
+# MAGIC | 7 | `20260307_2300` | D002 phone | update D002 | new version for D002 |
+# MAGIC | 8 | `20260308_2300` | D003 vehicle → Honda City | update D003 | new version for D003 |
+# MAGIC | 9 | `20260309_2300` | D010 `Active` again | update D010 | new version for D010 |
+# MAGIC | 10 | `20260310_2300` | D006 zone 17 → 10 | update D006 | new version for D006 |
+# MAGIC | 11 | `20260311_2300` | D006 phone | update D006 | new version for D006 |
+# MAGIC | 12 | `20260312_2300` | D008 `Departed` | update D008 | close D008's row; no new version |
+# MAGIC | 13 | `20260313_2300` | none | — | — |
+# MAGIC | 14 | `20260314_2300` | none | — | — |
+# MAGIC
+# MAGIC After run 14: Type 1 and Type 3 have 12 rows; Type 2 has 19 rows, 11 current.
 
 # COMMAND ----------
 
@@ -48,12 +51,10 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 
 # MAGIC %md
 # MAGIC ## Run the notebooks
-# MAGIC
-# MAGIC Each notebook runs in order and gets the same `batch_id` in its own widget.
-# MAGIC If one fails, the run stops there.
 
 # COMMAND ----------
 
+# Each notebook gets the same batch_id; if one fails, the loop stops.
 for notebook in [
     "./01 - Ingest Driver Incremental Extracts",
     "./02 - MERGE and SCD Type 1",
@@ -71,12 +72,11 @@ for notebook in [
 # MAGIC %md
 # MAGIC ## Compare the SCD tables
 # MAGIC
-# MAGIC The drivers changed in this batch, as each SCD table now stores them. For
-# MAGIC example, after `20260310_2300` D006 has one row with zone 10 in Type 1, zone
-# MAGIC 10 with previous zone 17 in Type 3, and three versions in Type 2. After
-# MAGIC `20260312_2300` D008 shows `Departed` in Type 1 and Type 3; in Type 2 her
-# MAGIC last row stays `Active` and ends on `2026-03-12`. A batch with no changes
-# MAGIC shows no rows.
+# MAGIC The drivers changed in this batch, as each table now stores them.
+# MAGIC After `20260311_2300`, Type 1 and Type 3 have one D006 row with the new phone;
+# MAGIC Type 2 has four versions, and only the last has it. After `20260312_2300`,
+# MAGIC Type 1 and Type 3 show D008 as `Departed`; Type 2 keeps her last row
+# MAGIC `Active`, ending `2026-03-12`.
 
 # COMMAND ----------
 

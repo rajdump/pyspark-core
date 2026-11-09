@@ -32,14 +32,14 @@
 # MAGIC | 2 | `20260302_2300` | none | 11 | 11 |
 # MAGIC | 3 | `20260303_2300` | none | 11 | 11 |
 # MAGIC | 4 | `20260304_2300` | none | 11 | 11 |
-# MAGIC | 5 | `20260305_2300` | add D011; new: D010 `Suspended`, D006 zone 17 | 14 | 12 |
+# MAGIC | 5 | `20260305_2300` | insert D011; new versions for D010 (`Suspended`), D006 (zone 17) | 14 | 12 |
 # MAGIC | 6 | `20260306_2300` | none | 14 | 12 |
 # MAGIC | 7 | `20260307_2300` | new version for D002 (phone) | 15 | 12 |
 # MAGIC | 8 | `20260308_2300` | new version for D003 (Honda City) | 16 | 12 |
 # MAGIC | 9 | `20260309_2300` | new version for D010 (`Active`) | 17 | 12 |
 # MAGIC | 10 | `20260310_2300` | new version for D006 (zone 10) | 18 | 12 |
 # MAGIC | 11 | `20260311_2300` | new version for D006 (phone) | 19 | 12 |
-# MAGIC | 12 | `20260312_2300` | D008 departs: row closed, stays `Active`; no new row | 19 | 11 |
+# MAGIC | 12 | `20260312_2300` | close D008's row (stays `Active`); no new version | 19 | 11 |
 # MAGIC | 13 | `20260313_2300` | none | 19 | 11 |
 # MAGIC | 14 | `20260314_2300` | none | 19 | 11 |
 
@@ -52,20 +52,19 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 
 # MAGIC %md
 # MAGIC ## Create `dim_driver_scd2`
-# MAGIC
-# MAGIC `driver_sk` is a surrogate key: one value per version, because `driver_id`
-# MAGIC repeats across versions. Each version is valid from `effective_start_date`
-# MAGIC up to, but not including, `effective_end_date`. Runs once.
 
 # COMMAND ----------
 
 # MAGIC %sql
+# MAGIC -- runs once; later runs reuse the table
 # MAGIC CREATE TABLE IF NOT EXISTS rideshare_dev.processed.dim_driver_scd2 (
+# MAGIC   -- surrogate key: one value per version (driver_id repeats)
 # MAGIC   driver_sk BIGINT GENERATED ALWAYS AS IDENTITY,
 # MAGIC   driver_id STRING, driver_name STRING, license_number STRING,
 # MAGIC   phone_number STRING, home_zone_id INT,
 # MAGIC   vehicle_make STRING, vehicle_model STRING, vehicle_year INT,
 # MAGIC   vehicle_body_type STRING, driver_status STRING,
+# MAGIC   -- valid from the start date up to, not including, the end date
 # MAGIC   effective_start_date DATE, effective_end_date DATE, is_current BOOLEAN,
 # MAGIC   created_at TIMESTAMP, updated_at TIMESTAMP,
 # MAGIC   batch_id STRING, dw_loaded_at TIMESTAMP
@@ -76,35 +75,34 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC %md
 # MAGIC ## Step 1: close changed versions
 # MAGIC
-# MAGIC If a newer row changes any of those details, the current row gets an end
-# MAGIC date and stops being current.
-# MAGIC
-# MAGIC A departure closes the row without changing its values: D008's last row stays
-# MAGIC `Active`, and its end date `2026-03-12` shows when she left.
+# MAGIC We use two statements to make the steps clear: first close the old
+# MAGIC version, then insert the new one.
 
 # COMMAND ----------
 
 # MAGIC %sql
 # MAGIC MERGE INTO rideshare_dev.processed.dim_driver_scd2 AS t
 # MAGIC USING (
+# MAGIC   -- only this batch's changes
 # MAGIC   SELECT * FROM rideshare_dev.processed.stg_fleet_drivers
 # MAGIC   WHERE batch_id = :batch_id
 # MAGIC ) AS s
 # MAGIC ON t.driver_id = s.driver_id AND t.is_current  -- current row only
 # MAGIC -- newer change with a different value: close the current row
+# MAGIC -- (IS DISTINCT FROM: like <>, but a change to or from NULL also counts)
 # MAGIC WHEN MATCHED AND s.updated_at > t.updated_at AND (
-# MAGIC   s.driver_name <> t.driver_name
-# MAGIC   OR s.license_number <> t.license_number
-# MAGIC   OR s.phone_number <> t.phone_number
-# MAGIC   OR s.home_zone_id <> t.home_zone_id
-# MAGIC   OR s.vehicle_make <> t.vehicle_make
-# MAGIC   OR s.vehicle_model <> t.vehicle_model
-# MAGIC   OR s.vehicle_year <> t.vehicle_year
-# MAGIC   OR s.vehicle_body_type <> t.vehicle_body_type
-# MAGIC   OR s.driver_status <> t.driver_status
+# MAGIC   s.driver_name IS DISTINCT FROM t.driver_name
+# MAGIC   OR s.license_number IS DISTINCT FROM t.license_number
+# MAGIC   OR s.phone_number IS DISTINCT FROM t.phone_number
+# MAGIC   OR s.home_zone_id IS DISTINCT FROM t.home_zone_id
+# MAGIC   OR s.vehicle_make IS DISTINCT FROM t.vehicle_make
+# MAGIC   OR s.vehicle_model IS DISTINCT FROM t.vehicle_model
+# MAGIC   OR s.vehicle_year IS DISTINCT FROM t.vehicle_year
+# MAGIC   OR s.vehicle_body_type IS DISTINCT FROM t.vehicle_body_type
+# MAGIC   OR s.driver_status IS DISTINCT FROM t.driver_status
 # MAGIC ) THEN UPDATE SET
 # MAGIC   t.effective_end_date = to_date(s.updated_at),
-# MAGIC   t.is_current = false,
+# MAGIC   t.is_current = false,  -- values stay; D008's closed row stays Active
 # MAGIC   t.batch_id = s.batch_id,
 # MAGIC   t.dw_loaded_at = current_timestamp()
 
@@ -113,10 +111,7 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC %md
 # MAGIC ## Step 2: insert new versions and new drivers
 # MAGIC
-# MAGIC Insert a current row for drivers whose row was closed in step 1, and for new
-# MAGIC drivers. A `Departed` driver gets no new row. A driver who still has a
-# MAGIC current row, or whose change is already loaded, is skipped, so a rerun
-# MAGIC inserts nothing.
+# MAGIC Drivers whose row was closed in step 1, and new drivers.
 
 # COMMAND ----------
 
@@ -135,9 +130,10 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC   s.created_at, s.updated_at, s.batch_id, current_timestamp()
 # MAGIC FROM rideshare_dev.processed.stg_fleet_drivers AS s
 # MAGIC WHERE s.batch_id = :batch_id
-# MAGIC   AND s.driver_status <> 'Departed'
+# MAGIC   AND s.driver_status IS DISTINCT FROM 'Departed'  -- departed: no new row
 # MAGIC   -- skip if the driver still has a current row,
-# MAGIC   -- or this change (or a later one) is already loaded
+# MAGIC   -- or this change (or a later one) is already loaded, so a rerun
+# MAGIC   -- inserts nothing
 # MAGIC   AND NOT EXISTS (
 # MAGIC     SELECT 1 FROM rideshare_dev.processed.dim_driver_scd2 AS d
 # MAGIC     WHERE d.driver_id = s.driver_id
@@ -149,14 +145,33 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC %md
 # MAGIC ## Check the table
 # MAGIC
-# MAGIC Compare the row and current-row counts with the table in Setup. D006 builds
-# MAGIC up four versions: zones 19, 17, and 10, then the new phone.
+# MAGIC Compare the counts with the Setup table. D006 builds up four versions: zones
+# MAGIC 19, 17, and 10, then the new phone.
 
 # COMMAND ----------
 
 # MAGIC %sql
 # MAGIC SELECT * FROM rideshare_dev.processed.dim_driver_scd2
 # MAGIC ORDER BY driver_id, effective_start_date
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Read one day's version
+# MAGIC
+# MAGIC D006 as she was on 6 March. Before `20260305_2300` this is zone 19; from
+# MAGIC then on, zone 17 with her old phone.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC -- the version valid on 6 March: started on or before it, ended after it
+# MAGIC SELECT driver_id, home_zone_id, phone_number,
+# MAGIC   effective_start_date, effective_end_date
+# MAGIC FROM rideshare_dev.processed.dim_driver_scd2
+# MAGIC WHERE driver_id = 'D006'
+# MAGIC   AND effective_start_date <= DATE'2026-03-06'
+# MAGIC   AND (effective_end_date > DATE'2026-03-06' OR effective_end_date IS NULL)
 
 # COMMAND ----------
 

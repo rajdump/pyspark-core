@@ -51,13 +51,11 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 
 # MAGIC %md
 # MAGIC ## Create `dim_driver_scd3`
-# MAGIC
-# MAGIC The driver columns, with `previous_home_zone_id` next to `home_zone_id`.
-# MAGIC Runs once; later runs reuse the table.
 
 # COMMAND ----------
 
 # MAGIC %sql
+# MAGIC -- runs once; later runs reuse the table
 # MAGIC CREATE TABLE IF NOT EXISTS rideshare_dev.processed.dim_driver_scd3 (
 # MAGIC   driver_id STRING, driver_name STRING, license_number STRING,
 # MAGIC   phone_number STRING,
@@ -72,10 +70,6 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 
 # MAGIC %md
 # MAGIC ## Apply the batch with `MERGE`
-# MAGIC
-# MAGIC When the home zone changes, the current zone moves to
-# MAGIC `previous_home_zone_id` and the new zone becomes current. In `UPDATE SET`,
-# MAGIC `t.home_zone_id` still means the value before the update.
 
 # COMMAND ----------
 
@@ -88,11 +82,14 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC ) AS s
 # MAGIC ON t.driver_id = s.driver_id
 # MAGIC -- existing driver with a newer change
+# MAGIC -- (an older or repeated change is skipped)
 # MAGIC WHEN MATCHED AND s.updated_at > t.updated_at THEN UPDATE SET
 # MAGIC   -- zone changed: the current zone becomes the previous zone
+# MAGIC   -- (t.home_zone_id is still the value before this update)
+# MAGIC   -- IS DISTINCT FROM: like <>, but a change to or from NULL also counts
 # MAGIC   t.previous_home_zone_id = CASE
-# MAGIC     WHEN s.home_zone_id <> t.home_zone_id THEN t.home_zone_id
-# MAGIC     ELSE t.previous_home_zone_id
+# MAGIC     WHEN s.home_zone_id IS DISTINCT FROM t.home_zone_id THEN t.home_zone_id
+# MAGIC     ELSE t.previous_home_zone_id  -- zone unchanged: keep the previous zone
 # MAGIC   END,
 # MAGIC   t.home_zone_id = s.home_zone_id,
 # MAGIC   -- all other columns: overwrite
