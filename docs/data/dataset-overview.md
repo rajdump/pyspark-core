@@ -463,7 +463,17 @@ replaces the batch, no duplicates). **Writes:** the lab objects below.
 
 `stg_fleet_drivers` = the 12 driver columns + `batch_id` string (e.g.
 `20260308_2300`), `extract_date` date, `source_file` string, `ingested_at`
-timestamp — **20** rows after all 14 batches. Each `dim_driver_*` table is built
+timestamp — **20** rows after all 14 batches.
+
+Dimension columns (all three keep the 12 driver columns):
+
+| Table | Added columns |
+|---|---|
+| `dim_driver_scd1` | `batch_id` string, `dw_loaded_at` timestamp |
+| `dim_driver_scd3` | `previous_home_zone_id` int, `batch_id` string, `dw_loaded_at` timestamp |
+| `dim_driver_scd2` | `driver_sk` bigint (identity), `effective_start_date` date, `effective_end_date` date, `is_current` boolean, `batch_id` string, `dw_loaded_at` timestamp |
+
+`batch_id` and `dw_loaded_at` record the load that last changed each row. Each `dim_driver_*` table is built
 independently from the staging table, one batch per run, with the same
 `batch_id`.
 

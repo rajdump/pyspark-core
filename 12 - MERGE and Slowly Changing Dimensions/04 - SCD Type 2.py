@@ -39,7 +39,7 @@
 # MAGIC | 9 | `20260309_2300` | new version for D010 (`Active`) | 16 | 12 |
 # MAGIC | 10 | `20260310_2300` | new version for D006 (zone 10) | 17 | 12 |
 # MAGIC | 11 | `20260311_2300` | D006 phone: correction on all 3 versions | 17 | 12 |
-# MAGIC | 12 | `20260312_2300` | D008 `Departed`: current row closed, no new version | 17 | 11 |
+# MAGIC | 12 | `20260312_2300` | D008 departs: row closed, stays `Active`; no new row | 17 | 11 |
 # MAGIC | 13 | `20260313_2300` | none | 17 | 11 |
 # MAGIC | 14 | `20260314_2300` | none | 17 | 11 |
 
@@ -113,6 +113,9 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC If the vehicle, status, or home zone changed, the current row gets an end
 # MAGIC date and stops being current. If only a correction arrived, the current row
 # MAGIC stays current and records the change time.
+# MAGIC
+# MAGIC A departure closes the row without changing its values: D008's last row stays
+# MAGIC `Active`, and its end date `2026-03-12` shows when she left.
 
 # COMMAND ----------
 
@@ -134,6 +137,7 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC ) THEN UPDATE SET
 # MAGIC   t.effective_end_date = to_date(s.updated_at),
 # MAGIC   t.is_current = false,
+# MAGIC   t.batch_id = s.batch_id,
 # MAGIC   t.dw_loaded_at = current_timestamp()
 # MAGIC -- correction only (applied in step 1): keep the row, record the change time
 # MAGIC WHEN MATCHED AND s.updated_at > t.updated_at THEN UPDATE SET
@@ -194,9 +198,12 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC ## Rerun check
 # MAGIC
 # MAGIC Run the query below, then run this notebook again with the same
-# MAGIC `batch_id`. Each step affects **0** rows, and the query returns the same
-# MAGIC numbers as before, matching the Setup table. `extra_current_rows` must
-# MAGIC always be 0.
+# MAGIC `batch_id`. Each step affects **0** rows, and the query returns exactly the
+# MAGIC same values as before:
+# MAGIC
+# MAGIC - the counts match the Setup table, and `extra_current_rows` is 0;
+# MAGIC - `versions_fingerprint` is unchanged, so no key, validity date, or
+# MAGIC   current flag changed.
 
 # COMMAND ----------
 
@@ -207,7 +214,10 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC   count_if(NOT is_current) AS closed_rows,
 # MAGIC   -- current rows beyond one per driver; must be 0
 # MAGIC   count_if(is_current)
-# MAGIC     - count(DISTINCT CASE WHEN is_current THEN driver_id END) AS extra_current_rows
+# MAGIC     - count(DISTINCT CASE WHEN is_current THEN driver_id END) AS extra_current_rows,
+# MAGIC   -- one number for every key, date, and flag; must not change on rerun
+# MAGIC   sum(hash(driver_sk, effective_start_date, effective_end_date, is_current))
+# MAGIC     AS versions_fingerprint
 # MAGIC FROM rideshare_dev.processed.dim_driver_scd2
 
 # COMMAND ----------

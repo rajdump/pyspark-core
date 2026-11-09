@@ -2,10 +2,10 @@
 
 ## Purpose
 
-Apply `MERGE` to the daily driver changes sent by RideEase's fleet system.
-Each lesson loads the same 14 days of changes into its own table, so you can
-compare SCD Type 1, Type 3, and Type 2 side by side, then rerun Type 2 without
-creating a second current row.
+Apply `MERGE` to the daily driver extracts sent by RideEase's fleet system.
+Each run takes one `batch_id`: notebook `00` ingests it and applies it to the
+SCD Type 1, Type 3, and Type 2 tables, so you can compare them side by side.
+Running the 14 batches in order replays two weeks of driver changes.
 
 ## What you'll learn
 

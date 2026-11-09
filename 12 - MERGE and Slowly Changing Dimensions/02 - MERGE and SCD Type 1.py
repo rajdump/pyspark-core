@@ -2,8 +2,8 @@
 # MAGIC %md
 # MAGIC # 02 - MERGE and SCD Type 1
 # MAGIC
-# MAGIC `MERGE` compares source rows with a target table using a matching key.
-# MAGIC It can update existing rows, insert missing rows, and delete matched rows.
+# MAGIC `MERGE` compares source rows with a target table using a matching key. It
+# MAGIC updates rows that match and inserts rows that don't.
 # MAGIC
 # MAGIC SCD Type 1 replaces old attribute values with new ones. The table keeps
 # MAGIC one row per driver with their latest details.
