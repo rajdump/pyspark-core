@@ -35,8 +35,7 @@ Running the 14 batches in order replays two weeks of driver changes.
 - `02 - MERGE and SCD Type 1.py` — one `MERGE` per batch with update and
   insert; rerun check
 - `03 - SCD Type 3.py` — keep the current and previous home zone; rerun check
-- `04 - SCD Type 2.py` — close the current row and insert the new current row;
-  read one day's version; rerun check
+- `04 - SCD Type 2.py` — close the current row and insert the new current row
 - `99 - Reset Module 12 Tables.py` — drop the module's tables and landed files
   to start over
 
