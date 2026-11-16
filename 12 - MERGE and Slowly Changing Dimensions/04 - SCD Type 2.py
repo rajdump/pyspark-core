@@ -49,6 +49,12 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 
 # COMMAND ----------
 
+# MAGIC %sql
+# MAGIC -- updated_at is UTC; to_date uses this session's time zone
+# MAGIC SET TIME ZONE 'UTC'
+
+# COMMAND ----------
+
 # MAGIC %md
 # MAGIC ## Create `dim_driver_scd2`
 
