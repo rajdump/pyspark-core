@@ -187,23 +187,23 @@ Every assigned trip falls at a time when its driver existed and was `Active`.
   Any change closes the current version and adds a new one; earlier versions
   are never updated.
 - Targets mirror the source. `Departed` and `Suspended` are ordinary updates
-  in Type 1 and Type 3. In Type 2, `Departed` closes the current version
-  without a replacement; the closed version keeps the values it had
-  (`Active`), and its end date shows the departure. A target row is deleted
-  only when the source deletes it (D004, visible in `cdc` or by comparing
-  `full` snapshots).
+  in Type 1, Type 3, and Type 2. In Type 2 the current version is closed and a
+  new version is inserted with the new status; the closed version keeps the
+  values it had. A target row is deleted only when the source deletes it
+  (D004, visible in `cdc` or by comparing `full` snapshots).
 
 ### Projected dimension results by feed
 
-Computed from the files. The `incremental` rows were verified by a notebook run on
-2026-11-09; the `cdc` row has not been run.
+Computed from the files. The Type 1 and Type 3 `incremental` rows were verified
+by a notebook run on 2026-11-09. The Type 2 `incremental` count and the `cdc`
+row have not been run.
 
 | Target | Feed | Expected |
 |---|---|---|
 | Type 1 | `incremental` | **12** rows — D008 kept as `Departed`; D004 retained |
 | Type 3 | `incremental` | **12** rows — D006 current zone **10**, previous **17** |
-| Type 2 | `incremental` | **19** rows, **11** current — D008's version ends 2026-03-12; D004 retained |
-| Type 2 | `incremental` + D004's `cdc` delete (closed at 2026-03-13) | **19** rows, **10** current |
+| Type 2 | `incremental` | **20** rows, **12** current — D008's new version is `Departed` from 2026-03-12; her previous row stays `Active` and ends that day; D004 retained |
+| Type 2 | `incremental` + D004's `cdc` delete (closed at 2026-03-13) | **20** rows, **11** current |
 
 D006 has four Type 2 versions: zones 19, 17, and 10, then the 11 March phone
 change. Each version keeps the phone number it had at the time.
@@ -478,13 +478,13 @@ On Type 1 and Type 3, `batch_id` and `dw_loaded_at` record the load that last ch
 independently from the staging table, one batch per run, with the same
 `batch_id`.
 
-Expected results from the `incremental` feed, verified by a notebook run on 2026-11-09:
+Expected results from the `incremental` feed. Type 1 and Type 3 were verified by a notebook run on 2026-11-09. The Type 2 count has not been re-run.
 
 | Target | Expected |
 |---|---|
 | `dim_driver_scd1` (Type 1) | **12** rows — D008 kept as `Departed`; D004 retained |
 | `dim_driver_scd3` (Type 3) | **12** rows — D006 current zone **10**, previous **17** |
-| `dim_driver_scd2` (Type 2) | **19** rows, **11** current — D008 closed; D004 retained |
+| `dim_driver_scd2` (Type 2) | **20** rows, **12** current — D008's new version is `Departed` from 2026-03-12; D004 retained |
 
 D006's 11 March phone change adds her fourth Type 2 version. D004's deletion is not in the `incremental` feed;
 its effect is listed under

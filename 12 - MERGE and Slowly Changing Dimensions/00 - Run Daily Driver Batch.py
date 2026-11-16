@@ -36,11 +36,11 @@
 # MAGIC | 9 | `20260309_2300` | D010 `Active` again | update D010 | new version for D010 |
 # MAGIC | 10 | `20260310_2300` | D006 zone 17 → 10 | update D006 | new version for D006 |
 # MAGIC | 11 | `20260311_2300` | D006 phone | update D006 | new version for D006 |
-# MAGIC | 12 | `20260312_2300` | D008 `Departed` | update D008 | close D008's row; no new version |
+# MAGIC | 12 | `20260312_2300` | D008 `Departed` | update D008 | new version for D008 |
 # MAGIC | 13 | `20260313_2300` | none | — | — |
 # MAGIC | 14 | `20260314_2300` | none | — | — |
 # MAGIC
-# MAGIC After run 14: Type 1 and Type 3 have 12 rows; Type 2 has 19 rows, 11 current.
+# MAGIC After run 14: Type 1 and Type 3 have 12 rows; Type 2 has 20 rows, 12 current.
 
 # COMMAND ----------
 
@@ -75,8 +75,8 @@ for notebook in [
 # MAGIC The drivers changed in this batch, as each table now stores them.
 # MAGIC After `20260311_2300`, Type 1 and Type 3 have one D006 row with the new phone;
 # MAGIC Type 2 has four versions, and only the last has it. After `20260312_2300`,
-# MAGIC Type 1 and Type 3 show D008 as `Departed`; Type 2 keeps her last row
-# MAGIC `Active`, ending `2026-03-12`.
+# MAGIC Type 1 and Type 3 show D008 as `Departed`. Type 2 adds a current `Departed`
+# MAGIC row starting 2026-03-12; her previous row stays `Active` and ends that day.
 
 # COMMAND ----------
 

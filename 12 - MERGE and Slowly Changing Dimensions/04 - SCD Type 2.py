@@ -13,7 +13,7 @@
 # MAGIC ## Learning objectives
 # MAGIC
 # MAGIC - Close the current row when a tracked value changes.
-# MAGIC - Insert the new version, and insert nothing for a `Departed` driver or a rerun.
+# MAGIC - Insert the new version, and insert nothing on a rerun.
 # MAGIC - Leave `batch_id` and `dw_loaded_at` unchanged on the closed row.
 
 # COMMAND ----------
@@ -38,9 +38,9 @@
 # MAGIC | 9 | `20260309_2300` | new version for D010 (`Active`) | 17 | 12 |
 # MAGIC | 10 | `20260310_2300` | new version for D006 (zone 10) | 18 | 12 |
 # MAGIC | 11 | `20260311_2300` | new version for D006 (phone) | 19 | 12 |
-# MAGIC | 12 | `20260312_2300` | close D008's row (stays `Active`); no new version | 19 | 11 |
-# MAGIC | 13 | `20260313_2300` | none | 19 | 11 |
-# MAGIC | 14 | `20260314_2300` | none | 19 | 11 |
+# MAGIC | 12 | `20260312_2300` | new version for D008 (`Departed`) | 20 | 12 |
+# MAGIC | 13 | `20260313_2300` | none | 20 | 12 |
+# MAGIC | 14 | `20260314_2300` | none | 20 | 12 |
 
 # COMMAND ----------
 
@@ -115,7 +115,7 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC ## Step 2: insert new versions and new drivers
 # MAGIC
 # MAGIC Insert a current row for drivers closed in step 1, and for new drivers. A
-# MAGIC `Departed` driver gets no new row. A rerun inserts nothing.
+# MAGIC rerun inserts nothing.
 
 # COMMAND ----------
 
@@ -134,7 +134,6 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC   s.created_at, s.updated_at, s.batch_id, current_timestamp()
 # MAGIC FROM rideshare_dev.processed.stg_fleet_drivers AS s
 # MAGIC WHERE s.batch_id = :batch_id
-# MAGIC   AND s.driver_status IS DISTINCT FROM 'Departed'
 # MAGIC   AND NOT EXISTS (
 # MAGIC     SELECT 1 FROM rideshare_dev.processed.dim_driver_scd2 AS d
 # MAGIC     WHERE d.driver_id = s.driver_id
@@ -163,7 +162,7 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC
 # MAGIC Each run closed changed versions, then inserted new ones. The closed row
 # MAGIC keeps its original `batch_id`. After `20260314_2300`, `dim_driver_scd2` has
-# MAGIC **19** rows and **11** current rows. D008's last version ends on 2026-03-12
-# MAGIC and stays `Active`.
+# MAGIC **20** rows and **12** current rows. D008's new current row is `Departed`
+# MAGIC and starts on 2026-03-12. Her previous row stays `Active` and ends that day.
 # MAGIC
 # MAGIC **Next:** run the remaining batches with `00 - Run Daily Driver Batch`.
