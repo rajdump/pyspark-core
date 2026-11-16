@@ -474,7 +474,7 @@ Dimension columns (all three keep the 12 driver columns):
 | `dim_driver_scd3` | `previous_home_zone_id` int, `batch_id` string, `dw_loaded_at` timestamp |
 | `dim_driver_scd2` | `driver_sk` bigint (identity), `effective_start_date` date, `effective_end_date` date, `is_current` boolean, `batch_id` string, `dw_loaded_at` timestamp |
 
-`batch_id` and `dw_loaded_at` record the load that last changed each row. Each `dim_driver_*` table is built
+On Type 1 and Type 3, `batch_id` and `dw_loaded_at` record the load that last changed the row. On Type 2 they record the load that inserted that version; closing it leaves them unchanged. Each `dim_driver_*` table is built
 independently from the staging table, one batch per run, with the same
 `batch_id`.
 

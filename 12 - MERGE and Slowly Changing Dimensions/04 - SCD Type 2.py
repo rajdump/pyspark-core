@@ -2,20 +2,19 @@
 # MAGIC %md
 # MAGIC # 04 - SCD Type 2
 # MAGIC
-# MAGIC SCD Type 2 keeps full history. When a driver's name, licence, phone, home
-# MAGIC zone, vehicle, or status changes, the current row is closed and a new
-# MAGIC current row is added. Older versions are never changed, so each one shows
-# MAGIC the driver as they were.
+# MAGIC SCD Type 2 keeps previous versions of driver details. When a tracked value
+# MAGIC changes, the current version is closed and a new version is inserted. The
+# MAGIC old values and original load metadata remain intact.
 # MAGIC
-# MAGIC In this notebook, apply one batch from `stg_fleet_drivers` to
-# MAGIC `dim_driver_scd2` per run. Run notebook `01` with the same `batch_id` first,
-# MAGIC or let notebook `00` run both.
+# MAGIC Process one `stg_fleet_drivers` batch per run. First run notebook `01` with
+# MAGIC the same `batch_id`, or use notebook `00` to run both. This lab uses one
+# MAGIC atomic Delta `MERGE` to close and insert versions together.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Close the current row and insert a new version when a driver changes.
-# MAGIC - Read a driver's versions by their validity dates.
-# MAGIC - Rerun a batch without creating a second current row.
+# MAGIC - Close an existing version and insert its replacement in one transaction.
+# MAGIC - Find the version valid on a particular date.
+# MAGIC - Rerun the same batch without creating duplicate versions.
 
 # COMMAND ----------
 
@@ -52,6 +51,11 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 
 # MAGIC %md
 # MAGIC ## Create `dim_driver_scd2`
+# MAGIC
+# MAGIC If you already processed batches using the earlier two-statement notebook,
+# MAGIC this `CREATE TABLE IF NOT EXISTS` does **not** correct previously overwritten
+# MAGIC audit fields. For a clean lab comparison, reset the lab table intentionally
+# MAGIC and replay all batches in order; do not drop an existing production table.
 
 # COMMAND ----------
 
@@ -67,86 +71,161 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC   -- valid from the start date up to, not including, the end date
 # MAGIC   effective_start_date DATE, effective_end_date DATE, is_current BOOLEAN,
 # MAGIC   created_at TIMESTAMP, updated_at TIMESTAMP,
+# MAGIC   -- audit fields identify when this VERSION was first inserted
 # MAGIC   batch_id STRING, dw_loaded_at TIMESTAMP
 # MAGIC )
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Step 1: close changed versions
+# MAGIC ## Validate this batch
 # MAGIC
-# MAGIC We use two statements to make the steps clear: first close the old
-# MAGIC version, then insert the new one.
+# MAGIC An empty staged batch is valid and makes no changes. Reject duplicate driver
+# MAGIC IDs, missing keys or change timestamps, and multiple current versions before
+# MAGIC applying changes. Because this table uses `DATE` validity columns, reject a
+# MAGIC second version starting on the same day as the current one. The lab expects
+# MAGIC ordered daily batches; it does not reconstruct late-arriving history. The
+# MAGIC source-file existence and ingestion checks belong in notebook `01`; an empty
+# MAGIC staging result alone cannot tell us whether a file was missing.
+
+# COMMAND ----------
+
+from pyspark.sql import functions as F
+
+batch_id = dbutils.widgets.get("batch_id")  # noqa: F821
+staging = spark.table("rideshare_dev.processed.stg_fleet_drivers").where(  # noqa: F821
+    F.col("batch_id") == batch_id
+)
+target = spark.table("rideshare_dev.processed.dim_driver_scd2")  # noqa: F821
+
+if not staging.take(1):
+    print(f"Batch {batch_id}: no staging rows; no driver changes to apply.")
+if staging.where(F.col("driver_id").isNull() | F.col("updated_at").isNull()).take(1):
+    raise ValueError("The batch contains a NULL driver_id or updated_at.")
+if staging.groupBy("driver_id").count().where("count > 1").take(1):
+    raise ValueError("The batch has multiple rows for one driver_id. Resolve at ingestion.")
+if target.where(F.col("is_current")).groupBy("driver_id").count().where("count > 1").take(1):
+    raise ValueError("The target has multiple current versions for a driver.")
+
+# A later same-day change would create an empty DATE validity interval.
+current = target.where(F.col("is_current")).alias("t")
+s = staging.alias("s")
+changed = " OR ".join(
+    f"NOT (s.{name} <=> t.{name})"
+    for name in [
+        "driver_name",
+        "license_number",
+        "phone_number",
+        "home_zone_id",
+        "vehicle_make",
+        "vehicle_model",
+        "vehicle_year",
+        "vehicle_body_type",
+        "driver_status",
+    ]
+)
+same_day = (
+    s.join(current, F.col("s.driver_id") == F.col("t.driver_id"))
+    .where(F.expr(f"s.updated_at > t.updated_at AND ({changed})"))
+    .where(F.to_date(F.col("s.updated_at")) <= F.col("t.effective_start_date"))
+)
+if same_day.take(1):
+    raise ValueError(
+        "A driver changed again on the same effective date. Use TIMESTAMP validity for such data."
+    )
+print(f"Batch {batch_id}: validation passed; MERGE can run (empty batches are no-ops).")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Apply the SCD Type 2 changes
+# MAGIC
+# MAGIC The source is staged with two types of rows: one to close an existing
+# MAGIC current version, and one to insert its replacement. New drivers need only
+# MAGIC an insert row. A `NULL` merge key deliberately sends a row to
+# MAGIC `WHEN NOT MATCHED`.
+# MAGIC
+# MAGIC - A change must be newer than the driver's latest stored version and differ
+# MAGIC   in at least one tracked field.
+# MAGIC - A `Departed` event closes the previous version without inserting a new
+# MAGIC   current version (the rule for this lab).
+# MAGIC - An unchanged or already processed record makes no change.
+# MAGIC - `batch_id` and `dw_loaded_at` are assigned only when a version is inserted.
+# MAGIC
+# MAGIC The single `MERGE` commits both the close and insert atomically. Keep
+# MAGIC batches sequential, with at most one event per driver per day.
 
 # COMMAND ----------
 
 # MAGIC %sql
 # MAGIC MERGE INTO rideshare_dev.processed.dim_driver_scd2 AS t
 # MAGIC USING (
-# MAGIC   -- only this batch's changes
-# MAGIC   SELECT * FROM rideshare_dev.processed.stg_fleet_drivers
-# MAGIC   WHERE batch_id = :batch_id
-# MAGIC ) AS s
-# MAGIC ON t.driver_id = s.driver_id AND t.is_current  -- current row only
-# MAGIC -- newer change with a different value: close the current row
-# MAGIC -- (IS DISTINCT FROM: like <>, but a change to or from NULL also counts)
-# MAGIC WHEN MATCHED AND s.updated_at > t.updated_at AND (
-# MAGIC   s.driver_name IS DISTINCT FROM t.driver_name
-# MAGIC   OR s.license_number IS DISTINCT FROM t.license_number
-# MAGIC   OR s.phone_number IS DISTINCT FROM t.phone_number
-# MAGIC   OR s.home_zone_id IS DISTINCT FROM t.home_zone_id
-# MAGIC   OR s.vehicle_make IS DISTINCT FROM t.vehicle_make
-# MAGIC   OR s.vehicle_model IS DISTINCT FROM t.vehicle_model
-# MAGIC   OR s.vehicle_year IS DISTINCT FROM t.vehicle_year
-# MAGIC   OR s.vehicle_body_type IS DISTINCT FROM t.vehicle_body_type
-# MAGIC   OR s.driver_status IS DISTINCT FROM t.driver_status
-# MAGIC ) THEN UPDATE SET
-# MAGIC   t.effective_end_date = to_date(s.updated_at),
-# MAGIC   t.is_current = false,  -- values stay; D008's closed row stays Active
-# MAGIC   t.batch_id = s.batch_id,
-# MAGIC   t.dw_loaded_at = current_timestamp()
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## Step 2: insert new versions and new drivers
+# MAGIC   WITH batch AS (
+# MAGIC     SELECT * FROM rideshare_dev.processed.stg_fleet_drivers
+# MAGIC     WHERE batch_id = :batch_id
+# MAGIC   ),
+# MAGIC   latest AS (
+# MAGIC     SELECT driver_id, max(updated_at) AS latest_updated_at
+# MAGIC     FROM rideshare_dev.processed.dim_driver_scd2
+# MAGIC     GROUP BY driver_id
+# MAGIC   ),
+# MAGIC   eligible AS (
+# MAGIC     SELECT s.*,
+# MAGIC       c.driver_id AS current_driver_id
+# MAGIC     FROM batch AS s
+# MAGIC     LEFT JOIN latest AS l ON s.driver_id = l.driver_id
+# MAGIC     LEFT JOIN rideshare_dev.processed.dim_driver_scd2 AS c
+# MAGIC       ON s.driver_id = c.driver_id AND c.is_current
+# MAGIC     WHERE (l.latest_updated_at IS NULL OR s.updated_at > l.latest_updated_at)
+# MAGIC       AND (c.driver_id IS NULL OR (
+# MAGIC         s.driver_name IS DISTINCT FROM c.driver_name
+# MAGIC         OR s.license_number IS DISTINCT FROM c.license_number
+# MAGIC         OR s.phone_number IS DISTINCT FROM c.phone_number
+# MAGIC         OR s.home_zone_id IS DISTINCT FROM c.home_zone_id
+# MAGIC         OR s.vehicle_make IS DISTINCT FROM c.vehicle_make
+# MAGIC         OR s.vehicle_model IS DISTINCT FROM c.vehicle_model
+# MAGIC         OR s.vehicle_year IS DISTINCT FROM c.vehicle_year
+# MAGIC         OR s.vehicle_body_type IS DISTINCT FROM c.vehicle_body_type
+# MAGIC         OR s.driver_status IS DISTINCT FROM c.driver_status
+# MAGIC       ))
+# MAGIC   )
+# MAGIC   -- Match the current target version to close it.
+# MAGIC   SELECT e.*, e.driver_id AS merge_key
+# MAGIC   FROM eligible AS e
+# MAGIC   WHERE e.current_driver_id IS NOT NULL
 # MAGIC
-# MAGIC Drivers whose row was closed in step 1, and new drivers.
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC INSERT INTO rideshare_dev.processed.dim_driver_scd2 (
+# MAGIC   UNION ALL
+# MAGIC
+# MAGIC   -- Unmatched source row inserts the new version (or a new driver).
+# MAGIC   SELECT e.*, CAST(NULL AS STRING) AS merge_key
+# MAGIC   FROM eligible AS e
+# MAGIC   WHERE e.driver_status IS DISTINCT FROM 'Departed'
+# MAGIC ) AS s
+# MAGIC ON t.driver_id = s.merge_key AND t.is_current
+# MAGIC WHEN MATCHED THEN UPDATE SET
+# MAGIC   t.effective_end_date = to_date(s.updated_at),
+# MAGIC   t.is_current = false
+# MAGIC WHEN NOT MATCHED AND s.merge_key IS NULL THEN INSERT (
 # MAGIC   driver_id, driver_name, license_number, phone_number, home_zone_id,
 # MAGIC   vehicle_make, vehicle_model, vehicle_year, vehicle_body_type, driver_status,
 # MAGIC   effective_start_date, effective_end_date, is_current,
 # MAGIC   created_at, updated_at, batch_id, dw_loaded_at
-# MAGIC )
-# MAGIC SELECT
+# MAGIC ) VALUES (
 # MAGIC   s.driver_id, s.driver_name, s.license_number, s.phone_number, s.home_zone_id,
 # MAGIC   s.vehicle_make, s.vehicle_model, s.vehicle_year, s.vehicle_body_type,
 # MAGIC   s.driver_status,
 # MAGIC   to_date(s.updated_at), NULL, true,
 # MAGIC   s.created_at, s.updated_at, s.batch_id, current_timestamp()
-# MAGIC FROM rideshare_dev.processed.stg_fleet_drivers AS s
-# MAGIC WHERE s.batch_id = :batch_id
-# MAGIC   AND s.driver_status IS DISTINCT FROM 'Departed'  -- departed: no new row
-# MAGIC   -- skip if the driver still has a current row,
-# MAGIC   -- or this change (or a later one) is already loaded, so a rerun
-# MAGIC   -- inserts nothing
-# MAGIC   AND NOT EXISTS (
-# MAGIC     SELECT 1 FROM rideshare_dev.processed.dim_driver_scd2 AS d
-# MAGIC     WHERE d.driver_id = s.driver_id
-# MAGIC       AND (d.is_current OR d.updated_at >= s.updated_at)
-# MAGIC   )
+# MAGIC )
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Check the table
 # MAGIC
-# MAGIC Compare the counts with the Setup table. D006 builds up four versions: zones
-# MAGIC 19, 17, and 10, then the new phone.
+# MAGIC Compare the counts with the Setup table. D006 accumulates four versions:
+# MAGIC zones 19, 17, and 10, then the new phone number. Each version retains the
+# MAGIC batch that inserted it.
 
 # COMMAND ----------
 
@@ -178,10 +257,10 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC %md
 # MAGIC ## Rerun check
 # MAGIC
-# MAGIC Run this notebook again with the same `batch_id`. Both steps show **0**
-# MAGIC affected rows, so the table does not change. The counts still match the
-# MAGIC Setup table, and the second query returns no rows: no driver has two
-# MAGIC current rows.
+# MAGIC Run the notebook again with the same `batch_id`. The `MERGE` should make no
+# MAGIC changes, and the counts should remain unchanged. The last query checks that
+# MAGIC no driver has more than one current version; use the counts and table
+# MAGIC history to inspect the rerun as well.
 
 # COMMAND ----------
 
@@ -204,8 +283,14 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC Each run applied one batch in two steps: close changed versions, then insert
-# MAGIC new versions. After `20260314_2300`, `dim_driver_scd2` has **19** rows and
-# MAGIC **11** current rows; D008's last version ends on 2026-03-12.
+# MAGIC One atomic `MERGE` closes changed versions and inserts replacements. The
+# MAGIC previous version's values, `batch_id`, and `dw_loaded_at` remain unchanged.
+# MAGIC After `20260314_2300`, the expected result is **19 rows**, **11 current**;
+# MAGIC D008 has no current version after departing on 2026-03-12.
+# MAGIC
+# MAGIC **Scope:** Sequential, daily, one-change-per-driver batches. For out-of-order
+# MAGIC CDC and several changes per day, use an event sequencing strategy and
+# MAGIC TIMESTAMP validity (Databricks `AUTO CDC` is an option), rather than treating
+# MAGIC this simplified lab as a complete CDC framework.
 # MAGIC
 # MAGIC **Next:** run the remaining batches with `00 - Run Daily Driver Batch`.
