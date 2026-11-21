@@ -34,27 +34,21 @@
 # MAGIC %md
 # MAGIC ## Create the target tables
 # MAGIC
-# MAGIC Drop and recreate only the two `_m13` lab tables so this setup is
-# MAGIC rerunnable.
+# MAGIC Drop and recreate only the two `_m13` lab tables, then seed one current
+# MAGIC D006 row in each. For illustration only.
 
 # COMMAND ----------
 
 # MAGIC %sql
 # MAGIC DROP TABLE IF EXISTS rideshare_dev.processed.dim_driver_scd1_m13;
-# MAGIC DROP TABLE IF EXISTS rideshare_dev.processed.dim_driver_scd2_m13
-
-# COMMAND ----------
-
-# MAGIC %sql
+# MAGIC DROP TABLE IF EXISTS rideshare_dev.processed.dim_driver_scd2_m13;
+# MAGIC
 # MAGIC CREATE TABLE rideshare_dev.processed.dim_driver_scd1_m13 (
 # MAGIC   driver_id STRING,
 # MAGIC   home_zone_id INT,
 # MAGIC   updated_at TIMESTAMP
-# MAGIC )
-
-# COMMAND ----------
-
-# MAGIC %sql
+# MAGIC );
+# MAGIC
 # MAGIC CREATE TABLE rideshare_dev.processed.dim_driver_scd2_m13 (
 # MAGIC   -- surrogate key: one value per version (driver_id repeats)
 # MAGIC   driver_sk BIGINT GENERATED ALWAYS AS IDENTITY,
@@ -65,28 +59,14 @@
 # MAGIC   effective_start_date DATE,
 # MAGIC   effective_end_date DATE,
 # MAGIC   is_current BOOLEAN
-# MAGIC )
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## Insert D006
+# MAGIC );
 # MAGIC
-# MAGIC For illustration: both tables start with one current D006 row at home
-# MAGIC zone 19.
-
-# COMMAND ----------
-
-# MAGIC %sql
 # MAGIC INSERT INTO rideshare_dev.processed.dim_driver_scd1_m13 (
 # MAGIC   driver_id, home_zone_id, updated_at
 # MAGIC ) VALUES (
 # MAGIC   'D006', 19, TIMESTAMP '2026-02-12 09:00:00'
-# MAGIC )
-
-# COMMAND ----------
-
-# MAGIC %sql
+# MAGIC );
+# MAGIC
 # MAGIC INSERT INTO rideshare_dev.processed.dim_driver_scd2_m13 (
 # MAGIC   driver_id, home_zone_id, updated_at,
 # MAGIC   effective_start_date, effective_end_date, is_current
