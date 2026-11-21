@@ -143,3 +143,25 @@ display(incoming_df.orderBy("updated_at"))  # noqa: F821
 # MAGIC ) VALUES (
 # MAGIC   s.driver_id, s.home_zone_id, s.updated_at
 # MAGIC )
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### SCD Type 2 — original close `MERGE`
+# MAGIC
+# MAGIC Same match and change check as Module 12 step 1, on the lab columns. The
+# MAGIC end time is `s.updated_at` because this table uses timestamps. Leave the
+# MAGIC Type 1 error above as the observed result.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC MERGE INTO rideshare_dev.processed.dim_driver_scd2_m13 AS t
+# MAGIC USING incoming_batch AS s
+# MAGIC ON t.driver_id = s.driver_id AND t.is_current
+# MAGIC -- IS DISTINCT FROM: like <>, but a change to or from NULL also counts
+# MAGIC WHEN MATCHED AND s.updated_at > t.updated_at AND (
+# MAGIC   s.home_zone_id IS DISTINCT FROM t.home_zone_id
+# MAGIC ) THEN UPDATE SET
+# MAGIC   t.effective_end_ts = s.updated_at,
+# MAGIC   t.is_current = false
