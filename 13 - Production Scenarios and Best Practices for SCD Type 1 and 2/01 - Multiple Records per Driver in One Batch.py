@@ -26,7 +26,7 @@
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC -- updated_at is UTC; to_date uses this session's time zone
+# MAGIC -- updated_at and the Type 2 effective timestamps are UTC
 # MAGIC SET TIME ZONE 'UTC'
 
 # COMMAND ----------
@@ -55,9 +55,9 @@
 # MAGIC   driver_id STRING,
 # MAGIC   home_zone_id INT,
 # MAGIC   updated_at TIMESTAMP,
-# MAGIC   -- valid from the start date up to, not including, the end date
-# MAGIC   effective_start_date DATE,
-# MAGIC   effective_end_date DATE,
+# MAGIC   -- valid from the start up to, not including, the end (same-day versions keep the time)
+# MAGIC   effective_start_ts TIMESTAMP,
+# MAGIC   effective_end_ts TIMESTAMP,
 # MAGIC   is_current BOOLEAN
 # MAGIC );
 # MAGIC
@@ -69,10 +69,10 @@
 # MAGIC
 # MAGIC INSERT INTO rideshare_dev.processed.dim_driver_scd2_m13 (
 # MAGIC   driver_id, home_zone_id, updated_at,
-# MAGIC   effective_start_date, effective_end_date, is_current
+# MAGIC   effective_start_ts, effective_end_ts, is_current
 # MAGIC ) VALUES (
 # MAGIC   'D006', 19, TIMESTAMP '2026-02-12 09:00:00',
-# MAGIC   DATE '2026-02-12', NULL, true
+# MAGIC   TIMESTAMP '2026-02-12 09:00:00', NULL, true
 # MAGIC )
 
 # COMMAND ----------
