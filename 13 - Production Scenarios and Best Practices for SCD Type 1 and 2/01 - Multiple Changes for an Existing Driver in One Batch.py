@@ -366,7 +366,3 @@ display(latest_df)  # noqa: F821
 # MAGIC - Type 2 closes the existing version and inserts the incoming historical
 # MAGIC   versions.
 # MAGIC - Multiple changes must be prepared before running the original SCD logic.
-# MAGIC
-# MAGIC > **Note:** The Type 2 solution assumes distinct timestamps and genuine
-# MAGIC > changes. It is correct for this scenario, but not yet a complete
-# MAGIC > production solution.
