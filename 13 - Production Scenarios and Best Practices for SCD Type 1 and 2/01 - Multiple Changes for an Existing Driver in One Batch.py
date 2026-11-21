@@ -369,14 +369,13 @@ display(latest_df)  # noqa: F821
 # MAGIC %md
 # MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC - **Type 1:** Keep the latest incoming change per driver before running
-# MAGIC   `MERGE`.
-# MAGIC - **Type 2:** Close the existing version at the earliest incoming change,
-# MAGIC   then insert the new versions with their effective timestamps. Only the
-# MAGIC   last version is current.
-# MAGIC - **Multiple source records:** Prepare the incoming batch so each `MERGE`
-# MAGIC   has at most one qualifying source row per target row.
-# MAGIC
-# MAGIC > **Note:** The Type 2 solution assumes distinct timestamps and genuine
-# MAGIC > changes. It is correct for this scenario, but not yet a complete
-# MAGIC > production solution.
+# MAGIC - **SCD Type 1:** When a batch contains multiple changes for the same
+# MAGIC   driver, select the record with the latest `updated_at` before running
+# MAGIC   `MERGE`. Type 1 keeps only the latest values.
+# MAGIC - **SCD Type 2:** Use the earliest incoming change to close the existing
+# MAGIC   current version. Use `LEAD()` to calculate when each new version ends,
+# MAGIC   then insert all incoming versions. Only the latest version is marked
+# MAGIC   as current.
+# MAGIC - **Why preparation matters:** The original `MERGE` fails because multiple
+# MAGIC   incoming records attempt to update the same target row. Preparing the
+# MAGIC   source ensures each `MERGE` receives only one record per driver.
