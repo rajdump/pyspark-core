@@ -27,8 +27,9 @@ illustrations. The course files do not contain them.
 
 ## Notebooks
 
-- `01 - Production Scenarios and Best Practices for SCD Type 1 and 2.py` —
-  the twelve production cases for the Module 12 Type 1 and Type 2 loads
+- `01 - Multiple Records per Driver in One Batch.py` — two or more
+  rows for one driver in a single batch, on the Type 1 `MERGE` and the
+  Type 2 `MERGE` then `INSERT`
 
 ## Privileges
 
