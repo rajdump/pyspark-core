@@ -101,15 +101,12 @@
 # COMMAND ----------
 
 from pyspark.sql import functions as F
-from pyspark.sql.types import IntegerType, StringType, StructField, StructType
 
-incoming_schema = StructType(
-    [
-        StructField("driver_id", StringType(), False),
-        StructField("home_zone_id", IntegerType(), False),
-        StructField("updated_at", StringType(), False),
-    ]
-)
+incoming_schema = """
+driver_id STRING NOT NULL,
+home_zone_id INT NOT NULL,
+updated_at STRING NOT NULL
+"""
 
 incoming_df = (
     spark.createDataFrame(  # noqa: F821
@@ -117,7 +114,7 @@ incoming_df = (
             ("D006", 17, "2026-03-05 12:00:00"),
             ("D006", 10, "2026-03-05 20:00:00"),
         ],
-        incoming_schema,
+        schema=incoming_schema,
     )
     .withColumn("updated_at", F.to_timestamp("updated_at"))
 )
