@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 01 - Multiple Records per Driver in One Batch
 # MAGIC
@@ -171,10 +175,8 @@ display(incoming_df.orderBy("updated_at"))  # noqa: F821
 # MAGIC %md
 # MAGIC ### SCD Type 2 — original insert
 # MAGIC
-# MAGIC Module 12 inserts new current rows only after a successful close. The close
-# MAGIC above failed, so the current D006 row is still open. The next cell is the
-# MAGIC Module 12 step-2 shape for this lab table. Do not treat running it on this
-# MAGIC failed batch as a normal Type 2 load.
+# MAGIC
+# MAGIC The Type 2 MERGE failed, so D006's existing row remains current. The following INSERT will not insert any records because a current row already exists for D006.
 
 # COMMAND ----------
 
