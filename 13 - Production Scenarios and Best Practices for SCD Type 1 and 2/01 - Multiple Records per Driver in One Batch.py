@@ -102,7 +102,7 @@
 
 from pyspark.sql import functions as F
 
-incoming_schema = """driver_id STRING,home_zone_id INT,updated_at STRING"""
+incoming_schema = "driver_id STRING, home_zone_id INT, updated_at STRING"
 
 incoming_df = (
     spark.createDataFrame(  # noqa: F821
@@ -118,3 +118,28 @@ incoming_df = (
 incoming_df.createOrReplaceTempView("incoming_batch")
 
 display(incoming_df.orderBy("updated_at"))  # noqa: F821
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### SCD Type 1 — original `MERGE`
+# MAGIC
+# MAGIC Same match and `updated_at` rule as Module 12, on the three lab columns.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC MERGE INTO rideshare_dev.processed.dim_driver_scd1_m13 AS t
+# MAGIC USING incoming_batch AS s
+# MAGIC ON t.driver_id = s.driver_id
+# MAGIC -- existing driver with a newer change: overwrite the values
+# MAGIC -- (an older or repeated change is skipped)
+# MAGIC WHEN MATCHED AND s.updated_at > t.updated_at THEN UPDATE SET
+# MAGIC   t.home_zone_id = s.home_zone_id,
+# MAGIC   t.updated_at = s.updated_at
+# MAGIC -- new driver: insert
+# MAGIC WHEN NOT MATCHED THEN INSERT (
+# MAGIC   driver_id, home_zone_id, updated_at
+# MAGIC ) VALUES (
+# MAGIC   s.driver_id, s.home_zone_id, s.updated_at
+# MAGIC )
