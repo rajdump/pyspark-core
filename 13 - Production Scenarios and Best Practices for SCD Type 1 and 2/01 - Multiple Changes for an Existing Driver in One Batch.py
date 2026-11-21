@@ -4,7 +4,7 @@
 # environment_version = "6"
 # ///
 # MAGIC %md
-# MAGIC # 01 - Multiple Records per Driver in One Batch
+# MAGIC # 01 - Multiple Changes for an Existing Driver in One Batch
 # MAGIC
 # MAGIC Module 12's SCD Type 1 `MERGE`, and its Type 2 `MERGE` then `INSERT`,
 # MAGIC assume one change per driver in each daily batch. A production extract can
