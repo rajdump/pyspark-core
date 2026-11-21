@@ -566,5 +566,6 @@ or `data/lab/`. Module 10 notebook **03** creates its external table in
 - Module 11 notebook **03** schema lab, notebook **04** evolution labs, and
   notebooks **00–02** DML — those notebooks
 - Module 12 `MERGE` logic — the Module 12 notebooks
+- Module 13 production scenarios — the Module 13 notebook. The course files do not contain those cases
 - Privileges — each module README
-- Medallion `bronze` / `silver` / `gold` — Modules 16–17
+- Medallion `bronze` / `silver` / `gold` — Modules 17–18

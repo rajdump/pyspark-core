@@ -10,7 +10,7 @@ project.
 This course covers **batch data engineering only**. Structured Streaming
 queries, streaming tables, machine learning, and general Azure
 infrastructure administration are out of scope. Auto Loader is in scope
-as batch incremental file ingestion in Module 18.
+as batch incremental file ingestion in Module 19.
 
 ## Who this is for
 
@@ -115,7 +115,7 @@ uv sync
 ```
 
 `pyproject.toml` declares `ruff` and `mypy`, which are usable now, plus
-`pytest` for the test suite Module 20 introduces — no `tests/` directory
+`pytest` for the test suite Module 21 introduces — no `tests/` directory
 exists yet. `uv.lock` records the resolved versions.
 
 ```bash

@@ -11,10 +11,10 @@ Compared with ScholarNest *Mastering Azure Databricks* (code notebooks only; the
 - Identity / generated columns
 - UniForm / Iceberg
 - Delta Sharing
-- UC row filters / column masks / ABAC (candidate: Module 23)
+- UC row filters / column masks / ABAC (candidate: Module 24)
 - Lakehouse Federation
 - SQL warehouses / Databricks SQL dashboards
-- Secret scopes as their own lesson (database login secrets are Module 17)
+- Secret scopes as their own lesson (database login secrets are Module 18)
 - Cluster policies / instance pools
 - SCIM / account-console metastore setup
 - Azure Access Connector walkthrough
