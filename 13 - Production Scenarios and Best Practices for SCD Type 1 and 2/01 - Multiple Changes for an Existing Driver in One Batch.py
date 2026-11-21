@@ -160,8 +160,7 @@ display(incoming_df.orderBy("updated_at"))  # noqa: F821
 # MAGIC ### SCD Type 2 — original close `MERGE`
 # MAGIC
 # MAGIC Same match and change check as Module 12 step 1, on the lab columns. The
-# MAGIC end time is `s.updated_at` because this table uses timestamps. Leave the
-# MAGIC Type 1 error above as the observed result.
+# MAGIC end time is `s.updated_at` because this table uses timestamps.
 
 # COMMAND ----------
 
@@ -212,7 +211,7 @@ display(incoming_df.orderBy("updated_at"))  # noqa: F821
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC #### SCD Type 1 — Solution: Keep the latest record
+# MAGIC ### SCD Type 1 — Solution: Keep the latest record
 # MAGIC
 # MAGIC SCD Type 1 keeps only the latest values. Before running `MERGE`, select the
 # MAGIC most recent record for each driver based on `updated_at`.
@@ -267,11 +266,11 @@ display(latest_df)  # noqa: F821
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC #### SCD Type 2 — Solution: Apply every change in order
+# MAGIC ### SCD Type 2 — Solution: Apply every change in order
 # MAGIC
 # MAGIC Type 2 must keep every change. Close the current row with the earliest
-# MAGIC incoming change, then insert every incoming row as a version. Use `lead`
-# MAGIC for each version's end time and current flag.
+# MAGIC incoming change, then insert every incoming row as a version. Use
+# MAGIC `LEAD()` for each version's end time and current flag.
 
 # COMMAND ----------
 
@@ -360,9 +359,24 @@ display(latest_df)  # noqa: F821
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Rerun check
+# MAGIC
+# MAGIC Rerun the Type 1 solution `MERGE`, the Type 2 close `MERGE`, and the Type 2
+# MAGIC insert. Each should change **0** rows. The target tables stay the same.
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC - Type 1 keeps the latest change for each driver.
-# MAGIC - Type 2 closes the existing version and inserts the incoming historical
-# MAGIC   versions.
-# MAGIC - Multiple changes must be prepared before running the original SCD logic.
+# MAGIC - **Type 1:** Keep the latest incoming change per driver before running
+# MAGIC   `MERGE`.
+# MAGIC - **Type 2:** Close the existing version at the earliest incoming change,
+# MAGIC   then insert the new versions with their effective timestamps. Only the
+# MAGIC   last version is current.
+# MAGIC - **Multiple source records:** Prepare the incoming batch so each `MERGE`
+# MAGIC   has at most one qualifying source row per target row.
+# MAGIC
+# MAGIC > **Note:** The Type 2 solution assumes distinct timestamps and genuine
+# MAGIC > changes. It is correct for this scenario, but not yet a complete
+# MAGIC > production solution.
