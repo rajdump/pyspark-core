@@ -15,8 +15,9 @@
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Create a Type 1 and a Type 2 lab table for this notebook.
-# MAGIC - Seed both tables with one current D006 row.
+# MAGIC - Reproduce the multiple-source-match error in SCD Type 1 and Type 2.
+# MAGIC - Use `ROW_NUMBER()` to select the latest change for Type 1.
+# MAGIC - Use `ROW_NUMBER()` and `LEAD()` to preserve multiple changes in Type 2.
 
 # COMMAND ----------
 
@@ -355,3 +356,17 @@ display(latest_df)  # noqa: F821
 # MAGIC SELECT *
 # MAGIC FROM rideshare_dev.processed.dim_driver_scd2_m13
 # MAGIC ORDER BY driver_id, effective_start_ts
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Key Takeaways
+# MAGIC
+# MAGIC - Type 1 keeps the latest change for each driver.
+# MAGIC - Type 2 closes the existing version and inserts the incoming historical
+# MAGIC   versions.
+# MAGIC - Multiple changes must be prepared before running the original SCD logic.
+# MAGIC
+# MAGIC > **Note:** The Type 2 solution assumes distinct timestamps and genuine
+# MAGIC > changes. It is correct for this scenario, but not yet a complete
+# MAGIC > production solution.
