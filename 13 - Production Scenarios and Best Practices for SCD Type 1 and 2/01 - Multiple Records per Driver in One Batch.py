@@ -150,6 +150,11 @@ display(incoming_df.orderBy("updated_at"))  # noqa: F821
 
 # COMMAND ----------
 
+# MAGIC %sql
+# MAGIC SELECT * FROM rideshare_dev.processed.dim_driver_scd1_m13
+
+# COMMAND ----------
+
 # MAGIC %md
 # MAGIC ### SCD Type 2 — original close `MERGE`
 # MAGIC
@@ -281,6 +286,11 @@ display(latest_df)  # noqa: F821
 # COMMAND ----------
 
 # MAGIC %sql
+# MAGIC SELECT * FROM first_change_batch
+
+# COMMAND ----------
+
+# MAGIC %sql
 # MAGIC CREATE OR REPLACE TEMPORARY VIEW ordered_versions AS
 # MAGIC SELECT
 # MAGIC   driver_id,
@@ -294,11 +304,6 @@ display(latest_df)  # noqa: F821
 # MAGIC     PARTITION BY driver_id ORDER BY updated_at
 # MAGIC   ) IS NULL AS is_current
 # MAGIC FROM incoming_batch
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC SELECT * FROM first_change_batch
 
 # COMMAND ----------
 
