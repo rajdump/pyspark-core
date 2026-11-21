@@ -175,8 +175,9 @@ display(incoming_df.orderBy("updated_at"))  # noqa: F821
 # MAGIC %md
 # MAGIC ### SCD Type 2 — original insert
 # MAGIC
-# MAGIC
-# MAGIC The Type 2 MERGE failed, so D006's existing row remains current. The following INSERT will not insert any records because a current row already exists for D006.
+# MAGIC The Type 2 `MERGE` failed, leaving D006's existing row current. The
+# MAGIC following `INSERT` will not insert any records because a current row
+# MAGIC already exists for D006.
 
 # COMMAND ----------
 
@@ -194,3 +195,10 @@ display(incoming_df.orderBy("updated_at"))  # noqa: F821
 # MAGIC   WHERE d.driver_id = s.driver_id
 # MAGIC     AND (d.is_current OR d.updated_at >= s.updated_at)
 # MAGIC )
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT *
+# MAGIC FROM rideshare_dev.processed.dim_driver_scd2_m13
+# MAGIC ORDER BY effective_start_ts
