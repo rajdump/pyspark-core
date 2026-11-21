@@ -165,3 +165,30 @@ display(incoming_df.orderBy("updated_at"))  # noqa: F821
 # MAGIC ) THEN UPDATE SET
 # MAGIC   t.effective_end_ts = s.updated_at,
 # MAGIC   t.is_current = false
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### SCD Type 2 — original insert
+# MAGIC
+# MAGIC Module 12 inserts new current rows only after a successful close. The close
+# MAGIC above failed, so the current D006 row is still open. The next cell is the
+# MAGIC Module 12 step-2 shape for this lab table. Do not treat running it on this
+# MAGIC failed batch as a normal Type 2 load.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC INSERT INTO rideshare_dev.processed.dim_driver_scd2_m13 (
+# MAGIC   driver_id, home_zone_id, updated_at,
+# MAGIC   effective_start_ts, effective_end_ts, is_current
+# MAGIC )
+# MAGIC SELECT
+# MAGIC   s.driver_id, s.home_zone_id, s.updated_at,
+# MAGIC   s.updated_at, NULL, true
+# MAGIC FROM incoming_batch AS s
+# MAGIC WHERE NOT EXISTS (
+# MAGIC   SELECT 1 FROM rideshare_dev.processed.dim_driver_scd2_m13 AS d
+# MAGIC   WHERE d.driver_id = s.driver_id
+# MAGIC     AND (d.is_current OR d.updated_at >= s.updated_at)
+# MAGIC )
