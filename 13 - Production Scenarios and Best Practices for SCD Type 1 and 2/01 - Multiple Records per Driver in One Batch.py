@@ -89,3 +89,39 @@
 
 # MAGIC %sql
 # MAGIC SELECT * FROM rideshare_dev.processed.dim_driver_scd2_m13
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Scenario 1 — Multiple Changes for an Existing Driver
+# MAGIC
+# MAGIC One batch contains two changes for D006. We will use these records to test
+# MAGIC the original SCD Type 1 and Type 2 logic from Module 12.
+
+# COMMAND ----------
+
+from pyspark.sql import functions as F
+from pyspark.sql.types import IntegerType, StringType, StructField, StructType
+
+incoming_schema = StructType(
+    [
+        StructField("driver_id", StringType(), False),
+        StructField("home_zone_id", IntegerType(), False),
+        StructField("updated_at", StringType(), False),
+    ]
+)
+
+incoming_df = (
+    spark.createDataFrame(  # noqa: F821
+        [
+            ("D006", 17, "2026-03-05 12:00:00"),
+            ("D006", 10, "2026-03-05 20:00:00"),
+        ],
+        incoming_schema,
+    )
+    .withColumn("updated_at", F.to_timestamp("updated_at"))
+)
+
+incoming_df.createOrReplaceTempView("incoming_batch")
+
+display(incoming_df.orderBy("updated_at"))  # noqa: F821
