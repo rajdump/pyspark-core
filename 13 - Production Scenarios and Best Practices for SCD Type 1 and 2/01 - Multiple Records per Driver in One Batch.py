@@ -102,11 +102,7 @@
 
 from pyspark.sql import functions as F
 
-incoming_schema = """
-driver_id STRING NOT NULL,
-home_zone_id INT NOT NULL,
-updated_at STRING NOT NULL
-"""
+incoming_schema = """driver_id STRING,home_zone_id INT,updated_at STRING"""
 
 incoming_df = (
     spark.createDataFrame(  # noqa: F821
