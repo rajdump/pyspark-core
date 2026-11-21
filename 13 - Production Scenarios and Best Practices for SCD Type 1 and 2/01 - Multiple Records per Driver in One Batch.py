@@ -202,3 +202,59 @@ display(incoming_df.orderBy("updated_at"))  # noqa: F821
 # MAGIC SELECT *
 # MAGIC FROM rideshare_dev.processed.dim_driver_scd2_m13
 # MAGIC ORDER BY effective_start_ts
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC #### SCD Type 1 — Solution: Keep the latest record
+# MAGIC
+# MAGIC SCD Type 1 keeps only the latest values. Before running `MERGE`, select the
+# MAGIC most recent record for each driver based on `updated_at`.
+
+# COMMAND ----------
+
+from pyspark.sql import functions as F
+from pyspark.sql.window import Window
+
+latest_df = (
+    incoming_df.withColumn(
+        "rn",
+        F.row_number().over(
+            Window.partitionBy("driver_id").orderBy(F.col("updated_at").desc())
+        ),
+    )
+    .filter(F.col("rn") == 1)
+    .drop("rn")
+)
+
+latest_df.createOrReplaceTempView("latest_batch")
+
+display(latest_df)  # noqa: F821
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### SCD Type 1 — `MERGE` with `latest_batch`
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC MERGE INTO rideshare_dev.processed.dim_driver_scd1_m13 AS t
+# MAGIC USING latest_batch AS s
+# MAGIC ON t.driver_id = s.driver_id
+# MAGIC -- existing driver with a newer change: overwrite the values
+# MAGIC -- (an older or repeated change is skipped)
+# MAGIC WHEN MATCHED AND s.updated_at > t.updated_at THEN UPDATE SET
+# MAGIC   t.home_zone_id = s.home_zone_id,
+# MAGIC   t.updated_at = s.updated_at
+# MAGIC -- new driver: insert
+# MAGIC WHEN NOT MATCHED THEN INSERT (
+# MAGIC   driver_id, home_zone_id, updated_at
+# MAGIC ) VALUES (
+# MAGIC   s.driver_id, s.home_zone_id, s.updated_at
+# MAGIC )
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT * FROM rideshare_dev.processed.dim_driver_scd1_m13
