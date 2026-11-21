@@ -213,7 +213,6 @@ display(incoming_df.orderBy("updated_at"))  # noqa: F821
 
 # COMMAND ----------
 
-from pyspark.sql import functions as F
 from pyspark.sql.window import Window
 
 latest_df = (
@@ -258,3 +257,96 @@ display(latest_df)  # noqa: F821
 
 # MAGIC %sql
 # MAGIC SELECT * FROM rideshare_dev.processed.dim_driver_scd1_m13
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC #### SCD Type 2 — Solution: Apply every change in order
+# MAGIC
+# MAGIC Type 2 must keep every change. Close the current row with the earliest
+# MAGIC incoming change, then insert every incoming row as a version. Use `lead`
+# MAGIC for each version's end time and current flag.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC -- one source row per driver so the close MERGE can match the current row
+# MAGIC CREATE OR REPLACE TEMPORARY VIEW first_change_batch AS
+# MAGIC SELECT *
+# MAGIC FROM incoming_batch
+# MAGIC QUALIFY ROW_NUMBER() OVER (
+# MAGIC   PARTITION BY driver_id ORDER BY updated_at
+# MAGIC ) = 1
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC CREATE OR REPLACE TEMPORARY VIEW ordered_versions AS
+# MAGIC SELECT
+# MAGIC   driver_id,
+# MAGIC   home_zone_id,
+# MAGIC   updated_at,
+# MAGIC   updated_at AS effective_start_ts,
+# MAGIC   lead(updated_at) OVER (
+# MAGIC     PARTITION BY driver_id ORDER BY updated_at
+# MAGIC   ) AS effective_end_ts,
+# MAGIC   lead(updated_at) OVER (
+# MAGIC     PARTITION BY driver_id ORDER BY updated_at
+# MAGIC   ) IS NULL AS is_current
+# MAGIC FROM incoming_batch
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT * FROM first_change_batch
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT * FROM ordered_versions ORDER BY driver_id, effective_start_ts
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### SCD Type 2 — close with `first_change_batch`
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC MERGE INTO rideshare_dev.processed.dim_driver_scd2_m13 AS t
+# MAGIC USING first_change_batch AS s
+# MAGIC ON t.driver_id = s.driver_id AND t.is_current
+# MAGIC WHEN MATCHED AND s.updated_at > t.updated_at AND (
+# MAGIC   s.home_zone_id IS DISTINCT FROM t.home_zone_id
+# MAGIC ) THEN UPDATE SET
+# MAGIC   t.effective_end_ts = s.updated_at,
+# MAGIC   t.is_current = false
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### SCD Type 2 — insert `ordered_versions`
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC INSERT INTO rideshare_dev.processed.dim_driver_scd2_m13 (
+# MAGIC   driver_id, home_zone_id, updated_at,
+# MAGIC   effective_start_ts, effective_end_ts, is_current
+# MAGIC )
+# MAGIC SELECT
+# MAGIC   s.driver_id, s.home_zone_id, s.updated_at,
+# MAGIC   s.effective_start_ts, s.effective_end_ts, s.is_current
+# MAGIC FROM ordered_versions AS s
+# MAGIC WHERE NOT EXISTS (
+# MAGIC   SELECT 1 FROM rideshare_dev.processed.dim_driver_scd2_m13 AS d
+# MAGIC   WHERE d.driver_id = s.driver_id
+# MAGIC     AND (d.is_current OR d.updated_at >= s.updated_at)
+# MAGIC )
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT *
+# MAGIC FROM rideshare_dev.processed.dim_driver_scd2_m13
+# MAGIC ORDER BY driver_id, effective_start_ts
