@@ -24,9 +24,7 @@
 # MAGIC %md
 # MAGIC ## Setup
 # MAGIC
-# MAGIC Session time zone is UTC. The two `_m13` tables below are lab-only.
-# MAGIC Module 12's `dim_driver_scd1` and `dim_driver_scd2` are not read or written
-# MAGIC here.
+# MAGIC Session time zone is UTC.
 
 # COMMAND ----------
 
