@@ -1,0 +1,96 @@
+# Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
+# MAGIC %md
+# MAGIC # 02 - Duplicate Records in One Batch
+# MAGIC
+# MAGIC Notebook 01 sent two different changes for D006 in one batch. This notebook
+# MAGIC sends two identical rows for the same driver. We will observe the original
+# MAGIC Module 12 SCD Type 1 and Type 2 logic before any fix.
+# MAGIC
+# MAGIC This notebook uses two small lab tables for illustration. It does not
+# MAGIC change the Module 12 tables.
+# MAGIC
+# MAGIC ## Learning objectives
+# MAGIC
+# MAGIC - Observe how identical duplicate source rows behave in Type 1 and Type 2.
+# MAGIC - Deduplicate the batch so each `MERGE` has one row per driver.
+# MAGIC - Confirm a rerun does not change the target tables.
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Setup
+# MAGIC
+# MAGIC Session time zone is UTC. The two `_m13` tables below are for
+# MAGIC illustration only. Module 12's `dim_driver_scd1` and `dim_driver_scd2` are
+# MAGIC not read or written here. Running this notebook recreates the lab tables.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC -- updated_at and the Type 2 effective timestamps are UTC
+# MAGIC SET TIME ZONE 'UTC'
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Create the target tables
+# MAGIC
+# MAGIC Drop and recreate only the two `_m13` lab tables, then seed one current
+# MAGIC D006 row in each. For illustration only.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC DROP TABLE IF EXISTS rideshare_dev.processed.dim_driver_scd1_m13;
+# MAGIC DROP TABLE IF EXISTS rideshare_dev.processed.dim_driver_scd2_m13;
+# MAGIC
+# MAGIC CREATE TABLE rideshare_dev.processed.dim_driver_scd1_m13 (
+# MAGIC   driver_id STRING,
+# MAGIC   home_zone_id INT,
+# MAGIC   updated_at TIMESTAMP
+# MAGIC );
+# MAGIC
+# MAGIC CREATE TABLE rideshare_dev.processed.dim_driver_scd2_m13 (
+# MAGIC   -- surrogate key: one value per version (driver_id repeats)
+# MAGIC   driver_sk BIGINT GENERATED ALWAYS AS IDENTITY,
+# MAGIC   driver_id STRING,
+# MAGIC   home_zone_id INT,
+# MAGIC   updated_at TIMESTAMP,
+# MAGIC   -- valid from the start up to, not including, the end (same-day versions keep the time)
+# MAGIC   effective_start_ts TIMESTAMP,
+# MAGIC   effective_end_ts TIMESTAMP,
+# MAGIC   is_current BOOLEAN
+# MAGIC );
+# MAGIC
+# MAGIC INSERT INTO rideshare_dev.processed.dim_driver_scd1_m13 (
+# MAGIC   driver_id, home_zone_id, updated_at
+# MAGIC ) VALUES (
+# MAGIC   'D006', 19, TIMESTAMP '2026-02-12 09:00:00'
+# MAGIC );
+# MAGIC
+# MAGIC INSERT INTO rideshare_dev.processed.dim_driver_scd2_m13 (
+# MAGIC   driver_id, home_zone_id, updated_at,
+# MAGIC   effective_start_ts, effective_end_ts, is_current
+# MAGIC ) VALUES (
+# MAGIC   'D006', 19, TIMESTAMP '2026-02-12 09:00:00',
+# MAGIC   TIMESTAMP '2026-02-12 09:00:00', NULL, true
+# MAGIC )
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Check the tables
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT * FROM rideshare_dev.processed.dim_driver_scd1_m13
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT * FROM rideshare_dev.processed.dim_driver_scd2_m13

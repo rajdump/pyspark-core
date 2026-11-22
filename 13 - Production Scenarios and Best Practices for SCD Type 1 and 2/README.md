@@ -30,6 +30,9 @@ illustrations. The course files do not contain them.
 - `01 - Multiple Changes for an Existing Driver in One Batch.py` — two
   or more changes for one existing driver in a single batch, on the Type 1
   `MERGE` and the Type 2 `MERGE` then `INSERT`
+- `02 - Duplicate Records in One Batch.py` — two identical rows for one
+  driver in a single batch, on the Type 1 `MERGE` and the Type 2 `MERGE`
+  then `INSERT`
 
 ## Privileges
 
