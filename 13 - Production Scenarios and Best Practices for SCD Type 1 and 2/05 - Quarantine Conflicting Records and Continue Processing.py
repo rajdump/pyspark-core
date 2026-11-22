@@ -176,13 +176,14 @@ quarantined_df = incoming_df.join(
 (
     quarantined_df.withColumn(
         "quarantine_reason",
-        F.lit("Conflicting home_zone_id values at the same updated_at"),
+        F.lit("Driver has unresolved conflicting changes in the batch"),
     )
     .select("driver_id", "home_zone_id", "updated_at", "quarantine_reason")
     .write.mode("overwrite")
     .saveAsTable("rideshare_dev.processed.driver_quarantine_m13")
 )
 
+# Keep incoming rows whose driver_id is not in conflicting_drivers_df.
 valid_df = incoming_df.join(
     conflicting_drivers_df,
     on="driver_id",
