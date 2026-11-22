@@ -92,3 +92,32 @@
 
 # MAGIC %sql
 # MAGIC SELECT * FROM rideshare_dev.processed.dim_driver_scd2_m13
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Incoming Batch
+# MAGIC
+# MAGIC The batch contains two identical records for D006.
+# MAGIC We will test how the original SCD Type 1 and Type 2 logic handles them.
+
+# COMMAND ----------
+
+from pyspark.sql import functions as F
+
+incoming_schema = "driver_id STRING, home_zone_id INT, updated_at STRING"
+
+incoming_df = (
+    spark.createDataFrame(  # noqa: F821
+        [
+            ("D006", 17, "2026-03-05 12:00:00"),
+            ("D006", 17, "2026-03-05 12:00:00"),
+        ],
+        schema=incoming_schema,
+    )
+    .withColumn("updated_at", F.to_timestamp("updated_at"))
+)
+
+incoming_df.createOrReplaceTempView("incoming_batch")
+
+display(incoming_df.orderBy("updated_at"))  # noqa: F821
