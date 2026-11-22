@@ -127,10 +127,11 @@ display(incoming_df.orderBy("home_zone_id"))  # noqa: F821
 # MAGIC %md
 # MAGIC ## Why timestamp-only ordering is not enough
 # MAGIC
-# MAGIC Notebook 01 used `ROW_NUMBER()` ordered by `updated_at` to pick one row
-# MAGIC per driver. Here both rows have the same timestamp, so that order cannot
-# MAGIC tell which home zone is later. The ranks below are assigned, but they do
-# MAGIC not prove which value is correct. Do not write either row to the targets.
+# MAGIC In Notebook 01, we used `ROW_NUMBER()` to select the latest record for each driver based on `updated_at`.
+# MAGIC
+# MAGIC Here, both records have the same timestamp but different home zones. Spark will assign row numbers, but **we cannot determine which home zone is the latest**.
+# MAGIC
+# MAGIC Therefore, we should detect the conflict instead of updating the target tables with an uncertain value.
 
 # COMMAND ----------
 
@@ -150,9 +151,9 @@ display(ranked_df.orderBy("rn", "home_zone_id"))  # noqa: F821
 # MAGIC %md
 # MAGIC ## Detect conflicting records
 # MAGIC
-# MAGIC Group by `driver_id` and `updated_at`. When one group has more than one
-# MAGIC distinct `home_zone_id`, the batch has a conflict. The same group keys can
-# MAGIC later include other attributes that must agree for a change.
+# MAGIC Group the records by `driver_id` and `updated_at`.
+# MAGIC
+# MAGIC If the same driver has different `home_zone_id` values at the same timestamp, we have a conflict because we cannot determine which value is the latest.
 
 # COMMAND ----------
 
