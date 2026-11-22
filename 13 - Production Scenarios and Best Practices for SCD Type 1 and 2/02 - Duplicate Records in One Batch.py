@@ -155,3 +155,62 @@ display(incoming_df.orderBy("updated_at"))  # noqa: F821
 
 # MAGIC %sql
 # MAGIC SELECT * FROM rideshare_dev.processed.dim_driver_scd1_m13
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### SCD Type 2 — original close `MERGE`
+# MAGIC
+# MAGIC Same match and change check as Module 12 step 1, on the lab columns. The
+# MAGIC end time is `s.updated_at` because this table uses timestamps.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC MERGE INTO rideshare_dev.processed.dim_driver_scd2_m13 AS t
+# MAGIC USING incoming_batch AS s
+# MAGIC ON t.driver_id = s.driver_id AND t.is_current
+# MAGIC -- IS DISTINCT FROM: like <>, but a change to or from NULL also counts
+# MAGIC WHEN MATCHED AND s.updated_at > t.updated_at AND (
+# MAGIC   s.home_zone_id IS DISTINCT FROM t.home_zone_id
+# MAGIC ) THEN UPDATE SET
+# MAGIC   t.effective_end_ts = s.updated_at,
+# MAGIC   t.is_current = false
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT *
+# MAGIC FROM rideshare_dev.processed.dim_driver_scd2_m13
+# MAGIC ORDER BY effective_start_ts
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### SCD Type 2 — original insert
+# MAGIC
+# MAGIC Same insert as Module 12 step 2, on the lab columns.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC INSERT INTO rideshare_dev.processed.dim_driver_scd2_m13 (
+# MAGIC   driver_id, home_zone_id, updated_at,
+# MAGIC   effective_start_ts, effective_end_ts, is_current
+# MAGIC )
+# MAGIC SELECT
+# MAGIC   s.driver_id, s.home_zone_id, s.updated_at,
+# MAGIC   s.updated_at, NULL, true
+# MAGIC FROM incoming_batch AS s
+# MAGIC WHERE NOT EXISTS (
+# MAGIC   SELECT 1 FROM rideshare_dev.processed.dim_driver_scd2_m13 AS d
+# MAGIC   WHERE d.driver_id = s.driver_id
+# MAGIC     AND (d.is_current OR d.updated_at >= s.updated_at)
+# MAGIC )
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT *
+# MAGIC FROM rideshare_dev.processed.dim_driver_scd2_m13
+# MAGIC ORDER BY effective_start_ts
