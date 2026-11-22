@@ -11,9 +11,6 @@
 # MAGIC We will observe the original Module 12 SCD Type 1 and Type 2 logic before
 # MAGIC any fix.
 # MAGIC
-# MAGIC This notebook uses two small lab tables. It does not change the Module 12
-# MAGIC tables.
-# MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
 # MAGIC - Observe how identical duplicate source rows behave in Type 1 and Type 2.
@@ -378,3 +375,11 @@ display(latest_df)  # noqa: F821
 # MAGIC SELECT *
 # MAGIC FROM rideshare_dev.processed.dim_driver_scd2_m13
 # MAGIC ORDER BY driver_id, effective_start_ts
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Rerun check
+# MAGIC
+# MAGIC Rerun the Type 1 solution `MERGE`, the Type 2 close `MERGE`, and the Type 2
+# MAGIC insert. Each should change **0** rows. The target tables stay the same.
