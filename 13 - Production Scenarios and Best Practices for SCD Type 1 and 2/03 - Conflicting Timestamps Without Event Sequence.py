@@ -4,7 +4,7 @@
 # environment_version = "6"
 # ///
 # MAGIC %md
-# MAGIC # 03 - Conflicting Values Without Event Sequence
+# MAGIC # 03 - Conflicting Timestamps Without Event Sequence
 # MAGIC
 # MAGIC Notebooks 01 and 02 handled multiple changes and exact duplicates. This
 # MAGIC notebook sends two D006 rows with the same `updated_at` but different

@@ -33,7 +33,7 @@ illustrations. The course files do not contain them.
 - `02 - Duplicate Records in One Batch.py` — two identical rows for one
   driver in a single batch, on the Type 1 `MERGE` and the Type 2 `MERGE`
   then `INSERT`
-- `03 - Conflicting Values Without Event Sequence.py` — two D006 rows with
+- `03 - Conflicting Timestamps Without Event Sequence.py` — two D006 rows with
   the same `updated_at` and different `home_zone_id` values; detect the
   conflict and reject the batch before any SCD write
 
