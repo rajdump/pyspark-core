@@ -383,3 +383,12 @@ display(latest_df)  # noqa: F821
 # MAGIC
 # MAGIC Rerun the Type 1 solution `MERGE`, the Type 2 close `MERGE`, and the Type 2
 # MAGIC insert. Each should change **0** rows. The target tables stay the same.
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Key Takeaways
+# MAGIC
+# MAGIC - **Remove exact duplicates before SCD processing.** Use `dropDuplicates()`
+# MAGIC   to remove repeated records while preserving distinct changes for the same
+# MAGIC   driver.
