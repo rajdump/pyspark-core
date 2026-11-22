@@ -337,48 +337,6 @@ display(latest_df)  # noqa: F821
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Verify results
-# MAGIC
-# MAGIC Confirm D006 is unchanged, D010 has zone 9 in Type 1 and two Type 2
-# MAGIC versions, quarantine has three D006 rows, and `valid_batch` has D010.
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC SELECT * FROM rideshare_dev.processed.dim_driver_scd1_m13
-# MAGIC ORDER BY driver_id
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC SELECT *
-# MAGIC FROM rideshare_dev.processed.dim_driver_scd2_m13
-# MAGIC ORDER BY driver_id, effective_start_ts
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC SELECT
-# MAGIC   driver_id,
-# MAGIC   COUNT(*) AS total_rows,
-# MAGIC   SUM(CASE WHEN is_current THEN 1 ELSE 0 END) AS current_rows
-# MAGIC FROM rideshare_dev.processed.dim_driver_scd2_m13
-# MAGIC GROUP BY driver_id
-# MAGIC ORDER BY driver_id
-
-# COMMAND ----------
-
-display(quarantined_df.orderBy("updated_at", "home_zone_id"))  # noqa: F821
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC SELECT * FROM valid_batch
-# MAGIC ORDER BY driver_id, updated_at
-
-# COMMAND ----------
-
-# MAGIC %md
 # MAGIC ## Rerun check
 # MAGIC
 # MAGIC Rerun the Type 1 solution `MERGE`, the Type 2 close `MERGE`, and the Type 2
