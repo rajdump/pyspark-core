@@ -37,14 +37,15 @@
 # MAGIC %md
 # MAGIC ## Create the target tables
 # MAGIC
-# MAGIC Drop and recreate only the two `_m13` lab tables, then seed one current
-# MAGIC row for D006 and D010 in each.
+# MAGIC Drop and recreate the three `_m13` lab tables, then seed one current row
+# MAGIC for D006 and D010 in each SCD target.
 
 # COMMAND ----------
 
 # MAGIC %sql
 # MAGIC DROP TABLE IF EXISTS rideshare_dev.processed.dim_driver_scd1_m13;
 # MAGIC DROP TABLE IF EXISTS rideshare_dev.processed.dim_driver_scd2_m13;
+# MAGIC DROP TABLE IF EXISTS rideshare_dev.processed.driver_quarantine_m13;
 # MAGIC
 # MAGIC CREATE TABLE rideshare_dev.processed.dim_driver_scd1_m13 (
 # MAGIC   driver_id STRING,
@@ -81,7 +82,14 @@
 # MAGIC   (
 # MAGIC     'D010', 6, TIMESTAMP '2026-02-20 09:00:00',
 # MAGIC     TIMESTAMP '2026-02-20 09:00:00', NULL, true
-# MAGIC   )
+# MAGIC   );
+# MAGIC
+# MAGIC CREATE TABLE rideshare_dev.processed.driver_quarantine_m13 (
+# MAGIC   driver_id STRING,
+# MAGIC   home_zone_id INT,
+# MAGIC   updated_at TIMESTAMP,
+# MAGIC   quarantine_reason STRING
+# MAGIC )
 
 # COMMAND ----------
 
@@ -169,6 +177,19 @@ quarantined_df = incoming_df.join(
     how="inner",
 )
 
+quarantined_df = quarantined_df.withColumn(
+    "quarantine_reason",
+    F.lit("Conflicting home_zone_id values at the same updated_at"),
+)
+
+(
+    quarantined_df.select(
+        "driver_id", "home_zone_id", "updated_at", "quarantine_reason"
+    )
+    .write.mode("append")
+    .insertInto("rideshare_dev.processed.driver_quarantine_m13")
+)
+
 valid_df = incoming_df.join(
     conflicting_drivers_df,
     on="driver_id",
@@ -177,7 +198,12 @@ valid_df = incoming_df.join(
 
 valid_df.createOrReplaceTempView("valid_batch")
 
-display(quarantined_df.orderBy("updated_at", "home_zone_id"))  # noqa: F821
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT *
+# MAGIC FROM rideshare_dev.processed.driver_quarantine_m13
+# MAGIC ORDER BY driver_id, updated_at, home_zone_id
 
 # COMMAND ----------
 
@@ -339,8 +365,10 @@ display(latest_df)  # noqa: F821
 # MAGIC %md
 # MAGIC ## Rerun check
 # MAGIC
-# MAGIC Rerun the Type 1 solution `MERGE`, the Type 2 close `MERGE`, and the Type 2
-# MAGIC insert. Each should change **0** rows. The target tables stay the same.
+# MAGIC Rerun only the Type 1 solution `MERGE`, the Type 2 close `MERGE`, and the
+# MAGIC Type 2 insert. Do not recreate the tables or rewrite the quarantine rows.
+# MAGIC Each SCD statement should change **0** rows. The target tables stay the
+# MAGIC same.
 
 # COMMAND ----------
 
