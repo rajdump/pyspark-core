@@ -10,8 +10,8 @@
 # MAGIC assume one change per driver in each daily batch. A production extract can
 # MAGIC send more than one row for the same driver in one file.
 # MAGIC
-# MAGIC This notebook uses two small lab tables for illustration. It does not
-# MAGIC change the Module 12 tables.
+# MAGIC This notebook uses two small lab tables. It does not change the Module 12
+# MAGIC tables.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
@@ -24,9 +24,9 @@
 # MAGIC %md
 # MAGIC ## Setup
 # MAGIC
-# MAGIC Session time zone is UTC. The two `_m13` tables below are for
-# MAGIC illustration only. Module 12's `dim_driver_scd1` and `dim_driver_scd2` are
-# MAGIC not read or written here.
+# MAGIC Session time zone is UTC. The two `_m13` tables below are lab-only.
+# MAGIC Module 12's `dim_driver_scd1` and `dim_driver_scd2` are not read or written
+# MAGIC here.
 
 # COMMAND ----------
 
@@ -40,7 +40,7 @@
 # MAGIC ## Create the target tables
 # MAGIC
 # MAGIC Drop and recreate only the two `_m13` lab tables, then seed one current
-# MAGIC D006 row in each. For illustration only.
+# MAGIC D006 row in each.
 
 # COMMAND ----------
 
