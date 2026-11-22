@@ -36,6 +36,9 @@ illustrations. The course files do not contain them.
 - `03 - Conflicting Timestamps Without Event Sequence.py` — two D006 rows with
   the same `updated_at` and different `home_zone_id` values; detect the
   conflict and reject the batch before any SCD write
+- `04 - Resolving Timestamp Conflicts with Event Sequence.py` — same conflict
+  with a source `event_sequence`; apply Type 1 latest state and one Type 2
+  version per timestamp
 
 ## Privileges
 
