@@ -7,8 +7,9 @@
 # MAGIC # 02 - Duplicate Records in One Batch
 # MAGIC
 # MAGIC Notebook 01 sent two different changes for D006 in one batch. This notebook
-# MAGIC sends two identical rows for the same driver. We will observe the original
-# MAGIC Module 12 SCD Type 1 and Type 2 logic before any fix.
+# MAGIC sends two identical rows for D006, then a later change for the same driver.
+# MAGIC We will observe the original Module 12 SCD Type 1 and Type 2 logic before
+# MAGIC any fix.
 # MAGIC
 # MAGIC This notebook uses two small lab tables. It does not change the Module 12
 # MAGIC tables.
@@ -16,7 +17,8 @@
 # MAGIC ## Learning objectives
 # MAGIC
 # MAGIC - Observe how identical duplicate source rows behave in Type 1 and Type 2.
-# MAGIC - Deduplicate the batch so each `MERGE` has one row per driver.
+# MAGIC - Remove exact duplicates, then reuse Scenario 1 prep so each `MERGE` gets
+# MAGIC   one source row per driver.
 # MAGIC - Confirm a rerun does not change the target tables.
 
 # COMMAND ----------
@@ -98,8 +100,9 @@
 # MAGIC %md
 # MAGIC ## Incoming Batch
 # MAGIC
-# MAGIC The batch contains two identical records for D006.
-# MAGIC We will test how the original SCD Type 1 and Type 2 logic handles them.
+# MAGIC The batch contains two identical records for D006, then a later change for
+# MAGIC the same driver. We will test how the original SCD Type 1 and Type 2 logic
+# MAGIC handles them.
 
 # COMMAND ----------
 
@@ -122,3 +125,33 @@ incoming_df = (
 incoming_df.createOrReplaceTempView("incoming_batch")
 
 display(incoming_df.orderBy("updated_at"))  # noqa: F821
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### SCD Type 1 — original `MERGE`
+# MAGIC
+# MAGIC Same match and `updated_at` rule as Module 12, on the three lab columns.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC MERGE INTO rideshare_dev.processed.dim_driver_scd1_m13 AS t
+# MAGIC USING incoming_batch AS s
+# MAGIC ON t.driver_id = s.driver_id
+# MAGIC -- existing driver with a newer change: overwrite the values
+# MAGIC -- (an older or repeated change is skipped)
+# MAGIC WHEN MATCHED AND s.updated_at > t.updated_at THEN UPDATE SET
+# MAGIC   t.home_zone_id = s.home_zone_id,
+# MAGIC   t.updated_at = s.updated_at
+# MAGIC -- new driver: insert
+# MAGIC WHEN NOT MATCHED THEN INSERT (
+# MAGIC   driver_id, home_zone_id, updated_at
+# MAGIC ) VALUES (
+# MAGIC   s.driver_id, s.home_zone_id, s.updated_at
+# MAGIC )
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT * FROM rideshare_dev.processed.dim_driver_scd1_m13
