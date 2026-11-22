@@ -6,18 +6,16 @@
 # MAGIC %md
 # MAGIC # 05 - Quarantine Conflicting Records and Continue Processing
 # MAGIC
-# MAGIC Notebook 03 rejected an entire batch when two D006 rows shared one
-# MAGIC `updated_at` but disagreed on `home_zone_id`. This notebook keeps that
-# MAGIC conflict detection, quarantines every incoming row for conflicting
-# MAGIC drivers, and continues SCD Type 1 and Type 2 for the remaining drivers.
+# MAGIC Notebook 03 rejected the entire batch because D006 had different `home_zone_id` values with the same `updated_at`.
+# MAGIC
+# MAGIC In this notebook, we quarantine all incoming records for drivers with such conflicts and continue processing the remaining drivers through SCD Type 1 and Type 2.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Detect drivers with unresolved same-timestamp `home_zone_id` conflicts.
-# MAGIC - Quarantine every incoming row for those drivers, not only the conflicting
-# MAGIC   rows.
-# MAGIC - Continue the existing Type 1 and Type 2 solutions for valid drivers.
-# MAGIC - Confirm a safe rerun leaves the targets unchanged.
+# MAGIC - Detect drivers with different `home_zone_id` values at the same `updated_at`.
+# MAGIC - Quarantine all incoming records for those drivers, including records without timestamp conflicts.
+# MAGIC - Process the remaining drivers using the existing SCD Type 1 and Type 2 logic.
+# MAGIC - Verify that rerunning the SCD operations leaves the target tables unchanged.
 
 # COMMAND ----------
 
@@ -114,8 +112,7 @@
 # MAGIC %md
 # MAGIC ## Incoming Batch
 # MAGIC
-# MAGIC D006 has an unresolved same-timestamp conflict at 12:00, plus a later
-# MAGIC 15:00 change. D010 has one unambiguous newer change.
+# MAGIC D006 has two different `home_zone_id` values at the same `updated_at` (12:00), followed by another change at 15:00. D010 has one newer change with no conflict.
 
 # COMMAND ----------
 
@@ -164,8 +161,7 @@ display(conflicts_df)  # noqa: F821
 # MAGIC %md
 # MAGIC ## Quarantine conflicting drivers and keep valid records
 # MAGIC
-# MAGIC Quarantine every incoming row for a conflicting driver, including rows at
-# MAGIC other timestamps. Continue with the remaining drivers.
+# MAGIC Quarantine all incoming records for drivers with conflicting `home_zone_id` values at the same `updated_at`, even if some records have different timestamps. Continue processing records for drivers without conflicts.
 
 # COMMAND ----------
 
@@ -177,17 +173,14 @@ quarantined_df = incoming_df.join(
     how="inner",
 )
 
-quarantined_df = quarantined_df.withColumn(
-    "quarantine_reason",
-    F.lit("Conflicting home_zone_id values at the same updated_at"),
-)
-
 (
-    quarantined_df.select(
-        "driver_id", "home_zone_id", "updated_at", "quarantine_reason"
+    quarantined_df.withColumn(
+        "quarantine_reason",
+        F.lit("Conflicting home_zone_id values at the same updated_at"),
     )
-    .write.mode("append")
-    .insertInto("rideshare_dev.processed.driver_quarantine_m13")
+    .select("driver_id", "home_zone_id", "updated_at", "quarantine_reason")
+    .write.mode("overwrite")
+    .saveAsTable("rideshare_dev.processed.driver_quarantine_m13")
 )
 
 valid_df = incoming_df.join(
@@ -375,8 +368,5 @@ display(latest_df)  # noqa: F821
 # MAGIC %md
 # MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC - **Quarantine the conflicting driver, not only the conflicting rows.** A
-# MAGIC   later unambiguous timestamp for that driver still depends on unresolved
-# MAGIC   earlier changes.
-# MAGIC - **Continue with valid drivers.** Feed `valid_batch` into the existing
-# MAGIC   Type 1 and Type 2 solutions from Notebook 01.
+# MAGIC - **Quarantine all records for a conflicting driver.** Even if a later change has a different timestamp, we hold it until the earlier conflict is resolved to avoid incomplete SCD Type 2 history.
+# MAGIC - **Continue processing valid drivers.** Use `valid_batch` with the existing SCD Type 1 and Type 2 logic from Notebook 01.
