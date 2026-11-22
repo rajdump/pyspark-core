@@ -135,16 +135,17 @@ display(incoming_df.orderBy("event_sequence"))  # noqa: F821
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## SCD Type 1 — keep the latest record
+# MAGIC ### SCD Type 1 — Solution: Keep the latest record
 # MAGIC
-# MAGIC Order by `updated_at`, then `event_sequence`. Sequence 106 is later than
-# MAGIC 105, so zone 10 is the latest change.
+# MAGIC SCD Type 1 keeps only the latest values. Before running `MERGE`, select the
+# MAGIC most recent record for each driver based on `updated_at`, then
+# MAGIC `event_sequence`. Sequence 106 is later than 105, so zone 10 is latest.
 
 # COMMAND ----------
 
 from pyspark.sql.window import Window
 
-ranked_df = incoming_df.withColumn(
+latest_df = incoming_df.withColumn(
     "rn",
     F.row_number().over(
         Window.partitionBy("driver_id").orderBy(
@@ -154,14 +155,11 @@ ranked_df = incoming_df.withColumn(
     ),
 )
 
-display(ranked_df.orderBy("rn"))  # noqa: F821
+display(latest_df.orderBy("rn"))  # noqa: F821
 
 # COMMAND ----------
 
-latest_df = (
-    ranked_df.filter(F.col("rn") == 1)
-    .select("driver_id", "home_zone_id", "updated_at")
-)
+latest_df = latest_df.filter(F.col("rn") == 1).drop("rn")
 
 latest_df.createOrReplaceTempView("latest_batch")
 
@@ -171,8 +169,6 @@ display(latest_df)  # noqa: F821
 
 # MAGIC %md
 # MAGIC ### SCD Type 1 — `MERGE` with `latest_batch`
-# MAGIC
-# MAGIC Expected: D006 is in zone 10.
 
 # COMMAND ----------
 
@@ -200,59 +196,67 @@ display(latest_df)  # noqa: F821
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## SCD Type 2 — preserve every sequenced change
+# MAGIC ### SCD Type 2 — Solution: Apply every change in order
 # MAGIC
-# MAGIC Close the current version with the first incoming event, then insert every
-# MAGIC ordered change. Zone 17 and zone 10 have the same timestamp. Their
-# MAGIC sequence boundaries preserve both versions in the correct order.
+# MAGIC Type 2 must keep every change. Close the current row with the earliest
+# MAGIC incoming change, then insert every incoming row as a version. Use
+# MAGIC `LEAD()` for each version's end boundary and current flag.
+# MAGIC
+# MAGIC Zone 17 and zone 10 have the same timestamp. Their sequence boundaries
+# MAGIC preserve both versions in the correct order.
 
 # COMMAND ----------
 
-order_asc = Window.partitionBy("driver_id").orderBy(
-    F.col("updated_at").asc(),
-    F.col("event_sequence").asc(),
-)
-
-ordered_versions_df = (
-    incoming_df.select(
-        "driver_id",
-        "home_zone_id",
-        "updated_at",
-        F.col("updated_at").alias("effective_start_ts"),
-        F.col("event_sequence").alias("effective_start_sequence"),
-        F.lead("updated_at").over(order_asc).alias("effective_end_ts"),
-        F.lead("event_sequence").over(order_asc).alias("effective_end_sequence"),
-        F.lead("updated_at").over(order_asc).isNull().alias("is_current"),
-    )
-)
-
-ordered_versions_df.createOrReplaceTempView("ordered_versions")
-
-display(  # noqa: F821
-    ordered_versions_df.orderBy("effective_start_ts", "effective_start_sequence")
-)
+# MAGIC %sql
+# MAGIC -- one source row per driver so the close MERGE can match the current row
+# MAGIC CREATE OR REPLACE TEMPORARY VIEW first_change_batch AS
+# MAGIC SELECT *
+# MAGIC FROM incoming_batch
+# MAGIC QUALIFY ROW_NUMBER() OVER (
+# MAGIC   PARTITION BY driver_id
+# MAGIC   ORDER BY updated_at ASC, event_sequence ASC
+# MAGIC ) = 1
 
 # COMMAND ----------
 
-first_change_df = (
-    incoming_df.withColumn(
-        "rn",
-        F.row_number().over(order_asc),
-    )
-    .filter(F.col("rn") == 1)
-    .drop("rn")
-)
+# MAGIC %sql
+# MAGIC SELECT * FROM first_change_batch
 
-first_change_df.createOrReplaceTempView("first_change_batch")
+# COMMAND ----------
 
-display(first_change_df)  # noqa: F821
+# MAGIC %sql
+# MAGIC CREATE OR REPLACE TEMPORARY VIEW ordered_versions AS
+# MAGIC SELECT
+# MAGIC   driver_id,
+# MAGIC   home_zone_id,
+# MAGIC   updated_at,
+# MAGIC   updated_at AS effective_start_ts,
+# MAGIC   event_sequence AS effective_start_sequence,
+# MAGIC   lead(updated_at) OVER (
+# MAGIC     PARTITION BY driver_id
+# MAGIC     ORDER BY updated_at ASC, event_sequence ASC
+# MAGIC   ) AS effective_end_ts,
+# MAGIC   lead(event_sequence) OVER (
+# MAGIC     PARTITION BY driver_id
+# MAGIC     ORDER BY updated_at ASC, event_sequence ASC
+# MAGIC   ) AS effective_end_sequence,
+# MAGIC   lead(updated_at) OVER (
+# MAGIC     PARTITION BY driver_id
+# MAGIC     ORDER BY updated_at ASC, event_sequence ASC
+# MAGIC   ) IS NULL AS is_current
+# MAGIC FROM incoming_batch
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT *
+# MAGIC FROM ordered_versions
+# MAGIC ORDER BY driver_id, effective_start_ts, effective_start_sequence
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ### SCD Type 2 — close with `first_change_batch`
-# MAGIC
-# MAGIC Sequence 105 closes zone 19 at `(2026-03-05 12:00:00, 105)`.
 
 # COMMAND ----------
 
@@ -271,8 +275,6 @@ display(first_change_df)  # noqa: F821
 
 # MAGIC %md
 # MAGIC ### SCD Type 2 — insert `ordered_versions`
-# MAGIC
-# MAGIC Expected history: zone 19 → 17 → 10. Zone 10 is the only current version.
 
 # COMMAND ----------
 
@@ -298,17 +300,15 @@ display(first_change_df)  # noqa: F821
 # MAGIC %sql
 # MAGIC SELECT *
 # MAGIC FROM rideshare_dev.processed.dim_driver_scd2_m13
-# MAGIC ORDER BY effective_start_ts, effective_start_sequence NULLS FIRST
+# MAGIC ORDER BY driver_id, effective_start_ts, effective_start_sequence NULLS FIRST
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Rerun check
 # MAGIC
-# MAGIC Rerun the Type 1 `MERGE`, the Type 2 close `MERGE`, and the Type 2
-# MAGIC `INSERT` above without recreating the tables. Each should change **0**
-# MAGIC rows. Type 2 still has exactly three versions, and zone 10 remains the
-# MAGIC only current version.
+# MAGIC Rerun the Type 1 solution `MERGE`, the Type 2 close `MERGE`, and the Type 2
+# MAGIC insert. Each should change **0** rows. The target tables stay the same.
 
 # COMMAND ----------
 
