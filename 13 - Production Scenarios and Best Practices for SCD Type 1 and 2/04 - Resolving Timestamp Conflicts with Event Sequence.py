@@ -203,9 +203,8 @@ display(latest_df)  # noqa: F821
 # MAGIC ## SCD Type 2 — preserve every sequenced change
 # MAGIC
 # MAGIC Close the current version with the first incoming event, then insert every
-# MAGIC ordered change. End boundaries use the next event's timestamp and
-# MAGIC sequence, so zone 17 stays in history from `(12:00, 105)` to
-# MAGIC `(12:00, 106)`.
+# MAGIC ordered change. Zone 17 and zone 10 have the same timestamp. Their
+# MAGIC sequence boundaries preserve both versions in the correct order.
 
 # COMMAND ----------
 
@@ -291,8 +290,7 @@ display(first_change_df)  # noqa: F821
 # MAGIC WHERE NOT EXISTS (
 # MAGIC   SELECT 1 FROM rideshare_dev.processed.dim_driver_scd2_m13 AS d
 # MAGIC   WHERE d.driver_id = s.driver_id
-# MAGIC     AND d.effective_start_ts = s.effective_start_ts
-# MAGIC     AND d.effective_start_sequence = s.effective_start_sequence
+# MAGIC     AND (d.is_current OR d.updated_at >= s.updated_at)
 # MAGIC )
 
 # COMMAND ----------
