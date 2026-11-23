@@ -120,21 +120,24 @@
 
 # COMMAND ----------
 
-from datetime import datetime
-
 from pyspark.sql import functions as F
 
-incoming_df = spark.createDataFrame(  # noqa: F821
-    [
-        ("D006", 17, datetime(2026, 3, 5, 12, 0, 0)),
-        ("D006", 10, datetime(2026, 3, 5, 12, 0, 0)),
-        ("D006", 8, datetime(2026, 3, 5, 15, 0, 0)),
-        ("D010", 9, datetime(2026, 3, 5, 9, 0, 0)),
-        (None, 12, datetime(2026, 3, 5, 10, 0, 0)),
-        ("   ", 14, datetime(2026, 3, 5, 11, 0, 0)),
-        ("D012", 11, None),
-    ],
-    ["driver_id", "home_zone_id", "updated_at"],
+incoming_schema = "driver_id STRING, home_zone_id INT, updated_at STRING"
+
+incoming_df = (
+    spark.createDataFrame(  # noqa: F821
+        [
+            ("D006", 17, "2026-03-05 12:00:00"),
+            ("D006", 10, "2026-03-05 12:00:00"),
+            ("D006", 8, "2026-03-05 15:00:00"),
+            ("D010", 9, "2026-03-05 09:00:00"),
+            (None, 12, "2026-03-05 10:00:00"),
+            ("   ", 14, "2026-03-05 11:00:00"),
+            ("D012", 11, None),
+        ],
+        schema=incoming_schema,
+    )
+    .withColumn("updated_at", F.to_timestamp("updated_at"))
 )
 
 incoming_df.createOrReplaceTempView("incoming_batch")
