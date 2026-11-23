@@ -4,22 +4,20 @@
 # environment_version = "6"
 # ///
 # MAGIC %md
-# MAGIC # **06 - Missing Required Source Values**
+# MAGIC # 06 - Missing Required Source Values
 # MAGIC
-# MAGIC Source data may contain missing values in fields required for SCD processing.
+# MAGIC Some incoming records have missing fields needed for SCD processing. Validate them before checking timestamp conflicts.
 # MAGIC
-# MAGIC In this notebook, we validate `driver_id` and `updated_at` before processing:
+# MAGIC - **Missing or blank `driver_id`:** Quarantine that record because we cannot identify its driver.
+# MAGIC - **Missing `updated_at`:** Quarantine every incoming record for that driver, including records with timestamps. We cannot know which change is latest or build a complete Type 2 history.
+# MAGIC - **After validation:** Type 1 uses the latest unambiguous change per driver. Type 2 holds all incoming records for a driver if any timestamp conflict remains.
 # MAGIC
-# MAGIC - **Missing or blank&#x20;**`driver_id`**:** Quarantine the individual record.
-# MAGIC - **Missing&#x20;**`updated_at`**:** Quarantine all incoming records for that driver, including those with valid timestamps, to preserve complete SCD Type 2 history.
-# MAGIC - **Remaining records:** Check for timestamp conflicts and process valid records using the existing SCD Type 1 and Type 2 logic.
+# MAGIC ## Learning objectives
 # MAGIC
-# MAGIC ## **Learning Objectives**
-# MAGIC
-# MAGIC - Identify records with missing or blank `driver_id` and missing `updated_at`.
-# MAGIC - Quarantine individual records or entire driver batches based on the validation failure.
-# MAGIC - Process only records that pass validation and conflict checks.
-# MAGIC - Verify that rerunning the SCD operations does not change the results.
+# MAGIC - Find records with missing or blank `driver_id` and missing `updated_at`.
+# MAGIC - Quarantine affected records before conflict detection.
+# MAGIC - Apply the separate SCD Type 1 and Type 2 conflict rules from Notebook 05.
+# MAGIC - Verify that rerunning the SCD operations leaves the targets unchanged.
 
 # COMMAND ----------
 
@@ -114,11 +112,12 @@
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## This batch contains **8 records**:
+# MAGIC ## Incoming batch — 8 records
 # MAGIC
-# MAGIC - **4 records from Notebook 05:** Three D006 records with conflicting timestamps and one valid D010 record.
-# MAGIC - **2 records with missing or blank&#x20;**`driver_id`**:** These cannot be matched to a driver, so each record is quarantined.
-# MAGIC - **2 D012 records:** One has a missing `updated_at`, while the other has a valid timestamp. Both are quarantined because processing only one would leave D012's SCD Type 2 history incomplete.
+# MAGIC - **D006 (3 rows):** Two conflicting zone values at 12:00 and a later change to zone 8 at 15:00.
+# MAGIC - **D010 (1 row):** One valid change to zone 9.
+# MAGIC - **Missing or blank `driver_id` (2 rows):** Quarantine each row.
+# MAGIC - **D012 (2 rows):** One row has no `updated_at`. Hold both D012 rows because its latest change cannot be determined.
 
 # COMMAND ----------
 
@@ -152,10 +151,10 @@ display(incoming_df.orderBy("driver_id", "updated_at", "home_zone_id"))  # noqa:
 # MAGIC %md
 # MAGIC ## Validate required fields
 # MAGIC
-# MAGIC - **Missing or blank&#x20;**`driver_id`**:** Quarantine only the affected rows.
-# MAGIC - **Missing&#x20;**`updated_at`**:** Quarantine all incoming rows for that driver, including rows with valid timestamps.
+# MAGIC - **Missing or blank `driver_id`:** Quarantine only that record.
+# MAGIC - **Missing `updated_at`:** Quarantine all incoming records for that driver, even if another record has a timestamp.
 # MAGIC
-# MAGIC Apply these checks before timestamp-conflict detection.
+# MAGIC Apply these rules before checking timestamp conflicts for either SCD type.
 
 # COMMAND ----------
 
@@ -240,11 +239,11 @@ display(conflicts_df)  # noqa: F821
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## **Quarantine conflicting drivers and keep valid records**
+# MAGIC ## Quarantine conflicting drivers and keep Type 2 records
 # MAGIC
-# MAGIC Quarantine all incoming records for drivers with timestamp conflicts. Combine these with the records that failed required-field validation and write them to the quarantine table in a single operation.
+# MAGIC Hold all incoming records for drivers with timestamp conflicts so Type 2 does not create incomplete history. Combine them with required-field failures and write to the quarantine table once.
 # MAGIC
-# MAGIC Only records that pass both checks continue to SCD processing.
+# MAGIC `valid_batch` contains only D010 for **SCD Type 2**. Type 1 will separately select the latest unambiguous change from `validated_df`.
 
 # COMMAND ----------
 
@@ -291,17 +290,18 @@ display(valid_df.orderBy("driver_id", "updated_at"))  # noqa: F821
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### SCD Type 1 — Solution: Keep the latest record
+# MAGIC ### SCD Type 1 — Select the latest unambiguous change
 # MAGIC
-# MAGIC Select the latest change per driver from `valid_df` before running
-# MAGIC `MERGE`.
+# MAGIC Start with `validated_df`, where missing required fields have already been handled. Select the latest row per driver using `ROW_NUMBER()`.
+# MAGIC
+# MAGIC If a driver has conflicting zone values **at that latest timestamp**, exclude the driver from Type 1. An earlier conflict does not block a later, unambiguous change.
 
 # COMMAND ----------
 
 from pyspark.sql.window import Window
 
 latest_df = (
-    valid_df.withColumn(
+    validated_df.withColumn(
         "rn",
         F.row_number().over(
             Window.partitionBy("driver_id").orderBy(F.col("updated_at").desc())
@@ -309,6 +309,12 @@ latest_df = (
     )
     .filter(F.col("rn") == 1)
     .drop("rn")
+    # Hold a driver only if the latest timestamp has conflicting zone values.
+    .join(
+        conflicts_df.select("driver_id", "updated_at"),
+        on=["driver_id", "updated_at"],
+        how="left_anti",
+    )
 )
 
 latest_df.createOrReplaceTempView("latest_batch")
@@ -320,7 +326,7 @@ display(latest_df)  # noqa: F821
 # MAGIC %md
 # MAGIC ### SCD Type 1 — `MERGE` with `latest_batch`
 # MAGIC
-# MAGIC Expected: D006 stays in zone 19; D010 moves to zone 9.
+# MAGIC Expected: D006 moves from zone 19 to zone 8, and D010 moves from zone 6 to zone 9. D012 is excluded because its `updated_at` is missing in one incoming record.
 
 # COMMAND ----------
 
@@ -454,6 +460,7 @@ display(latest_df)  # noqa: F821
 # MAGIC %md
 # MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC - **Missing driver ID:** Quarantine that row because its driver cannot be identified.
-# MAGIC - **Missing timestamp:** Quarantine every incoming row for that driver to avoid gaps in SCD Type 2 history.
-# MAGIC - **Continue with valid drivers:** Reuse Notebook 05's conflict detection and SCD logic; write both quarantine groups together.
+# MAGIC - **Missing `driver_id`:** Quarantine the individual record.
+# MAGIC - **Missing `updated_at`:** Hold every incoming record for that driver; the latest change is uncertain and Type 2 history could be incomplete.
+# MAGIC - **Different conflict rules:** Type 1 can process D006's clear 15:00 change; Type 2 holds all three D006 records because the earlier 12:00 conflict is unresolved.
+# MAGIC - **Continue with unaffected drivers:** D010 proceeds through both SCD types. All seven held records are written to one quarantine table.
