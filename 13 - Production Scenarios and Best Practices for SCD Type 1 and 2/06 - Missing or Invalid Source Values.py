@@ -8,13 +8,13 @@
 # MAGIC
 # MAGIC Notebook 05 quarantines every incoming row for drivers with unresolved
 # MAGIC same-timestamp conflicts, then continues SCD for the rest. This notebook
-# MAGIC first quarantines individual rows with missing or invalid required
-# MAGIC fields, then applies that same driver-level conflict check.
+# MAGIC first quarantines individual rows with missing required fields, then
+# MAGIC applies that same driver-level conflict check.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Quarantine rows with a missing or blank `driver_id`, or a missing or
-# MAGIC   invalid `updated_at`.
+# MAGIC - Quarantine rows with a missing or blank `driver_id`, or a missing
+# MAGIC   `updated_at`.
 # MAGIC - Run the existing conflict check only on validated rows.
 # MAGIC - Write invalid rows and conflict-quarantined rows to the same quarantine
 # MAGIC   table, then continue SCD for valid drivers.
@@ -116,32 +116,38 @@
 # MAGIC ## Incoming Batch
 # MAGIC
 # MAGIC Same four records as Notebook 05, plus rows with a NULL or blank
-# MAGIC `driver_id`, a NULL `updated_at`, and an invalid timestamp string.
-# MAGIC `updated_at` stays a string until validation.
+# MAGIC `driver_id` and a NULL `updated_at`.
 
 # COMMAND ----------
 
+from datetime import datetime
+
 from pyspark.sql import functions as F
-from pyspark.sql.types import IntegerType, StringType, StructField, StructType
+from pyspark.sql.types import (
+    IntegerType,
+    StringType,
+    StructField,
+    StructType,
+    TimestampType,
+)
 
 incoming_schema = StructType(
     [
         StructField("driver_id", StringType(), True),
         StructField("home_zone_id", IntegerType(), True),
-        StructField("updated_at", StringType(), True),
+        StructField("updated_at", TimestampType(), True),
     ]
 )
 
 incoming_df = spark.createDataFrame(  # noqa: F821
     [
-        ("D006", 17, "2026-03-05 12:00:00"),
-        ("D006", 10, "2026-03-05 12:00:00"),
-        ("D006", 8, "2026-03-05 15:00:00"),
-        ("D010", 9, "2026-03-05 09:00:00"),
-        (None, 12, "2026-03-05 10:00:00"),
-        ("   ", 14, "2026-03-05 11:00:00"),
+        ("D006", 17, datetime(2026, 3, 5, 12, 0, 0)),
+        ("D006", 10, datetime(2026, 3, 5, 12, 0, 0)),
+        ("D006", 8, datetime(2026, 3, 5, 15, 0, 0)),
+        ("D010", 9, datetime(2026, 3, 5, 9, 0, 0)),
+        (None, 12, datetime(2026, 3, 5, 10, 0, 0)),
+        ("   ", 14, datetime(2026, 3, 5, 11, 0, 0)),
         ("D012", 11, None),
-        ("D013", 13, "invalid-date"),
     ],
     schema=incoming_schema,
 )
@@ -155,45 +161,35 @@ display(incoming_df.orderBy("driver_id", "updated_at", "home_zone_id"))  # noqa:
 # MAGIC %md
 # MAGIC ## Validate required fields
 # MAGIC
-# MAGIC Quarantine rows with a missing or blank `driver_id`, or a missing or
-# MAGIC invalid `updated_at`. Driver ID is checked first when both fail.
+# MAGIC Quarantine rows with a missing or blank `driver_id`, or a missing
+# MAGIC `updated_at`. Driver ID is checked first when both fail.
 
 # COMMAND ----------
 
-parsed_df = incoming_df.withColumn(
-    "updated_at_ts",
-    F.try_to_timestamp(F.col("updated_at"), F.lit("yyyy-MM-dd HH:mm:ss")),
-)
-
-missing_or_blank_driver_id = F.col("driver_id").isNull() | (
+missing_driver_id = F.col("driver_id").isNull() | (
     F.trim(F.col("driver_id")) == ""
 )
-missing_or_invalid_updated_at = F.col("updated_at_ts").isNull()
+missing_updated_at = F.col("updated_at").isNull()
+invalid_condition = missing_driver_id | missing_updated_at
 
 invalid_records_df = (
-    parsed_df.filter(missing_or_blank_driver_id | missing_or_invalid_updated_at)
+    incoming_df.filter(invalid_condition)
     .withColumn(
         "quarantine_reason",
         F.when(
-            missing_or_blank_driver_id,
+            missing_driver_id,
             F.lit("Missing or blank driver_id"),
-        ).otherwise(F.lit("Missing or invalid updated_at")),
+        ).otherwise(F.lit("Missing updated_at")),
     )
     .select(
         "driver_id",
         "home_zone_id",
-        F.col("updated_at_ts").alias("updated_at"),
+        "updated_at",
         "quarantine_reason",
     )
 )
 
-validated_df = parsed_df.filter(
-    ~missing_or_blank_driver_id & ~missing_or_invalid_updated_at
-).select(
-    "driver_id",
-    "home_zone_id",
-    F.col("updated_at_ts").alias("updated_at"),
-)
+validated_df = incoming_df.filter(~invalid_condition)
 
 display(invalid_records_df.orderBy("quarantine_reason", "home_zone_id"))  # noqa: F821
 
@@ -437,6 +433,6 @@ display(latest_df)  # noqa: F821
 # MAGIC ## Key Takeaways
 # MAGIC
 # MAGIC - **Validate required fields first.** Quarantine missing or blank
-# MAGIC   `driver_id` and missing or invalid `updated_at` before conflict checks.
+# MAGIC   `driver_id` and missing `updated_at` before conflict checks.
 # MAGIC - **Then apply Notebook 05's driver-level quarantine.** Combine both
 # MAGIC   quarantine sets in one write, and continue SCD with `valid_batch`.
