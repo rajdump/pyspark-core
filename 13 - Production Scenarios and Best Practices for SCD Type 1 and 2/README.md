@@ -39,6 +39,11 @@ illustrations. The course files do not contain them.
 - `04 - Resolving Timestamp Conflicts with Event Sequence.py` — same conflict
   with a source `event_sequence`; apply Type 1 latest state and preserve
   every sequenced Type 2 version
+- `05 - Quarantine Conflicting Records and Continue Processing.py` — quarantine
+  all incoming rows for conflicting drivers and continue SCD for the rest
+- `06 - Missing Required Source Values.py` — quarantine missing or blank
+  `driver_id` rows and drivers with a missing `updated_at`, then continue
+  with Notebook 05's conflict check and SCD processing
 
 ## Privileges
 
