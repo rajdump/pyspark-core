@@ -44,6 +44,8 @@ illustrations. The course files do not contain them.
 - `06 - Missing Required Source Values.py` — quarantine missing or blank
   `driver_id` rows and drivers with a missing `updated_at`, then continue
   with Notebook 05's conflict check and SCD processing
+- `07 - Detect and Quarantine Late-Arriving Records.py` — placeholder copy of
+  Notebook 06; late-arriving record scenario to be authored
 
 ## Privileges
 
