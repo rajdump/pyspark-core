@@ -4,20 +4,22 @@
 # environment_version = "6"
 # ///
 # MAGIC %md
-# MAGIC # 06 - Missing Required Source Values
+# MAGIC # **06 - Missing Required Source Values**
 # MAGIC
-# MAGIC Notebook 06 extends Notebook 05 by checking required fields before
-# MAGIC conflict detection. Rows without a usable `driver_id` are quarantined.
-# MAGIC If any record for a driver is missing `updated_at`, all incoming records
-# MAGIC for that driver are quarantined to avoid incomplete SCD Type 2 history.
-# MAGIC The remaining records follow Notebook 05's conflict detection and SCD processing.
+# MAGIC Source data may contain missing values in fields required for SCD processing.
 # MAGIC
-# MAGIC ## Learning objectives
+# MAGIC In this notebook, we validate `driver_id` and `updated_at` before processing:
 # MAGIC
-# MAGIC - Quarantine individual rows with a missing or blank `driver_id`.
-# MAGIC - Quarantine all incoming rows for drivers with a missing `updated_at`.
-# MAGIC - Apply the existing conflict check and SCD processing only to remaining rows.
-# MAGIC - Confirm an SCD-only rerun leaves the targets unchanged.
+# MAGIC - **Missing or blank&#x20;**`driver_id`**:** Quarantine the individual record.
+# MAGIC - **Missing&#x20;**`updated_at`**:** Quarantine all incoming records for that driver, including those with valid timestamps, to preserve complete SCD Type 2 history.
+# MAGIC - **Remaining records:** Check for timestamp conflicts and process valid records using the existing SCD Type 1 and Type 2 logic.
+# MAGIC
+# MAGIC ## **Learning Objectives**
+# MAGIC
+# MAGIC - Identify records with missing or blank `driver_id` and missing `updated_at`.
+# MAGIC - Quarantine individual records or entire driver batches based on the validation failure.
+# MAGIC - Process only records that pass validation and conflict checks.
+# MAGIC - Verify that rerunning the SCD operations does not change the results.
 
 # COMMAND ----------
 
@@ -112,11 +114,11 @@
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Incoming Batch
+# MAGIC ## This batch contains **8 records**:
 # MAGIC
-# MAGIC The four records from Notebook 05, plus two records without a usable
-# MAGIC `driver_id` and two D012 records. D012 has one missing timestamp and
-# MAGIC one valid timestamp, so both its records must be held.
+# MAGIC - **4 records from Notebook 05:** Three D006 records with conflicting timestamps and one valid D010 record.
+# MAGIC - **2 records with missing or blank&#x20;**`driver_id`**:** These cannot be matched to a driver, so each record is quarantined.
+# MAGIC - **2 D012 records:** One has a missing `updated_at`, while the other has a valid timestamp. Both are quarantined because processing only one would leave D012's SCD Type 2 history incomplete.
 
 # COMMAND ----------
 
@@ -150,9 +152,10 @@ display(incoming_df.orderBy("driver_id", "updated_at", "home_zone_id"))  # noqa:
 # MAGIC %md
 # MAGIC ## Validate required fields
 # MAGIC
-# MAGIC Quarantine rows with a missing or blank `driver_id` individually.
-# MAGIC If a driver has any row with a missing `updated_at`, quarantine all
-# MAGIC incoming rows for that driver before checking timestamp conflicts.
+# MAGIC - **Missing or blank&#x20;**`driver_id`**:** Quarantine only the affected rows.
+# MAGIC - **Missing&#x20;**`updated_at`**:** Quarantine all incoming rows for that driver, including rows with valid timestamps.
+# MAGIC
+# MAGIC Apply these checks before timestamp-conflict detection.
 
 # COMMAND ----------
 
@@ -237,9 +240,11 @@ display(conflicts_df)  # noqa: F821
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Quarantine conflicting drivers and keep valid records
+# MAGIC ## **Quarantine conflicting drivers and keep valid records**
 # MAGIC
-# MAGIC Quarantine all records belonging to conflicting drivers. Combine them with the required-field validation failures and write to the quarantine table once. Only unaffected drivers continue to SCD processing.
+# MAGIC Quarantine all incoming records for drivers with timestamp conflicts. Combine these with the records that failed required-field validation and write them to the quarantine table in a single operation.
+# MAGIC
+# MAGIC Only records that pass both checks continue to SCD processing.
 
 # COMMAND ----------
 
