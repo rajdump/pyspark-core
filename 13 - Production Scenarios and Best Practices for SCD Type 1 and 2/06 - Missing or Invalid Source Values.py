@@ -6,19 +6,18 @@
 # MAGIC %md
 # MAGIC # 06 - Missing or Invalid Source Values
 # MAGIC
-# MAGIC Notebook 06 extends Notebook 05 by validating required fields before
-# MAGIC conflict detection. Rows with a missing or blank `driver_id`, or a
-# MAGIC missing `updated_at`, are quarantined. Remaining rows continue through
-# MAGIC Notebook 05's conflict detection and SCD Type 1 and Type 2 processing.
+# MAGIC Notebook 06 extends Notebook 05 by checking required fields before
+# MAGIC conflict detection. Rows without a usable `driver_id` are quarantined.
+# MAGIC If any record for a driver is missing `updated_at`, all incoming records
+# MAGIC for that driver are quarantined to avoid incomplete SCD Type 2 history.
+# MAGIC The remaining records follow Notebook 05's conflict detection and SCD processing.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Quarantine rows with a missing or blank `driver_id`, or a missing
-# MAGIC   `updated_at`.
-# MAGIC - Run the existing conflict check only on validated rows.
-# MAGIC - Write invalid rows and conflict-quarantined rows to the same quarantine
-# MAGIC   table, then continue SCD for valid drivers.
-# MAGIC - Confirm a safe SCD-only rerun leaves the targets unchanged.
+# MAGIC - Quarantine individual rows with a missing or blank `driver_id`.
+# MAGIC - Quarantine all incoming rows for drivers with a missing `updated_at`.
+# MAGIC - Apply the existing conflict check and SCD processing only to remaining rows.
+# MAGIC - Confirm an SCD-only rerun leaves the targets unchanged.
 
 # COMMAND ----------
 
@@ -115,8 +114,9 @@
 # MAGIC %md
 # MAGIC ## Incoming Batch
 # MAGIC
-# MAGIC Same four records as Notebook 05, plus rows with a NULL or blank
-# MAGIC `driver_id` and a NULL `updated_at`.
+# MAGIC The four records from Notebook 05, plus two records without a usable
+# MAGIC `driver_id` and two D012 records. D012 has one missing timestamp and
+# MAGIC one valid timestamp, so both its records must be held.
 
 # COMMAND ----------
 
@@ -134,6 +134,7 @@ incoming_df = (
             (None, 12, "2026-03-05 10:00:00"),
             ("   ", 14, "2026-03-05 11:00:00"),
             ("D012", 11, None),
+            ("D012", 15, "2026-03-05 15:00:00"),
         ],
         schema=incoming_schema,
     )
@@ -149,35 +150,39 @@ display(incoming_df.orderBy("driver_id", "updated_at", "home_zone_id"))  # noqa:
 # MAGIC %md
 # MAGIC ## Validate required fields
 # MAGIC
-# MAGIC Quarantine rows with a missing or blank `driver_id`, or a missing
-# MAGIC `updated_at`. Driver ID is checked first when both fail.
+# MAGIC Quarantine rows with a missing or blank `driver_id` individually.
+# MAGIC If a driver has any row with a missing `updated_at`, quarantine all
+# MAGIC incoming rows for that driver before checking timestamp conflicts.
 
 # COMMAND ----------
 
 missing_driver_id = F.col("driver_id").isNull() | (
     F.trim(F.col("driver_id")) == ""
 )
-missing_updated_at = F.col("updated_at").isNull()
-invalid_condition = missing_driver_id | missing_updated_at
 
-invalid_records_df = (
-    incoming_df.filter(invalid_condition)
-    .withColumn(
-        "quarantine_reason",
-        F.when(
-            missing_driver_id,
-            F.lit("Missing or blank driver_id"),
-        ).otherwise(F.lit("Missing updated_at")),
-    )
-    .select(
-        "driver_id",
-        "home_zone_id",
-        "updated_at",
-        "quarantine_reason",
-    )
+drivers_missing_timestamp_df = (
+    incoming_df.filter(~missing_driver_id & F.col("updated_at").isNull())
+    .select("driver_id")
+    .distinct()
 )
 
-validated_df = incoming_df.filter(~invalid_condition)
+missing_driver_records_df = incoming_df.filter(missing_driver_id).withColumn(
+    "quarantine_reason", F.lit("Missing or blank driver_id")
+)
+
+missing_timestamp_records_df = incoming_df.join(
+    drivers_missing_timestamp_df, on="driver_id", how="inner"
+).withColumn(
+    "quarantine_reason", F.lit("Driver has a missing updated_at in the batch")
+)
+
+invalid_records_df = missing_driver_records_df.unionByName(
+    missing_timestamp_records_df
+)
+
+validated_df = incoming_df.filter(~missing_driver_id).join(
+    drivers_missing_timestamp_df, on="driver_id", how="left_anti"
+)
 
 display(invalid_records_df.orderBy("quarantine_reason", "home_zone_id"))  # noqa: F821
 
@@ -209,8 +214,8 @@ display(conflicts_df)  # noqa: F821
 # MAGIC %md
 # MAGIC ## Quarantine conflicting drivers and keep valid records
 # MAGIC
-# MAGIC Quarantine all validated rows for conflicting drivers, combine them with
-# MAGIC the required-field failures, and continue with the remaining drivers.
+# MAGIC Apply Notebook 05's conflict quarantine to `validated_df`, then combine
+# MAGIC both quarantine groups in one write. Only unaffected drivers enter `valid_batch`.
 
 # COMMAND ----------
 
@@ -420,7 +425,6 @@ display(latest_df)  # noqa: F821
 # MAGIC %md
 # MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC - **Validate required fields first.** Quarantine missing or blank
-# MAGIC   `driver_id` and missing `updated_at` before conflict checks.
-# MAGIC - **Then apply Notebook 05's driver-level quarantine.** Combine both
-# MAGIC   quarantine sets in one write, and continue SCD with `valid_batch`.
+# MAGIC - **Missing driver ID:** Quarantine that row because its driver cannot be identified.
+# MAGIC - **Missing timestamp:** Quarantine every incoming row for that driver to avoid gaps in SCD Type 2 history.
+# MAGIC - **Continue with valid drivers:** Reuse Notebook 05's conflict detection and SCD logic; write both quarantine groups together.
