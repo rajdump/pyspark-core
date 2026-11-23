@@ -353,7 +353,6 @@ quarantined_df = (
 )
 
 (
-
     invalid_records_df.unionByName(quarantined_df).unionByName(late_records_df)
     .select("driver_id", "home_zone_id", "updated_at", "quarantine_reason")
     .write.mode("overwrite")
@@ -448,7 +447,7 @@ display(latest_df)  # noqa: F821
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### SCD Type 2 — Solution: Apply every change in order
+# MAGIC ### SCD Type 2 — Process valid changes in order
 # MAGIC
 # MAGIC Close the current row with the earliest valid change, then insert every
 # MAGIC row from `valid_batch` as a version. Use `LEAD()` for each version's end
