@@ -6,10 +6,10 @@
 # MAGIC %md
 # MAGIC # 06 - Missing or Invalid Source Values
 # MAGIC
-# MAGIC Notebook 05 quarantines every incoming row for drivers with unresolved
-# MAGIC same-timestamp conflicts, then continues SCD for the rest. This notebook
-# MAGIC first quarantines individual rows with missing required fields, then
-# MAGIC applies that same driver-level conflict check.
+# MAGIC Notebook 06 extends Notebook 05 by validating required fields before
+# MAGIC conflict detection. Rows with a missing or blank `driver_id`, or a
+# MAGIC missing `updated_at`, are quarantined. Remaining rows continue through
+# MAGIC Notebook 05's conflict detection and SCD Type 1 and Type 2 processing.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
@@ -123,21 +123,6 @@
 from datetime import datetime
 
 from pyspark.sql import functions as F
-from pyspark.sql.types import (
-    IntegerType,
-    StringType,
-    StructField,
-    StructType,
-    TimestampType,
-)
-
-incoming_schema = StructType(
-    [
-        StructField("driver_id", StringType(), True),
-        StructField("home_zone_id", IntegerType(), True),
-        StructField("updated_at", TimestampType(), True),
-    ]
-)
 
 incoming_df = spark.createDataFrame(  # noqa: F821
     [
@@ -149,7 +134,7 @@ incoming_df = spark.createDataFrame(  # noqa: F821
         ("   ", 14, datetime(2026, 3, 5, 11, 0, 0)),
         ("D012", 11, None),
     ],
-    schema=incoming_schema,
+    ["driver_id", "home_zone_id", "updated_at"],
 )
 
 incoming_df.createOrReplaceTempView("incoming_batch")
@@ -330,8 +315,8 @@ display(latest_df)  # noqa: F821
 # MAGIC ### SCD Type 2 — Solution: Apply every change in order
 # MAGIC
 # MAGIC Close the current row with the earliest valid change, then insert every
-# MAGIC valid incoming row as a version. Use `LEAD()` for each version's end time
-# MAGIC and current flag.
+# MAGIC row from `valid_batch` as a version. Use `LEAD()` for each version's end
+# MAGIC time and current flag.
 
 # COMMAND ----------
 
