@@ -8,13 +8,14 @@
 # MAGIC
 # MAGIC Notebook 03 rejected the entire batch because D006 had different `home_zone_id` values with the same `updated_at`.
 # MAGIC
-# MAGIC In this notebook, we quarantine all incoming records for drivers with such conflicts and continue processing the remaining drivers through SCD Type 1 and Type 2.
+# MAGIC In this notebook, we quarantine conflicting drivers from SCD Type 2 to protect their history. SCD Type 1 can still use a driver's latest change when that latest timestamp is unambiguous.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
 # MAGIC - Detect drivers with different `home_zone_id` values at the same `updated_at`.
-# MAGIC - Quarantine all incoming records for those drivers, including records without timestamp conflicts.
-# MAGIC - Process the remaining drivers using the existing SCD Type 1 and Type 2 logic.
+# MAGIC - Quarantine all incoming records for those drivers from SCD Type 2, including records without timestamp conflicts.
+# MAGIC - Process the latest unambiguous change per driver for SCD Type 1.
+# MAGIC - Process only non-conflicting drivers for SCD Type 2.
 # MAGIC - Verify that rerunning the SCD operations leaves the target tables unchanged.
 
 # COMMAND ----------
@@ -161,7 +162,7 @@ display(conflicts_df)  # noqa: F821
 # MAGIC %md
 # MAGIC ## Quarantine conflicting drivers and keep valid records
 # MAGIC
-# MAGIC Quarantine all incoming records for drivers with conflicting `home_zone_id` values at the same `updated_at`, even if some records have different timestamps. Continue processing records for drivers without conflicts.
+# MAGIC Quarantine all incoming records for conflicting drivers from SCD Type 2, even if some records have different timestamps. Only non-conflicting drivers continue to Type 2 processing.
 
 # COMMAND ----------
 
@@ -183,7 +184,7 @@ quarantined_df = incoming_df.join(
     .saveAsTable("rideshare_dev.processed.driver_quarantine_m13")
 )
 
-# Keep incoming rows whose driver_id is not in conflicting_drivers_df.
+# Keep non-conflicting drivers for SCD Type 2.
 valid_df = incoming_df.join(
     conflicting_drivers_df,
     on="driver_id",
@@ -208,15 +209,16 @@ display(valid_df.orderBy("driver_id", "updated_at"))  # noqa: F821
 # MAGIC %md
 # MAGIC ### SCD Type 1 — Solution: Keep the latest record
 # MAGIC
-# MAGIC Select the latest change per driver from `valid_df` before running
-# MAGIC `MERGE`.
+# MAGIC Select the latest change per driver from `incoming_df`. A conflict at an
+# MAGIC earlier timestamp does not block Type 1, but conflicting values at the
+# MAGIC latest timestamp do.
 
 # COMMAND ----------
 
 from pyspark.sql.window import Window
 
 latest_df = (
-    valid_df.withColumn(
+    incoming_df.withColumn(
         "rn",
         F.row_number().over(
             Window.partitionBy("driver_id").orderBy(F.col("updated_at").desc())
@@ -224,6 +226,12 @@ latest_df = (
     )
     .filter(F.col("rn") == 1)
     .drop("rn")
+    # Exclude a driver if the latest timestamp has different zone values.
+    .join(
+        conflicts_df.select("driver_id", "updated_at"),
+        on=["driver_id", "updated_at"],
+        how="left_anti",
+    )
 )
 
 latest_df.createOrReplaceTempView("latest_batch")
@@ -235,7 +243,7 @@ display(latest_df)  # noqa: F821
 # MAGIC %md
 # MAGIC ### SCD Type 1 — `MERGE` with `latest_batch`
 # MAGIC
-# MAGIC Expected: D006 stays in zone 19; D010 moves to zone 9.
+# MAGIC Expected: D006 moves from zone 19 to zone 8; D010 moves from zone 6 to zone 9.
 
 # COMMAND ----------
 
@@ -369,5 +377,5 @@ display(latest_df)  # noqa: F821
 # MAGIC %md
 # MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC - **Quarantine all records for a conflicting driver.** Even if a later change has a different timestamp, we hold it until the earlier conflict is resolved to avoid incomplete SCD Type 2 history.
-# MAGIC - **Continue processing valid drivers.** Use `valid_batch` with the existing SCD Type 1 and Type 2 logic from Notebook 01.
+# MAGIC - **SCD Type 1:** Use the latest unambiguous change per driver. An earlier timestamp conflict does not prevent a later unambiguous update.
+# MAGIC - **SCD Type 2:** Quarantine every incoming record for a conflicting driver to avoid incomplete history. Other drivers continue through `valid_batch`.
