@@ -44,8 +44,10 @@ illustrations. The course files do not contain them.
 - `06 - Missing Required Source Values.py` — quarantine missing or blank
   `driver_id` rows and drivers with a missing `updated_at`, then continue
   with Notebook 05's conflict check and SCD processing
-- `07 - Detect and Quarantine Late-Arriving Records.py` — placeholder copy of
-  Notebook 06; late-arriving record scenario to be authored
+- `07 - Detect and Quarantine Late-Arriving Records.py` — quarantine incoming
+  rows older than the current Type 2 version, then continue SCD for the rest
+- `08 - SCD Type 2 with a Single MERGE.py` — close and insert Type 2 versions
+  in one `MERGE` so both steps commit together
 
 ## Privileges
 
