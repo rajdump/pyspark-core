@@ -9,21 +9,19 @@ illustrations. The course files do not contain them.
 
 ## What you'll learn
 
-- What the Type 1 `MERGE` does when one batch has more than one row for a
-  driver, including duplicates and conflicting values at the same `updated_at`
-- What the Type 2 `MERGE` then `INSERT` does for those batches, including
-  several rows for a new driver and two versions on the same date
-- What a blank `driver_id` or `updated_at`, a correction that does not move
-  `updated_at`, and a late-arriving change do to those tables
-- What a concurrent run, a resent batch, a rerun, and a failed run require
-  before that batch is complete
-- What a changed CSV column order or an unreadable value does when the
-  extract is read
+- Detect multiple changes, duplicates, and same-timestamp conflicts in one
+  driver batch before SCD Type 1 and Type 2 writes
+- Resolve same-timestamp conflicts with a source `event_sequence`
+- Quarantine conflicting drivers, missing required values, and late-arriving
+  rows, then continue SCD for the rest of the batch
+- Close and insert Type 2 versions in one `MERGE`, with no-change skipping
+  and a second tracked column
 
 ## Before you start
 
 - Finish Module 12 — MERGE and Slowly Changing Dimensions.
-- `stg_fleet_drivers`, `dim_driver_scd1`, and `dim_driver_scd2`
+- These notebooks create their own `_m13` lab tables. They do not change the
+  Module 12 tables.
 
 ## Notebooks
 
@@ -49,10 +47,18 @@ illustrations. The course files do not contain them.
 - `08 - SCD Type 2 with a Single MERGE.py` — extend the Type 2 pipeline with
   `vehicle_model`, no-change skipping, and one atomic close/insert `MERGE`
 
+## What you'll have at the end
+
+In `rideshare_dev.processed`:
+
+- `dim_driver_scd1_m13`
+- `dim_driver_scd2_m13`
+- `driver_quarantine_m13`
+
 ## Privileges
 
-- Unity Catalog: **`USE CATALOG`** on `rideshare_dev`; **`USE SCHEMA`** on
-  `rideshare_dev.processed`; **`SELECT`** on `stg_fleet_drivers`,
-  `dim_driver_scd1`, and `dim_driver_scd2`
+- Unity Catalog: **`USE CATALOG`** on `rideshare_dev`; **`USE SCHEMA`** and
+  **`CREATE TABLE`** on `rideshare_dev.processed`; owner **`SELECT`** /
+  **`MODIFY`** on the lab tables this module creates
 - Workspace: **`CAN ATTACH TO`** (or **`CAN RESTART`**) on the compute used
   here
