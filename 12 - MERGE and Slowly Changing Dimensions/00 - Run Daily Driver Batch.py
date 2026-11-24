@@ -4,7 +4,6 @@
 # environment_version = "6"
 # ///
 # MAGIC %md
-# MAGIC %md
 # MAGIC # 00 - Run Daily Driver Batch
 # MAGIC
 # MAGIC This notebook processes RideEase's daily driver data through 
@@ -84,7 +83,10 @@ for notebook in [
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT * FROM rideshare_dev.processed.stg_fleet_drivers
+# MAGIC -- View staging records in batch order.
+# MAGIC SELECT *
+# MAGIC FROM rideshare_dev.processed.stg_fleet_drivers
+# MAGIC ORDER BY batch_id, driver_id
 
 # COMMAND ----------
 
