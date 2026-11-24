@@ -373,14 +373,13 @@ display(valid_df.orderBy("driver_id", "updated_at"))  # noqa: F821
 # MAGIC %md
 # MAGIC ### SCD Type 2 — Process valid changes in order
 # MAGIC
-# MAGIC Close the current row with the earliest valid change, then insert every
-# MAGIC row from `valid_batch` as a version. Use `LEAD()` for each version's end
-# MAGIC time and current flag.
+# MAGIC - **`first_change_batch`:** Selects the earliest incoming change per driver, whether the driver already exists in the target or is new. It is used to close the driver's current version, if one exists.
+# MAGIC - **`ordered_versions`:** Prepares every incoming change in order. `LEAD()` determines when each version ends; the last version for each driver has no end and is marked as current.
 
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC -- one source row per driver so the close MERGE can match the current row
+# MAGIC -- one row per driver: the earliest change
 # MAGIC CREATE OR REPLACE TEMPORARY VIEW first_change_batch AS
 # MAGIC SELECT *
 # MAGIC FROM valid_batch

@@ -289,13 +289,13 @@ display(latest_df)  # noqa: F821
 # MAGIC %md
 # MAGIC ### SCD Type 2 — Solution: Apply every change in order
 # MAGIC
-# MAGIC Same prep as Notebook 01, on `deduplicated_batch`. Close the current row
-# MAGIC with the earliest change, then insert every remaining row as a version.
+# MAGIC - **`first_change_batch`:** Selects the earliest incoming change per driver, whether the driver already exists in the target or is new. It is used to close the driver's current version, if one exists.
+# MAGIC - **`ordered_versions`:** Prepares every incoming change in order. `LEAD()` determines when each version ends; the last version for each driver has no end and is marked as current.
 
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC -- one source row per driver so the close MERGE can match the current row
+# MAGIC -- one row per driver: the earliest change
 # MAGIC CREATE OR REPLACE TEMPORARY VIEW first_change_batch AS
 # MAGIC SELECT *
 # MAGIC FROM deduplicated_batch
