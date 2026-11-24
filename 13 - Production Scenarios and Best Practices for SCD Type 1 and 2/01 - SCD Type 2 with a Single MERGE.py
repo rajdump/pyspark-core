@@ -1,0 +1,235 @@
+# Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
+# MAGIC %md
+# MAGIC # 01 - SCD Type 2 with a Single MERGE
+# MAGIC
+# MAGIC In Module 12, we used a `MERGE` followed by an `INSERT` to maintain SCD Type 2 history.
+# MAGIC In this notebook, we close existing versions and insert new versions using one `MERGE`.
+# MAGIC
+# MAGIC ## Learning objectives
+# MAGIC
+# MAGIC - Prepare close and insert rows for a single `MERGE`.
+# MAGIC - Process new drivers and changed home zones without creating unchanged versions.
+# MAGIC - Verify the target and rerun the same batch safely.
+# MAGIC
+# MAGIC This lab tracks only `home_zone_id`, with one valid incoming record per driver and batches processed in order. It recreates only the Module 13 SCD Type 2 lab table.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC -- updated_at and the effective timestamps are UTC
+# MAGIC SET TIME ZONE 'UTC'
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Create the target table
+# MAGIC
+# MAGIC Seed D006 and D010 with their existing home zones.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC DROP TABLE IF EXISTS rideshare_dev.processed.dim_driver_scd2_m13;
+# MAGIC
+# MAGIC CREATE TABLE rideshare_dev.processed.dim_driver_scd2_m13 (
+# MAGIC   -- surrogate key: one value per version (driver_id repeats)
+# MAGIC   driver_sk BIGINT GENERATED ALWAYS AS IDENTITY,
+# MAGIC   driver_id STRING,
+# MAGIC   home_zone_id INT,
+# MAGIC   updated_at TIMESTAMP,
+# MAGIC   -- valid from start up to, not including, end
+# MAGIC   effective_start_ts TIMESTAMP,
+# MAGIC   effective_end_ts TIMESTAMP,
+# MAGIC   is_current BOOLEAN
+# MAGIC ) USING DELTA;
+# MAGIC
+# MAGIC INSERT INTO rideshare_dev.processed.dim_driver_scd2_m13 (
+# MAGIC   driver_id, home_zone_id, updated_at,
+# MAGIC   effective_start_ts, effective_end_ts, is_current
+# MAGIC ) VALUES
+# MAGIC   ('D006', 19, TIMESTAMP '2026-02-12 09:00:00',
+# MAGIC     TIMESTAMP '2026-02-12 09:00:00', NULL, true),
+# MAGIC   ('D010', 6, TIMESTAMP '2026-02-20 09:00:00',
+# MAGIC     TIMESTAMP '2026-02-20 09:00:00', NULL, true);
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT * FROM rideshare_dev.processed.dim_driver_scd2_m13
+# MAGIC ORDER BY driver_id, effective_start_ts
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Incoming batch
+# MAGIC
+# MAGIC Use the home-zone values from Module 12's March 5 batch:
+# MAGIC
+# MAGIC - D006: home zone changes from 19 to 17.
+# MAGIC - D010: home zone stays at 6, although `updated_at` is newer.
+# MAGIC - D011: new driver in zone 16.
+# MAGIC
+# MAGIC D010's status change from Module 12 is not tracked in this lab.
+
+# COMMAND ----------
+
+from pyspark.sql import functions as F
+
+incoming_df = (
+    spark.createDataFrame(  # noqa: F821
+        [
+            ("D006", 17, "2026-03-05 12:00:00"),
+            ("D010", 6, "2026-03-05 09:00:00"),
+            ("D011", 16, "2026-03-05 08:00:00"),
+        ],
+        schema="driver_id STRING, home_zone_id INT, updated_at STRING",
+    )
+    .withColumn("updated_at", F.to_timestamp("updated_at"))
+)
+
+incoming_df.createOrReplaceTempView("incoming_batch")
+display(incoming_df.orderBy("driver_id"))  # noqa: F821
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Select new drivers and changed records
+# MAGIC
+# MAGIC Keep new drivers and newer records whose home zone has changed.
+# MAGIC Expected: D006 and D011.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC CREATE OR REPLACE TEMPORARY VIEW changed_batch AS
+# MAGIC SELECT
+# MAGIC   s.driver_id,
+# MAGIC   s.home_zone_id,
+# MAGIC   s.updated_at,
+# MAGIC   t.driver_id IS NOT NULL AS existing_driver
+# MAGIC FROM incoming_batch AS s
+# MAGIC LEFT JOIN rideshare_dev.processed.dim_driver_scd2_m13 AS t
+# MAGIC   ON s.driver_id = t.driver_id AND t.is_current
+# MAGIC WHERE t.driver_id IS NULL
+# MAGIC    OR (s.updated_at > t.updated_at
+# MAGIC        AND s.home_zone_id IS DISTINCT FROM t.home_zone_id)
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT * FROM changed_batch ORDER BY driver_id
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Prepare the MERGE source
+# MAGIC
+# MAGIC - Close rows: use `driver_id` as `merge_key` for existing drivers.
+# MAGIC - Insert rows: use NULL as `merge_key` for every record in `changed_batch`.
+# MAGIC
+# MAGIC Expected: one close row for D006 and two insert rows for D006 and D011.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC CREATE OR REPLACE TEMPORARY VIEW staged_scd2 AS
+# MAGIC -- close rows: match the current version
+# MAGIC SELECT driver_id AS merge_key, driver_id, home_zone_id, updated_at
+# MAGIC FROM changed_batch
+# MAGIC WHERE existing_driver
+# MAGIC
+# MAGIC UNION ALL
+# MAGIC
+# MAGIC -- insert rows: NULL key never matches
+# MAGIC SELECT CAST(NULL AS STRING) AS merge_key, driver_id, home_zone_id, updated_at
+# MAGIC FROM changed_batch
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT * FROM staged_scd2
+# MAGIC ORDER BY merge_key NULLS LAST, driver_id
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Close and insert versions with one MERGE
+# MAGIC
+# MAGIC Expected: 1 row updated and 2 rows inserted.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC MERGE INTO rideshare_dev.processed.dim_driver_scd2_m13 AS t
+# MAGIC USING staged_scd2 AS s
+# MAGIC ON t.driver_id = s.merge_key AND t.is_current
+# MAGIC -- close row: end the current version where the new one starts
+# MAGIC WHEN MATCHED THEN UPDATE SET
+# MAGIC   t.effective_end_ts = s.updated_at,
+# MAGIC   t.is_current = false
+# MAGIC -- insert row: add the new version (a close row is never inserted)
+# MAGIC WHEN NOT MATCHED AND s.merge_key IS NULL THEN INSERT (
+# MAGIC   driver_id, home_zone_id, updated_at,
+# MAGIC   effective_start_ts, effective_end_ts, is_current
+# MAGIC ) VALUES (
+# MAGIC   s.driver_id, s.home_zone_id, s.updated_at,
+# MAGIC   s.updated_at, NULL, true
+# MAGIC )
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Verify the target table
+# MAGIC
+# MAGIC Expected: 4 versions (3 current and 1 historical). D010 remains unchanged.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT * FROM rideshare_dev.processed.dim_driver_scd2_m13
+# MAGIC ORDER BY driver_id, effective_start_ts
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC -- Expected: no rows (every driver has exactly one current version).
+# MAGIC SELECT driver_id, count_if(is_current) AS current_versions
+# MAGIC FROM rideshare_dev.processed.dim_driver_scd2_m13
+# MAGIC GROUP BY driver_id
+# MAGIC HAVING count_if(is_current) <> 1
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Rerun check
+# MAGIC
+# MAGIC Temporary views do not store their query results. When queried again, they read the updated target table.
+# MAGIC After the first MERGE, D006 and D011 have current versions with the same `updated_at` as their incoming records, and D010 has no home zone change. The MERGE source is empty.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC -- Expected: 0
+# MAGIC SELECT COUNT(*) AS staged_rows FROM staged_scd2
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC Run the MERGE cell again and repeat the target checks, without recreating the table.
+# MAGIC
+# MAGIC Expected: 0 rows updated, 0 rows inserted, and the same 4 target versions.
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Key Takeaways
+# MAGIC
+# MAGIC - Prepare close rows for changed existing drivers and insert rows for new versions.
+# MAGIC - One `MERGE` closes and inserts versions in the same transaction.
+# MAGIC - Filter unchanged and already-processed records before building the MERGE source.
+# MAGIC
+# MAGIC **Next:** `02 - Multiple Records for One Driver in One Batch`

@@ -4,9 +4,9 @@
 # environment_version = "6"
 # ///
 # MAGIC %md
-# MAGIC # 04 - Resolving Timestamp Conflicts with Event Sequence
+# MAGIC # 05 - Resolving Timestamp Conflicts with Event Sequence
 # MAGIC
-# MAGIC Notebook 03 rejected two D006 rows that shared one `updated_at` but
+# MAGIC Notebook 04 rejected two D006 rows that shared one `updated_at` but
 # MAGIC disagreed on `home_zone_id`. This notebook uses the same scenario, adds a
 # MAGIC source `event_sequence`, and processes both changes in order.
 # MAGIC
@@ -104,7 +104,7 @@
 # MAGIC %md
 # MAGIC ## Incoming Batch
 # MAGIC
-# MAGIC Same two D006 rows as Notebook 03, plus a source `event_sequence`.
+# MAGIC Same two D006 rows as Notebook 04, plus a source `event_sequence`.
 # MAGIC
 # MAGIC The source system provides a reliable `event_sequence` for every record.
 # MAGIC A higher sequence number means a later change.

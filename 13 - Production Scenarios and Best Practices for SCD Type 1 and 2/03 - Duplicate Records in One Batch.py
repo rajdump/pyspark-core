@@ -4,9 +4,9 @@
 # environment_version = "6"
 # ///
 # MAGIC %md
-# MAGIC # 02 - Duplicate Records in One Batch
+# MAGIC # 03 - Duplicate Records in One Batch
 # MAGIC
-# MAGIC Notebook 01 sent two different changes for D006 in one batch. This notebook
+# MAGIC Notebook 02 sent two different changes for D006 in one batch. This notebook
 # MAGIC sends two identical rows for D006, then a later change for the same driver.
 # MAGIC We will observe the original Module 12 SCD Type 1 and Type 2 logic before
 # MAGIC any fix.
@@ -233,7 +233,7 @@ display(deduplicated_df.orderBy("updated_at"))  # noqa: F821
 # MAGIC %md
 # MAGIC ### SCD Type 1 — Solution: Keep the latest record
 # MAGIC
-# MAGIC Same prep as Notebook 01, on `deduplicated_df`. SCD Type 1 keeps only the
+# MAGIC Same prep as Notebook 02, on `deduplicated_df`. SCD Type 1 keeps only the
 # MAGIC latest values. Select the most recent record for each driver based on
 # MAGIC `updated_at`.
 

@@ -4,9 +4,9 @@
 # environment_version = "6"
 # ///
 # MAGIC %md
-# MAGIC # 03 - Conflicting Timestamps Without Event Sequence
+# MAGIC # 04 - Conflicting Timestamps Without Event Sequence
 # MAGIC
-# MAGIC Notebooks 01 and 02 handled multiple changes and exact duplicates. This
+# MAGIC Notebooks 02 and 03 handled multiple changes and exact duplicates. This
 # MAGIC notebook sends two D006 rows with the same `updated_at` but different
 # MAGIC `home_zone_id` values. Timestamp order alone cannot tell which change is
 # MAGIC later, so the batch must be rejected before any SCD write.
@@ -127,7 +127,7 @@ display(incoming_df.orderBy("home_zone_id"))  # noqa: F821
 # MAGIC %md
 # MAGIC ## Why timestamp-only ordering is not enough
 # MAGIC
-# MAGIC In Notebook 01, we used `ROW_NUMBER()` to select the latest record for each driver based on `updated_at`.
+# MAGIC In Notebook 02, we used `ROW_NUMBER()` to select the latest record for each driver based on `updated_at`.
 # MAGIC
 # MAGIC Here, both records have the same timestamp but different home zones. Spark will assign row numbers, but **we cannot determine which home zone is the latest**.
 # MAGIC

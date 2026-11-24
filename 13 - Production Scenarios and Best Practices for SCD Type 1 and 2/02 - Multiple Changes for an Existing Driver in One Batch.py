@@ -4,26 +4,27 @@
 # environment_version = "6"
 # ///
 # MAGIC %md
-# MAGIC # 05 - Quarantine Conflicting Records and Continue Processing
+# MAGIC # 02 - Multiple Changes for an Existing Driver in One Batch
 # MAGIC
-# MAGIC Notebook 03 rejected the entire batch because D006 had different `home_zone_id` values with the same `updated_at`.
+# MAGIC Module 12's SCD Type 1 `MERGE`, and its Type 2 `MERGE` then `INSERT`,
+# MAGIC assume one change per driver in each daily batch. A production extract can
+# MAGIC send more than one row for the same driver in one file.
 # MAGIC
-# MAGIC In this notebook, we quarantine conflicting drivers from SCD Type 2 to protect their history. SCD Type 1 can still use a driver's latest change when that latest timestamp is unambiguous.
+# MAGIC This notebook uses two small lab tables. It does not change the Module 12
+# MAGIC tables.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Detect drivers with different `home_zone_id` values at the same `updated_at`.
-# MAGIC - Quarantine all incoming records for those drivers from SCD Type 2, including records without timestamp conflicts.
-# MAGIC - Process the latest unambiguous change per driver for SCD Type 1.
-# MAGIC - Process only non-conflicting drivers for SCD Type 2.
-# MAGIC - Verify that rerunning the SCD operations leaves the target tables unchanged.
+# MAGIC - Reproduce the multiple-source-match error in SCD Type 1 and Type 2.
+# MAGIC - Use `ROW_NUMBER()` to select the latest change for Type 1.
+# MAGIC - Use `ROW_NUMBER()` and `LEAD()` to preserve multiple changes in Type 2.
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Setup
 # MAGIC
-# MAGIC Session time zone is UTC. Running this notebook recreates the lab tables.
+# MAGIC Session time zone is UTC.
 
 # COMMAND ----------
 
@@ -36,15 +37,14 @@
 # MAGIC %md
 # MAGIC ## Create the target tables
 # MAGIC
-# MAGIC Drop and recreate the three `_m13` lab tables, then seed one current row
-# MAGIC for D006 and D010 in each SCD target.
+# MAGIC Drop and recreate only the two `_m13` lab tables, then seed one current
+# MAGIC D006 row in each.
 
 # COMMAND ----------
 
 # MAGIC %sql
 # MAGIC DROP TABLE IF EXISTS rideshare_dev.processed.dim_driver_scd1_m13;
 # MAGIC DROP TABLE IF EXISTS rideshare_dev.processed.dim_driver_scd2_m13;
-# MAGIC DROP TABLE IF EXISTS rideshare_dev.processed.driver_quarantine_m13;
 # MAGIC
 # MAGIC CREATE TABLE rideshare_dev.processed.dim_driver_scd1_m13 (
 # MAGIC   driver_id STRING,
@@ -66,28 +66,16 @@
 # MAGIC
 # MAGIC INSERT INTO rideshare_dev.processed.dim_driver_scd1_m13 (
 # MAGIC   driver_id, home_zone_id, updated_at
-# MAGIC ) VALUES
-# MAGIC   ('D006', 19, TIMESTAMP '2026-02-12 09:00:00'),
-# MAGIC   ('D010', 6, TIMESTAMP '2026-02-20 09:00:00');
+# MAGIC ) VALUES (
+# MAGIC   'D006', 19, TIMESTAMP '2026-02-12 09:00:00'
+# MAGIC );
 # MAGIC
 # MAGIC INSERT INTO rideshare_dev.processed.dim_driver_scd2_m13 (
 # MAGIC   driver_id, home_zone_id, updated_at,
 # MAGIC   effective_start_ts, effective_end_ts, is_current
-# MAGIC ) VALUES
-# MAGIC   (
-# MAGIC     'D006', 19, TIMESTAMP '2026-02-12 09:00:00',
-# MAGIC     TIMESTAMP '2026-02-12 09:00:00', NULL, true
-# MAGIC   ),
-# MAGIC   (
-# MAGIC     'D010', 6, TIMESTAMP '2026-02-20 09:00:00',
-# MAGIC     TIMESTAMP '2026-02-20 09:00:00', NULL, true
-# MAGIC   );
-# MAGIC
-# MAGIC CREATE TABLE rideshare_dev.processed.driver_quarantine_m13 (
-# MAGIC   driver_id STRING,
-# MAGIC   home_zone_id INT,
-# MAGIC   updated_at TIMESTAMP,
-# MAGIC   quarantine_reason STRING
+# MAGIC ) VALUES (
+# MAGIC   'D006', 19, TIMESTAMP '2026-02-12 09:00:00',
+# MAGIC   TIMESTAMP '2026-02-12 09:00:00', NULL, true
 # MAGIC )
 
 # COMMAND ----------
@@ -99,21 +87,19 @@
 
 # MAGIC %sql
 # MAGIC SELECT * FROM rideshare_dev.processed.dim_driver_scd1_m13
-# MAGIC ORDER BY driver_id
 
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT *
-# MAGIC FROM rideshare_dev.processed.dim_driver_scd2_m13
-# MAGIC ORDER BY driver_id, effective_start_ts
+# MAGIC SELECT * FROM rideshare_dev.processed.dim_driver_scd2_m13
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Incoming Batch
+# MAGIC ## Scenario 1 — Multiple Changes for an Existing Driver
 # MAGIC
-# MAGIC D006 has two different `home_zone_id` values at the same `updated_at` (12:00), followed by another change at 15:00. D010 has one newer change with no conflict.
+# MAGIC One batch contains two changes for D006. We will use these records to test
+# MAGIC the original SCD Type 1 and Type 2 logic from Module 12.
 
 # COMMAND ----------
 
@@ -125,9 +111,7 @@ incoming_df = (
     spark.createDataFrame(  # noqa: F821
         [
             ("D006", 17, "2026-03-05 12:00:00"),
-            ("D006", 10, "2026-03-05 12:00:00"),
-            ("D006", 8, "2026-03-05 15:00:00"),
-            ("D010", 9, "2026-03-05 09:00:00"),
+            ("D006", 10, "2026-03-05 20:00:00"),
         ],
         schema=incoming_schema,
     )
@@ -136,82 +120,99 @@ incoming_df = (
 
 incoming_df.createOrReplaceTempView("incoming_batch")
 
-display(incoming_df.orderBy("driver_id", "updated_at", "home_zone_id"))  # noqa: F821
+display(incoming_df.orderBy("updated_at"))  # noqa: F821
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Detect conflicting drivers
+# MAGIC ### SCD Type 1 — original `MERGE`
 # MAGIC
-# MAGIC Group by `driver_id` and `updated_at`. More than one distinct
-# MAGIC `home_zone_id` at the same timestamp is a conflict.
+# MAGIC Same match and `updated_at` rule as Module 12, on the three lab columns.
 
 # COMMAND ----------
 
-conflicts_df = (
-    incoming_df.groupBy("driver_id", "updated_at")
-    .agg(F.sort_array(F.collect_set("home_zone_id")).alias("home_zone_ids"))
-    .filter(F.size("home_zone_ids") > 1)
-    .orderBy("driver_id", "updated_at")
-)
+# MAGIC %sql
+# MAGIC MERGE INTO rideshare_dev.processed.dim_driver_scd1_m13 AS t
+# MAGIC USING incoming_batch AS s
+# MAGIC ON t.driver_id = s.driver_id
+# MAGIC -- existing driver with a newer change: overwrite the values
+# MAGIC -- (an older or repeated change is skipped)
+# MAGIC WHEN MATCHED AND s.updated_at > t.updated_at THEN UPDATE SET
+# MAGIC   t.home_zone_id = s.home_zone_id,
+# MAGIC   t.updated_at = s.updated_at
+# MAGIC -- new driver: insert
+# MAGIC WHEN NOT MATCHED THEN INSERT (
+# MAGIC   driver_id, home_zone_id, updated_at
+# MAGIC ) VALUES (
+# MAGIC   s.driver_id, s.home_zone_id, s.updated_at
+# MAGIC )
 
-display(conflicts_df)  # noqa: F821
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT * FROM rideshare_dev.processed.dim_driver_scd1_m13
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Quarantine conflicting drivers and keep valid records
+# MAGIC ### SCD Type 2 — original close `MERGE`
 # MAGIC
-# MAGIC Quarantine all incoming records for conflicting drivers from SCD Type 2, even if some records have different timestamps. Only non-conflicting drivers continue to Type 2 processing.
+# MAGIC Same match and change check as Module 12 step 1, on the lab columns. The
+# MAGIC end time is `s.updated_at` because this table uses timestamps.
 
 # COMMAND ----------
 
-conflicting_drivers_df = conflicts_df.select("driver_id").distinct()
+# MAGIC %sql
+# MAGIC MERGE INTO rideshare_dev.processed.dim_driver_scd2_m13 AS t
+# MAGIC USING incoming_batch AS s
+# MAGIC ON t.driver_id = s.driver_id AND t.is_current
+# MAGIC -- IS DISTINCT FROM: like <>, but a change to or from NULL also counts
+# MAGIC WHEN MATCHED AND s.updated_at > t.updated_at AND (
+# MAGIC   s.home_zone_id IS DISTINCT FROM t.home_zone_id
+# MAGIC ) THEN UPDATE SET
+# MAGIC   t.effective_end_ts = s.updated_at,
+# MAGIC   t.is_current = false
 
-quarantined_df = incoming_df.join(
-    conflicting_drivers_df,
-    on="driver_id",
-    how="inner",
-)
+# COMMAND ----------
 
-(
-    quarantined_df.withColumn(
-        "quarantine_reason",
-        F.lit("Driver has unresolved conflicting changes in the batch"),
-    )
-    .select("driver_id", "home_zone_id", "updated_at", "quarantine_reason")
-    .write.mode("overwrite")
-    .saveAsTable("rideshare_dev.processed.driver_quarantine_m13")
-)
+# MAGIC %md
+# MAGIC ### SCD Type 2 — original insert
+# MAGIC
+# MAGIC The Type 2 `MERGE` failed, leaving D006's existing row current. The
+# MAGIC following `INSERT` will not insert any records because a current row
+# MAGIC already exists for D006.
 
-# Keep non-conflicting drivers for SCD Type 2.
-valid_df = incoming_df.join(
-    conflicting_drivers_df,
-    on="driver_id",
-    how="left_anti",
-)
+# COMMAND ----------
 
-valid_df.createOrReplaceTempView("valid_batch")
+# MAGIC %sql
+# MAGIC INSERT INTO rideshare_dev.processed.dim_driver_scd2_m13 (
+# MAGIC   driver_id, home_zone_id, updated_at,
+# MAGIC   effective_start_ts, effective_end_ts, is_current
+# MAGIC )
+# MAGIC SELECT
+# MAGIC   s.driver_id, s.home_zone_id, s.updated_at,
+# MAGIC   s.updated_at, NULL, true
+# MAGIC FROM incoming_batch AS s
+# MAGIC WHERE NOT EXISTS (
+# MAGIC   SELECT 1 FROM rideshare_dev.processed.dim_driver_scd2_m13 AS d
+# MAGIC   WHERE d.driver_id = s.driver_id
+# MAGIC     AND (d.is_current OR d.updated_at >= s.updated_at)
+# MAGIC )
 
 # COMMAND ----------
 
 # MAGIC %sql
 # MAGIC SELECT *
-# MAGIC FROM rideshare_dev.processed.driver_quarantine_m13
-# MAGIC ORDER BY driver_id, updated_at, home_zone_id
-
-# COMMAND ----------
-
-display(valid_df.orderBy("driver_id", "updated_at"))  # noqa: F821
+# MAGIC FROM rideshare_dev.processed.dim_driver_scd2_m13
+# MAGIC ORDER BY effective_start_ts
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ### SCD Type 1 — Solution: Keep the latest record
 # MAGIC
-# MAGIC Select the latest change per driver from `incoming_df`. A conflict at an
-# MAGIC earlier timestamp does not block Type 1, but conflicting values at the
-# MAGIC latest timestamp do.
+# MAGIC SCD Type 1 keeps only the latest values. Before running `MERGE`, select the
+# MAGIC most recent record for each driver based on `updated_at`.
 
 # COMMAND ----------
 
@@ -226,12 +227,6 @@ latest_df = (
     )
     .filter(F.col("rn") == 1)
     .drop("rn")
-    # Exclude a driver if the latest timestamp has different zone values.
-    .join(
-        conflicts_df.select("driver_id", "updated_at"),
-        on=["driver_id", "updated_at"],
-        how="left_anti",
-    )
 )
 
 latest_df.createOrReplaceTempView("latest_batch")
@@ -242,8 +237,6 @@ display(latest_df)  # noqa: F821
 
 # MAGIC %md
 # MAGIC ### SCD Type 1 — `MERGE` with `latest_batch`
-# MAGIC
-# MAGIC Expected: D006 moves from zone 19 to zone 8; D010 moves from zone 6 to zone 9.
 
 # COMMAND ----------
 
@@ -267,7 +260,6 @@ display(latest_df)  # noqa: F821
 
 # MAGIC %sql
 # MAGIC SELECT * FROM rideshare_dev.processed.dim_driver_scd1_m13
-# MAGIC ORDER BY driver_id
 
 # COMMAND ----------
 
@@ -283,7 +275,7 @@ display(latest_df)  # noqa: F821
 # MAGIC -- one row per driver: the earliest change
 # MAGIC CREATE OR REPLACE TEMPORARY VIEW first_change_batch AS
 # MAGIC SELECT *
-# MAGIC FROM valid_batch
+# MAGIC FROM incoming_batch
 # MAGIC QUALIFY ROW_NUMBER() OVER (
 # MAGIC   PARTITION BY driver_id ORDER BY updated_at
 # MAGIC ) = 1
@@ -308,7 +300,7 @@ display(latest_df)  # noqa: F821
 # MAGIC   lead(updated_at) OVER (
 # MAGIC     PARTITION BY driver_id ORDER BY updated_at
 # MAGIC   ) IS NULL AS is_current
-# MAGIC FROM valid_batch
+# MAGIC FROM incoming_batch
 
 # COMMAND ----------
 
@@ -366,15 +358,21 @@ display(latest_df)  # noqa: F821
 # MAGIC %md
 # MAGIC ## Rerun check
 # MAGIC
-# MAGIC Rerun only the Type 1 solution `MERGE`, the Type 2 close `MERGE`, and the
-# MAGIC Type 2 insert. Do not recreate the tables or rewrite the quarantine rows.
-# MAGIC Each SCD statement should change **0** rows. The target tables stay the
-# MAGIC same.
+# MAGIC Rerun the Type 1 solution `MERGE`, the Type 2 close `MERGE`, and the Type 2
+# MAGIC insert. Each should change **0** rows. The target tables stay the same.
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC - **SCD Type 1:** Use the latest unambiguous change per driver. An earlier timestamp conflict does not prevent a later unambiguous update.
-# MAGIC - **SCD Type 2:** Quarantine every incoming record for a conflicting driver to avoid incomplete history. Other drivers continue through `valid_batch`.
+# MAGIC - **SCD Type 1:** When a batch contains multiple changes for the same
+# MAGIC   driver, select the record with the latest `updated_at` before running
+# MAGIC   `MERGE`. Type 1 keeps only the latest values.
+# MAGIC - **SCD Type 2:** Use the earliest incoming change to close the existing
+# MAGIC   current version. Use `LEAD()` to calculate when each new version ends,
+# MAGIC   then insert all incoming versions. Only the latest version is marked
+# MAGIC   as current.
+# MAGIC - **Why preparation matters:** The original `MERGE` fails because multiple
+# MAGIC   incoming records attempt to update the same target row. Preparing the
+# MAGIC   source ensures each `MERGE` receives only one record per driver.

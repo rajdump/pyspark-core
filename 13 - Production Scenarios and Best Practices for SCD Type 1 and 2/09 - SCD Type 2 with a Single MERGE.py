@@ -4,11 +4,11 @@
 # environment_version = "6"
 # ///
 # MAGIC %md
-# MAGIC # 08 - SCD Type 2 with a Single MERGE
+# MAGIC # 09 - SCD Type 2 with a Single MERGE
 # MAGIC
-# MAGIC Notebooks 01–07 load SCD Type 2 with two statements: a close `MERGE`, then an `INSERT`. Each statement is its own transaction, so if the `INSERT` fails, a driver can be left with no current version until the batch is rerun.
+# MAGIC Notebooks 02–08 load SCD Type 2 with two statements: a close `MERGE`, then an `INSERT`. Each statement is its own transaction, so if the `INSERT` fails, a driver can be left with no current version until the batch is rerun.
 # MAGIC
-# MAGIC This notebook keeps the Notebook 07 pipeline and replaces those two Type 2 statements with one `MERGE`. The close and the insert then commit together.
+# MAGIC This notebook keeps the Notebook 08 pipeline and replaces those two Type 2 statements with one `MERGE`. The close and the insert then commit together.
 # MAGIC
 # MAGIC It also tracks a second column, `vehicle_model`, quarantines a missing `home_zone_id`, and skips incoming rows that change nothing, so they cannot block a later change.
 # MAGIC
@@ -98,7 +98,7 @@
 # MAGIC %md
 # MAGIC ## Incoming batch — 14 records
 # MAGIC
-# MAGIC The 9 records from Notebook 07, plus:
+# MAGIC The 9 records from Notebook 08, plus:
 # MAGIC
 # MAGIC - **D011 (2 rows, new driver):** Zone 4 at 09:00, then zone 7 at 18:00 on March 5.
 # MAGIC - **D010 (1 row):** Zone 6, Maruti Ertiga, dated March 4. Same values as D010's current version.
@@ -146,7 +146,7 @@ display(incoming_df.orderBy("driver_id", "updated_at", "home_zone_id"))  # noqa:
 # MAGIC %md
 # MAGIC ## Remove exact duplicates
 # MAGIC
-# MAGIC Same step as Notebook 02. `dropDuplicates()` removes identical rows only; conflicting values at the same timestamp are still handled by conflict detection. This batch has no exact duplicates, so 14 records remain.
+# MAGIC Same step as Notebook 03. `dropDuplicates()` removes identical rows only; conflicting values at the same timestamp are still handled by conflict detection. This batch has no exact duplicates, so 14 records remain.
 
 # COMMAND ----------
 
@@ -412,7 +412,7 @@ display(valid_df.orderBy("driver_id", "updated_at"))  # noqa: F821
 # MAGIC %md
 # MAGIC ### SCD Type 2 — The problem: an earliest record with no real change
 # MAGIC
-# MAGIC Notebooks 01–07 use each driver's earliest incoming record to decide whether to close the current version.
+# MAGIC Notebooks 02–08 use each driver's earliest incoming record to decide whether to close the current version.
 # MAGIC
 # MAGIC D010's earliest record (zone 6, Maruti Ertiga, March 4) has the same values as its current version, so it closes nothing. D010 stays current, the `INSERT` skips every D010 record, and zone 9 (March 5) is lost.
 # MAGIC

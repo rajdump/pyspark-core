@@ -9,13 +9,12 @@ illustrations. The course files do not contain them.
 
 ## What you'll learn
 
+- Close and insert Type 2 versions in one `MERGE`, skipping unchanged rows
 - Detect multiple changes, duplicates, and same-timestamp conflicts in one
   driver batch before SCD Type 1 and Type 2 writes
 - Resolve same-timestamp conflicts with a source `event_sequence`
 - Quarantine conflicting drivers, missing required values, and late-arriving
   rows, then continue SCD for the rest of the batch
-- Close and insert Type 2 versions in one `MERGE`, with no-change skipping
-  and a second tracked column
 
 ## Before you start
 
@@ -25,26 +24,28 @@ illustrations. The course files do not contain them.
 
 ## Notebooks
 
-- `01 - Multiple Changes for an Existing Driver in One Batch.py` — two
+- `01 - SCD Type 2 with a Single MERGE.py` — close and insert Type 2 versions
+  in one `MERGE`, skipping unchanged home zones
+- `02 - Multiple Changes for an Existing Driver in One Batch.py` — two
   or more changes for one existing driver in a single batch, on the Type 1
   `MERGE` and the Type 2 `MERGE` then `INSERT`
-- `02 - Duplicate Records in One Batch.py` — two identical rows for one
+- `03 - Duplicate Records in One Batch.py` — two identical rows for one
   driver in a single batch, on the Type 1 `MERGE` and the Type 2 `MERGE`
   then `INSERT`
-- `03 - Conflicting Timestamps Without Event Sequence.py` — two D006 rows with
+- `04 - Conflicting Timestamps Without Event Sequence.py` — two D006 rows with
   the same `updated_at` and different `home_zone_id` values; detect the
   conflict and reject the batch before any SCD write
-- `04 - Resolving Timestamp Conflicts with Event Sequence.py` — same conflict
+- `05 - Resolving Timestamp Conflicts with Event Sequence.py` — same conflict
   with a source `event_sequence`; apply Type 1 latest state and preserve
   every sequenced Type 2 version
-- `05 - Quarantine Conflicting Records and Continue Processing.py` — quarantine
+- `06 - Quarantine Conflicting Records and Continue Processing.py` — quarantine
   all incoming rows for conflicting drivers and continue SCD for the rest
-- `06 - Missing Required Source Values.py` — quarantine missing or blank
+- `07 - Missing Required Source Values.py` — quarantine missing or blank
   `driver_id` rows and drivers with a missing `updated_at`, then continue
-  with Notebook 05's conflict check and SCD processing
-- `07 - Detect and Quarantine Late-Arriving Records.py` — quarantine incoming
+  with Notebook 06's conflict check and SCD processing
+- `08 - Detect and Quarantine Late-Arriving Records.py` — quarantine incoming
   rows older than the current Type 2 version, then continue SCD for the rest
-- `08 - SCD Type 2 with a Single MERGE.py` — extend the Type 2 pipeline with
+- `09 - SCD Type 2 with a Single MERGE.py` — extend the Type 2 pipeline with
   `vehicle_model`, no-change skipping, and one atomic close/insert `MERGE`
 
 ## What you'll have at the end
