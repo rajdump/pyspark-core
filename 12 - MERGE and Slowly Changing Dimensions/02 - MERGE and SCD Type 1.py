@@ -1,48 +1,20 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 02 - MERGE and SCD Type 1
 # MAGIC
-# MAGIC `MERGE` compares source rows with a target table using a matching key. It
-# MAGIC updates rows that match and inserts rows that don't.
-# MAGIC
-# MAGIC SCD Type 1 replaces old attribute values with new ones. The table keeps
-# MAGIC one row per driver with their latest details.
-# MAGIC
-# MAGIC In this notebook, merge one batch from `stg_fleet_drivers` into
-# MAGIC `dim_driver_scd1` per run. Run notebook `01` with the same `batch_id` first,
-# MAGIC or let notebook `00` run both.
+# MAGIC This notebook uses `MERGE` to process a daily driver batch from
+# MAGIC `stg_fleet_drivers` into `dim_driver_scd1`, maintaining one row
+# MAGIC per driver with their latest details.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Update and insert rows with one `MERGE`.
-# MAGIC - Apply SCD Type 1 by replacing changed driver details.
-# MAGIC - Skip a change that is older than the row already in the table.
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## Setup
-# MAGIC
-# MAGIC Run the next cell once. A **Batch ID** box appears at the top of the
-# MAGIC notebook. Enter the same `batch_id` you just ran in notebook `01`, and run
-# MAGIC the batches in order:
-# MAGIC
-# MAGIC | Run | `batch_id` | `MERGE` action | Rows after |
-# MAGIC |---:|---|---|---:|
-# MAGIC | 1 | `20260301_2300` | insert 11 drivers | 11 |
-# MAGIC | 2 | `20260302_2300` | none | 11 |
-# MAGIC | 3 | `20260303_2300` | none | 11 |
-# MAGIC | 4 | `20260304_2300` | none | 11 |
-# MAGIC | 5 | `20260305_2300` | insert D011; update D010 (`Suspended`), D006 (zone 17) | 12 |
-# MAGIC | 6 | `20260306_2300` | none | 12 |
-# MAGIC | 7 | `20260307_2300` | update D002 (phone) | 12 |
-# MAGIC | 8 | `20260308_2300` | update D003 (Honda City) | 12 |
-# MAGIC | 9 | `20260309_2300` | update D010 (`Active`) | 12 |
-# MAGIC | 10 | `20260310_2300` | update D006 (zone 10) | 12 |
-# MAGIC | 11 | `20260311_2300` | update D006 (phone) | 12 |
-# MAGIC | 12 | `20260312_2300` | update D008 (`Departed`) | 12 |
-# MAGIC | 13 | `20260313_2300` | none | 12 |
-# MAGIC | 14 | `20260314_2300` | none | 12 |
+# MAGIC - Update existing drivers and insert new drivers using `MERGE`.
+# MAGIC - Apply SCD Type 1 by replacing old attribute values with new values.
+# MAGIC - Prevent older source records from overwriting newer target records.
 
 # COMMAND ----------
 
@@ -67,19 +39,6 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC   -- which load last changed the row, and when
 # MAGIC   batch_id STRING, dw_loaded_at TIMESTAMP
 # MAGIC )
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## The batch's changes
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC -- a batch with no changes shows no rows
-# MAGIC SELECT * FROM rideshare_dev.processed.stg_fleet_drivers
-# MAGIC WHERE batch_id = :batch_id
-# MAGIC ORDER BY driver_id
 
 # COMMAND ----------
 
@@ -126,31 +85,9 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Check the table
-# MAGIC
-# MAGIC Compare the row count and the changed drivers with the table in Setup.
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC SELECT * FROM rideshare_dev.processed.dim_driver_scd1 ORDER BY driver_id
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## Rerun check
-# MAGIC
-# MAGIC Run this notebook again with the same `batch_id`. The `MERGE` result shows
-# MAGIC **0** updated and **0** inserted rows: the batch is no newer than the rows
-# MAGIC already in the table.
-
-# COMMAND ----------
-
-# MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC Each run merged one batch: changed drivers were overwritten and new drivers
-# MAGIC were inserted. After `20260314_2300`, `dim_driver_scd1` has **12** drivers
-# MAGIC with their latest details, including D008 as `Departed`.
+# MAGIC Each run updates existing drivers and inserts new drivers,
+# MAGIC maintaining the latest driver information in `dim_driver_scd1`.
 # MAGIC
 # MAGIC **Next:** `03 - SCD Type 3`

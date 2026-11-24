@@ -1,46 +1,20 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 03 - SCD Type 3
 # MAGIC
-# MAGIC SCD Type 3 keeps the current value and one previous value of a chosen
-# MAGIC column, side by side in the same row. Here the column is the driver's home
-# MAGIC zone. Other columns are overwritten, as in Type 1.
-# MAGIC
-# MAGIC In this notebook, merge one batch from `stg_fleet_drivers` into
-# MAGIC `dim_driver_scd3` per run. Run notebook `01` with the same `batch_id` first,
-# MAGIC or let notebook `00` run both.
+# MAGIC This notebook uses `MERGE` to process a daily driver batch from
+# MAGIC `stg_fleet_drivers` into `dim_driver_scd3`, maintaining the current
+# MAGIC and previous home zone in the same row.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Keep the current and previous home zone with one `MERGE`.
-# MAGIC - See that a second change loses the oldest value.
-# MAGIC - Rerun a batch without changing the result.
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## Setup
-# MAGIC
-# MAGIC Run the next cell once. A **Batch ID** box appears at the top of the
-# MAGIC notebook. Enter the same `batch_id` you just ran in notebook `01`, and run
-# MAGIC the batches in order:
-# MAGIC
-# MAGIC | Run | `batch_id` | `MERGE` action | Rows after |
-# MAGIC |---:|---|---|---:|
-# MAGIC | 1 | `20260301_2300` | insert 11 drivers | 11 |
-# MAGIC | 2 | `20260302_2300` | none | 11 |
-# MAGIC | 3 | `20260303_2300` | none | 11 |
-# MAGIC | 4 | `20260304_2300` | none | 11 |
-# MAGIC | 5 | `20260305_2300` | insert D011; D010 `Suspended`; D006 zone 19 → 17 | 12 |
-# MAGIC | 6 | `20260306_2300` | none | 12 |
-# MAGIC | 7 | `20260307_2300` | D002 phone | 12 |
-# MAGIC | 8 | `20260308_2300` | D003 Honda City | 12 |
-# MAGIC | 9 | `20260309_2300` | D010 `Active` | 12 |
-# MAGIC | 10 | `20260310_2300` | D006 zone 17 → 10 | 12 |
-# MAGIC | 11 | `20260311_2300` | D006 phone | 12 |
-# MAGIC | 12 | `20260312_2300` | D008 `Departed` | 12 |
-# MAGIC | 13 | `20260313_2300` | none | 12 |
-# MAGIC | 14 | `20260314_2300` | none | 12 |
+# MAGIC - Update existing drivers and insert new drivers using `MERGE`.
+# MAGIC - Retain the previous home zone when the home zone changes.
+# MAGIC - Update other driver attributes using SCD Type 1 behaviour.
 
 # COMMAND ----------
 
@@ -120,32 +94,9 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Check the table
-# MAGIC
-# MAGIC Watch D006: after `20260305_2300` the zones are 17 (current) and 19
-# MAGIC (previous). After `20260310_2300` they are 10 and 17: zone 19 is gone.
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC SELECT * FROM rideshare_dev.processed.dim_driver_scd3 ORDER BY driver_id
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## Rerun check
-# MAGIC
-# MAGIC Run this notebook again with the same `batch_id`. The `MERGE` result shows
-# MAGIC **0** updated and **0** inserted rows, and D006's previous zone does not
-# MAGIC change: the batch is no newer than the rows already in the table.
-
-# COMMAND ----------
-
-# MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC Each run merged one batch: the home zone kept one previous value, and the
-# MAGIC other columns were overwritten. After `20260314_2300`, `dim_driver_scd3` has
-# MAGIC **12** drivers; D006 shows zone 10 with previous zone 17.
+# MAGIC Each run maintains the current and previous home zone while
+# MAGIC overwriting other changed attributes in `dim_driver_scd3`.
 # MAGIC
 # MAGIC **Next:** `04 - SCD Type 2`

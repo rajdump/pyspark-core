@@ -6,65 +6,34 @@
 # MAGIC %md
 # MAGIC # 01 - Ingest Driver Incremental Extracts
 # MAGIC
-# MAGIC RideEase's fleet system produces a daily CSV extract of changed drivers.
-# MAGIC This notebook copies one extract from the course Git folder into landing,
-# MAGIC then loads it into the staging Delta table `stg_fleet_drivers`.
+# MAGIC RideEase's fleet system produces a daily CSV extract containing new
+# MAGIC and updated driver records.
 # MAGIC
-# MAGIC The copy simulates receiving the file from the fleet system.
-# MAGIC
-# MAGIC Run it from the course Git folder, once per batch, in order. Notebook `00`
-# MAGIC runs it for you with the same `batch_id`.
+# MAGIC This notebook copies the daily extract from the course Git folder
+# MAGIC to the ADLS landing folder, simulating file delivery from the source
+# MAGIC fleet system, and loads it into the staging Delta table `stg_fleet_drivers`.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Pass a batch ID to a notebook with a widget.
-# MAGIC - Land a daily extract in a dated folder.
-# MAGIC - Load one batch into a staging Delta table without duplicating rows on rerun.
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## Setup
-# MAGIC
-# MAGIC Run the next cell once. A **Batch ID** box appears at the top of the
-# MAGIC notebook. Enter one batch per run, in this order:
-# MAGIC
-# MAGIC | Run | `batch_id` | Driver changes |
-# MAGIC |---:|---|---:|
-# MAGIC | 1 | `20260301_2300` | 11 (first extract) |
-# MAGIC | 2 | `20260302_2300` | 0 |
-# MAGIC | 3 | `20260303_2300` | 0 |
-# MAGIC | 4 | `20260304_2300` | 0 |
-# MAGIC | 5 | `20260305_2300` | 3 |
-# MAGIC | 6 | `20260306_2300` | 0 |
-# MAGIC | 7 | `20260307_2300` | 1 |
-# MAGIC | 8 | `20260308_2300` | 1 |
-# MAGIC | 9 | `20260309_2300` | 1 |
-# MAGIC | 10 | `20260310_2300` | 1 |
-# MAGIC | 11 | `20260311_2300` | 1 |
-# MAGIC | 12 | `20260312_2300` | 1 |
-# MAGIC | 13 | `20260313_2300` | 0 |
-# MAGIC | 14 | `20260314_2300` | 0 |
-# MAGIC
-# MAGIC A batch with 0 changes still has a file (header only), as a nightly
-# MAGIC extract would.
+# MAGIC - Copy a daily extract to the landing folder.
+# MAGIC - Load the selected batch into a staging Delta table.
+# MAGIC - Prevent duplicate records when rerunning the same batch.
 
 # COMMAND ----------
 
 import os
 import shutil
 from pathlib import Path
-
 from pyspark.sql import functions as F
 
-# The extract timestamps are UTC.
-spark.conf.set("spark.sql.session.timeZone", "UTC")  # noqa: F821
+# Set the Spark session time zone to UTC.
+spark.conf.set("spark.sql.session.timeZone", "UTC")
 
 # COMMAND ----------
 
-# Creates the Batch ID box; the default is the first batch.
-dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
-batch_id = dbutils.widgets.get("batch_id")  # noqa: F821
+# Create a text widget and retrieve the selected batch ID.
+dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")
+batch_id = dbutils.widgets.get("batch_id")
 
 # COMMAND ----------
 
@@ -73,25 +42,26 @@ batch_id = dbutils.widgets.get("batch_id")  # noqa: F821
 
 # COMMAND ----------
 
-# Source (Git folder) and landing paths for this batch.
-# 20260305_2300 -> 2026/03/05 and drivers_20260305_2300.csv
-day_folder = f"{batch_id[0:4]}/{batch_id[4:6]}/{batch_id[6:8]}"
+# Derive the date folder and file name from the batch ID.
+day_folder = f"{batch_id[:4]}/{batch_id[4:6]}/{batch_id[6:8]}"
 file_name = f"drivers_{batch_id}.csv"
 
+# Source file in the course Git folder.
 source_file = (
-    f"{Path.cwd().parent}/data/raw/rideease_fleet/drivers/incremental/"
-    f"{day_folder}/{file_name}"
+    Path.cwd().parent
+    / "data/raw/rideease_fleet/drivers/incremental"
+    / day_folder
+    / file_name
 )
+
+# Destination folder in ADLS, accessed through a Unity Catalog volume.
 landing_folder = (
-    "/Volumes/rideshare_dev/landing/source_files/rideease_fleet/drivers/incremental/"
-    f"{day_folder}"
+    Path("/Volumes/rideshare_dev/landing/source_files/rideease_fleet/drivers/incremental")
+    / day_folder
 )
 
-# COMMAND ----------
-
-# Stop before writing anything if the course has no extract for this batch.
-if not os.path.isfile(source_file):
-    raise FileNotFoundError(f"No extract for batch {batch_id}")
+print("Source file:", source_file)
+print("Destination folder:", landing_folder)
 
 # COMMAND ----------
 
@@ -100,9 +70,11 @@ if not os.path.isfile(source_file):
 
 # COMMAND ----------
 
-os.makedirs(landing_folder, exist_ok=True)  # creates 2026/03/05/ if missing
-shutil.copy(source_file, landing_folder)  # a rerun overwrites the file
-print(os.listdir(landing_folder))
+# Create the landing folder if it does not exist.
+os.makedirs(landing_folder, exist_ok=True)
+
+# Copy the extract to landing, overwriting the file on rerun.
+shutil.copy(source_file, landing_folder)
 
 # COMMAND ----------
 
@@ -112,16 +84,27 @@ print(os.listdir(landing_folder))
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC -- runs once; later runs reuse the table
+# MAGIC -- Create the staging Delta table if it does not exist.
 # MAGIC CREATE TABLE IF NOT EXISTS rideshare_dev.processed.stg_fleet_drivers (
-# MAGIC   driver_id STRING, driver_name STRING, license_number STRING,
-# MAGIC   phone_number STRING, home_zone_id INT,
-# MAGIC   vehicle_make STRING, vehicle_model STRING, vehicle_year INT,
-# MAGIC   vehicle_body_type STRING, driver_status STRING,
-# MAGIC   created_at TIMESTAMP, updated_at TIMESTAMP,
-# MAGIC   -- load columns
-# MAGIC   batch_id STRING, extract_date DATE, source_file STRING, ingested_at TIMESTAMP
+# MAGIC     driver_id STRING,
+# MAGIC     driver_name STRING,
+# MAGIC     license_number STRING,
+# MAGIC     phone_number STRING,
+# MAGIC     home_zone_id INT,
+# MAGIC     vehicle_make STRING,
+# MAGIC     vehicle_model STRING,
+# MAGIC     vehicle_year INT,
+# MAGIC     vehicle_body_type STRING,
+# MAGIC     driver_status STRING,
+# MAGIC     created_at TIMESTAMP,
+# MAGIC     updated_at TIMESTAMP,
+# MAGIC     -- Ingestion metadata
+# MAGIC     batch_id STRING,
+# MAGIC     extract_date DATE,
+# MAGIC     source_file STRING,
+# MAGIC     ingested_at TIMESTAMP
 # MAGIC )
+# MAGIC USING DELTA;
 
 # COMMAND ----------
 
@@ -130,33 +113,44 @@ print(os.listdir(landing_folder))
 
 # COMMAND ----------
 
-# CSV has no column types, so the schema is given explicitly.
+# Read the CSV extract using an explicit schema.
 df = (
-    spark.read.schema(  # noqa: F821
-        "driver_id STRING, driver_name STRING, license_number STRING, "
-        "phone_number STRING, home_zone_id INT, vehicle_make STRING, "
-        "vehicle_model STRING, vehicle_year INT, vehicle_body_type STRING, "
-        "driver_status STRING, created_at TIMESTAMP, updated_at TIMESTAMP"
+    spark.read.schema(
+        """
+        driver_id STRING,
+        driver_name STRING,
+        license_number STRING,
+        phone_number STRING,
+        home_zone_id INT,
+        vehicle_make STRING,
+        vehicle_model STRING,
+        vehicle_year INT,
+        vehicle_body_type STRING,
+        driver_status STRING,
+        created_at TIMESTAMP,
+        updated_at TIMESTAMP
+        """
     )
     .option("header", True)
     .option("timestampFormat", "yyyy-MM-dd HH:mm:ss")
     .csv(f"{landing_folder}/{file_name}")
 )
 
+display(df)
+
 # COMMAND ----------
 
-# Load columns: which batch, which day, which file, and when it was loaded.
+# Add ingestion metadata to the DataFrame.
 df = (
     df.withColumn("batch_id", F.lit(batch_id))
-    .withColumn("extract_date", F.to_date(F.lit(batch_id[0:8]), "yyyyMMdd"))
+    .withColumn("extract_date", F.to_date(F.lit(batch_id[:8]), "yyyyMMdd"))
     .withColumn("source_file", F.lit(file_name))
     .withColumn("ingested_at", F.current_timestamp())
 )
 
 # COMMAND ----------
 
-# replaceWhere overwrites only this batch's rows: a rerun replaces the batch
-# instead of adding duplicates.
+# Overwrite only the selected batch to prevent duplicates on rerun.
 (
     df.write.mode("overwrite")
     .option("replaceWhere", f"batch_id = '{batch_id}'")
@@ -166,29 +160,10 @@ df = (
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Check the staging table
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC -- rows per batch; batches with 0 changes do not appear
-# MAGIC SELECT batch_id, count(*) AS row_count
-# MAGIC FROM rideshare_dev.processed.stg_fleet_drivers
-# MAGIC GROUP BY batch_id
-# MAGIC ORDER BY batch_id
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC SELECT * FROM rideshare_dev.processed.stg_fleet_drivers
-# MAGIC
-
-# COMMAND ----------
-
-# MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC One run landed one extract in its dated folder and loaded its rows into
-# MAGIC `stg_fleet_drivers`. After all 14 batches, the table has **20** rows.
+# MAGIC Each run copies one daily extract to the ADLS landing folder and loads
+# MAGIC it into the staging Delta table `stg_fleet_drivers` without duplicating
+# MAGIC records on rerun.
 # MAGIC
-# MAGIC **Next:** `02 - MERGE and SCD Type 1` with the same `batch_id`.
+# MAGIC **Next:** `02 - MERGE and SCD Type 1`

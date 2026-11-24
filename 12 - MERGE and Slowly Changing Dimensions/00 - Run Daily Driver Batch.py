@@ -1,19 +1,19 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
+# MAGIC %md
 # MAGIC %md
 # MAGIC # 00 - Run Daily Driver Batch
 # MAGIC
-# MAGIC Runs one batch through the whole module, as a nightly job would: ingest the
-# MAGIC extract (notebook `01`), then apply it to each SCD table. Enter the batch
-# MAGIC once and run the batches in order.
-# MAGIC
-# MAGIC Run notebooks `01` to `04` one by one for `20260301_2300` and
-# MAGIC `20260305_2300` to see each step. Use this notebook for the other batches.
-# MAGIC To start over, run notebook `99`.
+# MAGIC This notebook processes RideEase's daily driver data through 
+# MAGIC SCD Type 1, Type 2 and Type 3 using a single batch ID.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Run several notebooks in order with one parameter.
-# MAGIC - Compare how each SCD table stores the same change.
+# MAGIC - Process daily driver batches in chronological order.
+# MAGIC - Compare how each SCD type handles the same driver changes.
 
 # COMMAND ----------
 
@@ -44,7 +44,7 @@
 
 # COMMAND ----------
 
-# Creates the Batch ID box; the default is the first batch.
+# Creates a text widget to select the daily batch to process without changing the code.
 dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 
 # COMMAND ----------
@@ -54,72 +54,104 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 
 # COMMAND ----------
 
-# Each notebook gets the same batch_id; if one fails, the loop stops.
+batch_id = dbutils.widgets.get("batch_id")
+
+# Run the notebooks in sequence using the same batch ID.
 for notebook in [
     "./01 - Ingest Driver Incremental Extracts",
     "./02 - MERGE and SCD Type 1",
     "./03 - SCD Type 3",
     "./04 - SCD Type 2",
 ]:
-    # 600 = time limit in seconds for each notebook
-    dbutils.notebook.run(  # noqa: F821
-        notebook, 600, {"batch_id": dbutils.widgets.get("batch_id")}  # noqa: F821
-    )
-    print("Done:", notebook)
+    dbutils.notebook.run(notebook, 600, {"batch_id": batch_id})
+    print("Completed:", notebook)
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC %md
+# MAGIC ## Check the staging table
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC -- Check the number of records loaded for each batch.
+# MAGIC SELECT batch_id, COUNT(*) AS row_count
+# MAGIC FROM rideshare_dev.processed.stg_fleet_drivers
+# MAGIC GROUP BY batch_id
+# MAGIC ORDER BY batch_id
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT * FROM rideshare_dev.processed.stg_fleet_drivers
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## Compare the SCD tables
 # MAGIC
-# MAGIC The drivers changed in this batch, as each table now stores them.
-# MAGIC After `20260311_2300`, Type 1 and Type 3 have one D006 row with the new phone;
-# MAGIC Type 2 has four versions, and only the last has it. After `20260312_2300`,
-# MAGIC Type 1 and Type 3 show D008 as `Departed`. Type 2 adds a current `Departed`
-# MAGIC row starting 2026-03-12; her previous row stays `Active` and ends that day.
+# MAGIC Compare how SCD Types 1, 2 and 3 store the driver changes from the selected batch. Type 1 and Type 3 show the latest driver information, while Type 2 shows all historical versions, including the current version.
 
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC -- Type 1: one row per driver, latest values
+# MAGIC -- SCD Type 1: Show the current values of drivers in the selected batch.
 # MAGIC SELECT driver_id, home_zone_id, vehicle_model, driver_status, phone_number
 # MAGIC FROM rideshare_dev.processed.dim_driver_scd1
 # MAGIC WHERE driver_id IN (
-# MAGIC   SELECT driver_id FROM rideshare_dev.processed.stg_fleet_drivers
-# MAGIC   WHERE batch_id = :batch_id
+# MAGIC     SELECT driver_id
+# MAGIC     FROM rideshare_dev.processed.stg_fleet_drivers
+# MAGIC     WHERE batch_id = :batch_id
 # MAGIC )
 # MAGIC ORDER BY driver_id
 
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC -- Type 3: one row per driver, current and previous home zone
+# MAGIC -- SCD Type 3: Show the current values and previous home zone of drivers in the selected batch.
 # MAGIC SELECT driver_id, home_zone_id, previous_home_zone_id, vehicle_model,
-# MAGIC   driver_status, phone_number
+# MAGIC     driver_status, phone_number
 # MAGIC FROM rideshare_dev.processed.dim_driver_scd3
 # MAGIC WHERE driver_id IN (
-# MAGIC   SELECT driver_id FROM rideshare_dev.processed.stg_fleet_drivers
-# MAGIC   WHERE batch_id = :batch_id
+# MAGIC     SELECT driver_id
+# MAGIC     FROM rideshare_dev.processed.stg_fleet_drivers
+# MAGIC     WHERE batch_id = :batch_id
 # MAGIC )
 # MAGIC ORDER BY driver_id
 
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC -- Type 2: every version of those drivers, not only this batch's rows
+# MAGIC -- SCD Type 2: Show all historical and current versions of drivers in the selected batch.
 # MAGIC SELECT driver_id, home_zone_id, vehicle_model, driver_status, phone_number,
-# MAGIC   effective_start_date, effective_end_date, is_current
+# MAGIC     effective_start_date, effective_end_date, is_current
 # MAGIC FROM rideshare_dev.processed.dim_driver_scd2
 # MAGIC WHERE driver_id IN (
-# MAGIC   SELECT driver_id FROM rideshare_dev.processed.stg_fleet_drivers
-# MAGIC   WHERE batch_id = :batch_id
+# MAGIC     SELECT driver_id
+# MAGIC     FROM rideshare_dev.processed.stg_fleet_drivers
+# MAGIC     WHERE batch_id = :batch_id
 # MAGIC )
 # MAGIC ORDER BY driver_id, effective_start_date
 
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Rerun check
+# MAGIC
+# MAGIC Rerun this notebook with the same `batch_id`.
+# MAGIC
+# MAGIC Expected results:
+# MAGIC
+# MAGIC - Staging: The batch is replaced without creating duplicate records.
+# MAGIC - SCD Type 1: No records updated or inserted.
+# MAGIC - SCD Type 3: No records updated or inserted.
+# MAGIC - SCD Type 2: No versions closed or inserted.
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## Summary
 # MAGIC
-# MAGIC One run ingested one batch and applied it to the SCD tables. Repeat for the
-# MAGIC next `batch_id`, in order, up to `20260314_2300`.
+# MAGIC Each run ingests and processes one daily batch through all three SCD types.
+# MAGIC Repeat for each batch in chronological order up to `20260314_2300`.
