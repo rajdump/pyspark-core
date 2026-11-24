@@ -222,7 +222,7 @@ display(late_records_df)
 
 incoming_df = incoming_df.join(
     late_records_df,
-    on=["driver_id", "home_zone_id", "updated_at"],
+    on=["driver_id", "updated_at"],
     how="left_anti"
 )
 
