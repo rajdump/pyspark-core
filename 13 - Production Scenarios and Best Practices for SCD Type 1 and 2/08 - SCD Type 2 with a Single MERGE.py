@@ -438,12 +438,14 @@ display(valid_df.orderBy("driver_id", "updated_at"))  # noqa: F821
 # MAGIC   FROM first_change_batch AS f
 # MAGIC   LEFT JOIN rideshare_dev.processed.dim_driver_scd2_m13 AS t
 # MAGIC     ON t.driver_id = f.driver_id AND t.is_current
-# MAGIC   -- new driver, or a newer change with a different zone
-# MAGIC   WHERE t.driver_id IS NULL
-# MAGIC      OR (
-# MAGIC        f.updated_at > t.updated_at
-# MAGIC        AND f.home_zone_id IS DISTINCT FROM t.home_zone_id
-# MAGIC      )
+# MAGIC   WHERE
+# MAGIC     -- Condition 1: new driver (no current version in the target)
+# MAGIC     t.driver_id IS NULL
+# MAGIC     -- Condition 2: existing driver with a newer change to a different zone
+# MAGIC     OR (
+# MAGIC       f.updated_at > t.updated_at
+# MAGIC       AND f.home_zone_id IS DISTINCT FROM t.home_zone_id
+# MAGIC     )
 # MAGIC )
 # MAGIC -- close rows: one per driver
 # MAGIC SELECT
@@ -468,7 +470,7 @@ display(valid_df.orderBy("driver_id", "updated_at"))  # noqa: F821
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT * FROM staged_scd2 ORDER BY driver_id, action, updated_at
+# MAGIC SELECT * FROM staged_scd2 ORDER BY driver_id,updated_at
 
 # COMMAND ----------
 
