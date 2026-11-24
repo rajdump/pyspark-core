@@ -12,9 +12,8 @@
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Remove exact duplicates before validation, as in Notebook 02.
 # MAGIC - Label each Type 2 source row as `close` or `insert`.
-# MAGIC - Close current versions and insert new versions with one `MERGE`.
+# MAGIC - Close current versions and insert new versions with one atomic `MERGE`.
 # MAGIC - Check that every driver has exactly one current version, and that a rerun changes nothing.
 
 # COMMAND ----------
@@ -35,21 +34,14 @@
 # MAGIC %md
 # MAGIC ## Create the target tables
 # MAGIC
-# MAGIC Drop and recreate the three `_m13` lab tables, then seed one current row
-# MAGIC for D006 and D010 in each SCD target.
+# MAGIC Drop and recreate the two `_m13` lab tables, then seed one current Type 2 row
+# MAGIC for D006 and D010.
 
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC DROP TABLE IF EXISTS rideshare_dev.processed.dim_driver_scd1_m13;
 # MAGIC DROP TABLE IF EXISTS rideshare_dev.processed.dim_driver_scd2_m13;
 # MAGIC DROP TABLE IF EXISTS rideshare_dev.processed.driver_quarantine_m13;
-# MAGIC
-# MAGIC CREATE TABLE rideshare_dev.processed.dim_driver_scd1_m13 (
-# MAGIC   driver_id STRING,
-# MAGIC   home_zone_id INT,
-# MAGIC   updated_at TIMESTAMP
-# MAGIC );
 # MAGIC
 # MAGIC CREATE TABLE rideshare_dev.processed.dim_driver_scd2_m13 (
 # MAGIC   -- surrogate key: one value per version (driver_id repeats)
@@ -62,12 +54,6 @@
 # MAGIC   effective_end_ts TIMESTAMP,
 # MAGIC   is_current BOOLEAN
 # MAGIC );
-# MAGIC
-# MAGIC INSERT INTO rideshare_dev.processed.dim_driver_scd1_m13 (
-# MAGIC   driver_id, home_zone_id, updated_at
-# MAGIC ) VALUES
-# MAGIC   ('D006', 19, TIMESTAMP '2026-02-12 09:00:00'),
-# MAGIC   ('D010', 6, TIMESTAMP '2026-02-20 09:00:00');
 # MAGIC
 # MAGIC INSERT INTO rideshare_dev.processed.dim_driver_scd2_m13 (
 # MAGIC   driver_id, home_zone_id, updated_at,
@@ -93,12 +79,6 @@
 
 # MAGIC %md
 # MAGIC ## Check the tables
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC SELECT * FROM rideshare_dev.processed.dim_driver_scd1_m13
-# MAGIC ORDER BY driver_id
 
 # COMMAND ----------
 
@@ -344,7 +324,7 @@ display(conflicts_df)  # noqa: F821
 # MAGIC
 # MAGIC Use `unionByName()` to combine all three quarantine categories and write **8 records** to `driver_quarantine_m13`.
 # MAGIC
-# MAGIC After filtering, `valid_batch` contains D010 zone 9 and D011 zones 4 and 7 for SCD Type 2. Type 1 continues using `validated_df`.
+# MAGIC After filtering, `valid_batch` contains D010 zone 9 and D011 zones 4 and 7.
 
 # COMMAND ----------
 
@@ -387,71 +367,6 @@ valid_df.createOrReplaceTempView("valid_batch")
 # COMMAND ----------
 
 display(valid_df.orderBy("driver_id", "updated_at"))  # noqa: F821
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ### SCD Type 1 — Select the latest unambiguous change
-# MAGIC
-# MAGIC Start with `validated_df`, where missing required fields have already been handled. Select the latest row per driver using `ROW_NUMBER()`.
-# MAGIC
-# MAGIC If a driver has conflicting zone values **at that latest timestamp**, exclude the driver from Type 1. An earlier conflict does not block a later, unambiguous change.
-
-# COMMAND ----------
-
-from pyspark.sql.window import Window
-
-latest_df = (
-    validated_df.withColumn(
-        "rn",
-        F.row_number().over(
-            Window.partitionBy("driver_id").orderBy(F.col("updated_at").desc())
-        ),
-    )
-    .filter(F.col("rn") == 1)
-    .drop("rn")
-    # Hold a driver only if the latest timestamp has conflicting zone values.
-    .join(
-        conflicts_df.select("driver_id", "updated_at"),
-        on=["driver_id", "updated_at"],
-        how="left_anti",
-    )
-)
-
-latest_df.createOrReplaceTempView("latest_batch")
-
-display(latest_df)  # noqa: F821
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ### SCD Type 1 — `MERGE` with `latest_batch`
-# MAGIC
-# MAGIC Expected: D006 moves from zone 19 to zone 8, and D010 moves from zone 6 to zone 9. D011 is inserted with zone 7, its latest change. D012 is excluded because its `updated_at` is missing in one incoming record.
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC MERGE INTO rideshare_dev.processed.dim_driver_scd1_m13 AS t
-# MAGIC USING latest_batch AS s
-# MAGIC ON t.driver_id = s.driver_id
-# MAGIC -- existing driver with a newer change: overwrite the values
-# MAGIC -- (an older or repeated change is skipped)
-# MAGIC WHEN MATCHED AND s.updated_at > t.updated_at THEN UPDATE SET
-# MAGIC   t.home_zone_id = s.home_zone_id,
-# MAGIC   t.updated_at = s.updated_at
-# MAGIC -- new driver: insert
-# MAGIC WHEN NOT MATCHED THEN INSERT (
-# MAGIC   driver_id, home_zone_id, updated_at
-# MAGIC ) VALUES (
-# MAGIC   s.driver_id, s.home_zone_id, s.updated_at
-# MAGIC )
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC SELECT * FROM rideshare_dev.processed.dim_driver_scd1_m13
-# MAGIC ORDER BY driver_id
 
 # COMMAND ----------
 
@@ -511,6 +426,8 @@ display(latest_df)  # noqa: F821
 # MAGIC - **`insert`:** every new version. It never matches, so it goes to `WHEN NOT MATCHED` and is inserted.
 # MAGIC
 # MAGIC `eligible_drivers` reuses the Type 2 rules from Notebooks 01–07: a new driver, or a newer earliest change with a different zone. Drivers that fail these rules get no rows, so a rerun stages nothing.
+# MAGIC
+# MAGIC **Limitation (unchanged from Notebooks 01–07):** if a driver's earliest incoming change has the same zone as the current version, the driver is not eligible, even when a later change has a different zone.
 
 # COMMAND ----------
 
@@ -609,7 +526,7 @@ display(latest_df)  # noqa: F821
 # MAGIC %md
 # MAGIC ## Rerun check
 # MAGIC
-# MAGIC Rerun only the Type 1 solution `MERGE`, the `staged_scd2` query, and the Type 2 `MERGE`. Do not recreate the tables or rewrite the quarantine rows. `staged_scd2` returns **0** rows, and each `MERGE` changes **0** rows. The target tables stay the same.
+# MAGIC Rerun only the `staged_scd2` query and the `MERGE`. Do not recreate the tables or rewrite the quarantine rows. `staged_scd2` returns **0** rows, and the `MERGE` changes **0** rows. The Type 2 table stays the same.
 
 # COMMAND ----------
 
@@ -619,4 +536,4 @@ display(latest_df)  # noqa: F821
 # MAGIC - One `MERGE` closes the current version and inserts the new versions in one transaction, so a failure leaves the Type 2 table unchanged.
 # MAGIC - `close` rows match the current version; `insert` rows never match, so they are inserted.
 # MAGIC - `eligible_drivers` applies the existing Type 2 rules once, before the `MERGE`, so a rerun stages no rows.
-# MAGIC - The existing validation, quarantine, and SCD Type 1 logic are preserved. Exact-duplicate removal is added, and the two Type 2 writes are replaced by one `MERGE`.
+# MAGIC - The existing validation and quarantine logic is preserved. Exact-duplicate removal is added, and the two Type 2 writes are replaced by one `MERGE`.
