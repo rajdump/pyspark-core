@@ -7,15 +7,16 @@
 # MAGIC # 01 - SCD Type 2 with a Single MERGE
 # MAGIC
 # MAGIC In Module 12, we used a `MERGE` followed by an `INSERT` to maintain SCD Type 2 history.
-# MAGIC In this notebook, we close existing versions and insert new versions using one `MERGE`.
+# MAGIC
+# MAGIC In this notebook, we close existing versions and insert new versions using a single `MERGE`.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Prepare close and insert rows for a single `MERGE`.
-# MAGIC - Process new drivers and changed home zones without creating unchanged versions.
-# MAGIC - Verify the target and rerun the same batch safely.
+# MAGIC - Implement SCD Type 2 using a single `MERGE`.
+# MAGIC - Create new versions only when tracked attributes change or new drivers arrive.
+# MAGIC - Ensure rerunning the same batch does not create duplicate versions.
 # MAGIC
-# MAGIC This lab tracks only `home_zone_id`, with one valid incoming record per driver and batches processed in order. It recreates only the Module 13 SCD Type 2 lab table.
+# MAGIC Running this notebook recreates only the Module 13 SCD Type 2 lab table.
 
 # COMMAND ----------
 
@@ -67,13 +68,11 @@
 # MAGIC %md
 # MAGIC ## Incoming batch
 # MAGIC
-# MAGIC Use the home-zone values from Module 12's March 5 batch:
+# MAGIC - **D006:** Home zone changes from 19 to 17.
+# MAGIC - **D010:** Home zone remains 6, but `updated_at` is newer.
+# MAGIC - **D011:** New driver with home zone 16.
 # MAGIC
-# MAGIC - D006: home zone changes from 19 to 17.
-# MAGIC - D010: home zone stays at 6, although `updated_at` is newer.
-# MAGIC - D011: new driver in zone 16.
-# MAGIC
-# MAGIC D010's status change from Module 12 is not tracked in this lab.
+# MAGIC In this lab, we track only changes to `home_zone_id`.
 
 # COMMAND ----------
 
@@ -128,8 +127,8 @@ display(incoming_df.orderBy("driver_id"))  # noqa: F821
 # MAGIC %md
 # MAGIC ## Prepare the MERGE source
 # MAGIC
-# MAGIC - Close rows: use `driver_id` as `merge_key` for existing drivers.
-# MAGIC - Insert rows: use NULL as `merge_key` for every record in `changed_batch`.
+# MAGIC - **Close rows:** Set `merge_key` to `driver_id` to match and close existing current versions.
+# MAGIC - **Insert rows:** Set `merge_key` to `NULL` to insert new versions for existing drivers and first versions for new drivers.
 # MAGIC
 # MAGIC Expected: one close row for D006 and two insert rows for D006 and D011.
 
@@ -185,7 +184,13 @@ display(incoming_df.orderBy("driver_id"))  # noqa: F821
 # MAGIC %md
 # MAGIC ## Verify the target table
 # MAGIC
-# MAGIC Expected: 4 versions (3 current and 1 historical). D010 remains unchanged.
+# MAGIC Expected results:
+# MAGIC
+# MAGIC - D006: Zone 19 is historical and zone 17 is current.
+# MAGIC - D010: Zone 6 remains unchanged.
+# MAGIC - D011: First version is inserted with zone 16.
+# MAGIC
+# MAGIC The target contains 4 versions: 3 current and 1 historical.
 
 # COMMAND ----------
 
@@ -207,8 +212,14 @@ display(incoming_df.orderBy("driver_id"))  # noqa: F821
 # MAGIC %md
 # MAGIC ## Rerun check
 # MAGIC
-# MAGIC Temporary views do not store their query results. When queried again, they read the updated target table.
-# MAGIC After the first MERGE, D006 and D011 have current versions with the same `updated_at` as their incoming records, and D010 has no home zone change. The MERGE source is empty.
+# MAGIC Temporary views do not store query results. When queried again, they read the updated target table.
+# MAGIC
+# MAGIC - D006 and D011 already have current versions with the same `updated_at` as their incoming records.
+# MAGIC - D010 has no change in `home_zone_id`.
+# MAGIC
+# MAGIC The MERGE source is now empty.
+# MAGIC
+# MAGIC Expected: 0 rows updated and 0 rows inserted.
 
 # COMMAND ----------
 
@@ -219,17 +230,10 @@ display(incoming_df.orderBy("driver_id"))  # noqa: F821
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Run the MERGE cell again and repeat the target checks, without recreating the table.
-# MAGIC
-# MAGIC Expected: 0 rows updated, 0 rows inserted, and the same 4 target versions.
-
-# COMMAND ----------
-
-# MAGIC %md
 # MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC - Prepare close rows for changed existing drivers and insert rows for new versions.
-# MAGIC - One `MERGE` closes and inserts versions in the same transaction.
-# MAGIC - Filter unchanged and already-processed records before building the MERGE source.
+# MAGIC - A single `MERGE` closes existing versions and inserts new versions in the same transaction.
+# MAGIC - The `merge_key` determines whether a source record matches the current target version or is inserted as a new version.
+# MAGIC - Filtering unchanged and already-processed records prevents unnecessary and duplicate versions.
 # MAGIC
 # MAGIC **Next:** `02 - Multiple Records for One Driver in One Batch`
