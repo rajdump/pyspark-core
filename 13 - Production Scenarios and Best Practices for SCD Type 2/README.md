@@ -1,4 +1,4 @@
-# Module 13 — Production Scenarios and Best Practices for SCD Type 1 and 2
+# Module 13 — Production Scenarios and Best Practices for SCD Type 2
 
 ## Purpose
 
