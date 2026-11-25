@@ -198,9 +198,9 @@ display(incoming_df.orderBy("driver_id", "updated_at"))  # noqa: F821
 # MAGIC CREATE OR REPLACE TEMPORARY VIEW eligible_batch AS
 # MAGIC SELECT
 # MAGIC   s.driver_id,
-# MAGIC   s.home_zone_id,
-# MAGIC   s.updated_at,
 # MAGIC   t.driver_id IS NOT NULL AS existing_driver,
+# MAGIC   s.updated_at AS incoming_updated_at,
+# MAGIC   s.home_zone_id AS incoming_home_zone_id,
 # MAGIC   t.home_zone_id AS current_home_zone_id
 # MAGIC FROM deduplicated_batch AS s
 # MAGIC LEFT JOIN rideshare_dev.processed.dim_driver_scd2_m13 AS t
@@ -211,7 +211,7 @@ display(incoming_df.orderBy("driver_id", "updated_at"))  # noqa: F821
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT * FROM eligible_batch ORDER BY driver_id, updated_at
+# MAGIC SELECT * FROM eligible_batch ORDER BY driver_id, incoming_updated_at
 
 # COMMAND ----------
 
@@ -229,31 +229,31 @@ display(incoming_df.orderBy("driver_id", "updated_at"))  # noqa: F821
 # MAGIC WITH ordered_batch AS (
 # MAGIC   SELECT *,
 # MAGIC     ROW_NUMBER() OVER (
-# MAGIC       PARTITION BY driver_id ORDER BY updated_at
+# MAGIC       PARTITION BY driver_id ORDER BY incoming_updated_at
 # MAGIC     ) AS row_num,
 # MAGIC     -- previous incoming zone; for the first record, the current target zone
-# MAGIC     LAG(home_zone_id, 1, current_home_zone_id) OVER (
-# MAGIC       PARTITION BY driver_id ORDER BY updated_at
+# MAGIC     LAG(incoming_home_zone_id, 1, current_home_zone_id) OVER (
+# MAGIC       PARTITION BY driver_id ORDER BY incoming_updated_at
 # MAGIC     ) AS previous_home_zone_id
 # MAGIC   FROM eligible_batch
 # MAGIC )
-# MAGIC SELECT driver_id, home_zone_id, updated_at, existing_driver
+# MAGIC SELECT driver_id, incoming_home_zone_id, incoming_updated_at, existing_driver
 # MAGIC FROM ordered_batch
 # MAGIC -- first record of a new driver, or a changed zone
 # MAGIC WHERE (row_num = 1 AND NOT existing_driver)
-# MAGIC    OR home_zone_id IS DISTINCT FROM previous_home_zone_id
+# MAGIC    OR incoming_home_zone_id IS DISTINCT FROM previous_home_zone_id
 
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT * FROM changed_batch ORDER BY driver_id, updated_at
+# MAGIC SELECT * FROM changed_batch ORDER BY driver_id, incoming_updated_at
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ### Calculate version boundaries
 # MAGIC
-# MAGIC Use `LEAD` to set each new version's effective end timestamp to the next changed record's `updated_at`. The last version for each driver has no end timestamp.
+# MAGIC Use `LEAD` to set each new version's effective end timestamp to the next changed record's `incoming_updated_at`. The last version for each driver has no end timestamp.
 
 # COMMAND ----------
 
@@ -261,20 +261,20 @@ display(incoming_df.orderBy("driver_id", "updated_at"))  # noqa: F821
 # MAGIC CREATE OR REPLACE TEMPORARY VIEW ordered_versions AS
 # MAGIC SELECT *,
 # MAGIC   ROW_NUMBER() OVER (
-# MAGIC     PARTITION BY driver_id ORDER BY updated_at
+# MAGIC     PARTITION BY driver_id ORDER BY incoming_updated_at
 # MAGIC   ) AS version_num,
-# MAGIC   LEAD(updated_at) OVER (
-# MAGIC     PARTITION BY driver_id ORDER BY updated_at
+# MAGIC   LEAD(incoming_updated_at) OVER (
+# MAGIC     PARTITION BY driver_id ORDER BY incoming_updated_at
 # MAGIC   ) AS effective_end_ts
 # MAGIC FROM changed_batch
 
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT driver_id, home_zone_id, updated_at, existing_driver,
+# MAGIC SELECT driver_id, incoming_home_zone_id, incoming_updated_at, existing_driver,
 # MAGIC        version_num, effective_end_ts
 # MAGIC FROM ordered_versions
-# MAGIC ORDER BY driver_id, updated_at
+# MAGIC ORDER BY driver_id, incoming_updated_at
 
 # COMMAND ----------
 
@@ -291,8 +291,8 @@ display(incoming_df.orderBy("driver_id", "updated_at"))  # noqa: F821
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TEMPORARY VIEW staged_scd2 AS
 # MAGIC -- close rows: the first change of each existing driver closes its current version
-# MAGIC -- (the MERGE uses updated_at as the end; effective_end_ts is not needed)
-# MAGIC SELECT driver_id AS merge_key, driver_id, home_zone_id, updated_at,
+# MAGIC -- (the MERGE uses incoming_updated_at as the end; effective_end_ts is not needed)
+# MAGIC SELECT driver_id AS merge_key, driver_id, incoming_home_zone_id, incoming_updated_at,
 # MAGIC        CAST(NULL AS TIMESTAMP) AS effective_end_ts
 # MAGIC FROM ordered_versions
 # MAGIC WHERE existing_driver AND version_num = 1
@@ -300,15 +300,15 @@ display(incoming_df.orderBy("driver_id", "updated_at"))  # noqa: F821
 # MAGIC UNION ALL
 # MAGIC
 # MAGIC -- insert rows: every change, with its calculated end; NULL key never matches
-# MAGIC SELECT CAST(NULL AS STRING) AS merge_key, driver_id, home_zone_id,
-# MAGIC        updated_at, effective_end_ts
+# MAGIC SELECT CAST(NULL AS STRING) AS merge_key, driver_id, incoming_home_zone_id,
+# MAGIC        incoming_updated_at, effective_end_ts
 # MAGIC FROM ordered_versions
 
 # COMMAND ----------
 
 # MAGIC %sql
 # MAGIC SELECT * FROM staged_scd2
-# MAGIC ORDER BY merge_key NULLS LAST, driver_id, updated_at
+# MAGIC ORDER BY merge_key NULLS LAST, driver_id, incoming_updated_at
 
 # COMMAND ----------
 
@@ -327,15 +327,15 @@ display(incoming_df.orderBy("driver_id", "updated_at"))  # noqa: F821
 # MAGIC ON t.driver_id = s.merge_key AND t.is_current
 # MAGIC -- close row: end the current version where the first new version starts
 # MAGIC WHEN MATCHED THEN UPDATE SET
-# MAGIC   t.effective_end_ts = s.updated_at,
+# MAGIC   t.effective_end_ts = s.incoming_updated_at,
 # MAGIC   t.is_current = false
 # MAGIC -- insert row: add each new version; only the last one has no end and is current
 # MAGIC WHEN NOT MATCHED AND s.merge_key IS NULL THEN INSERT (
 # MAGIC   driver_id, home_zone_id, updated_at,
 # MAGIC   effective_start_ts, effective_end_ts, is_current
 # MAGIC ) VALUES (
-# MAGIC   s.driver_id, s.home_zone_id, s.updated_at,
-# MAGIC   s.updated_at, s.effective_end_ts, s.effective_end_ts IS NULL
+# MAGIC   s.driver_id, s.incoming_home_zone_id, s.incoming_updated_at,
+# MAGIC   s.incoming_updated_at, s.effective_end_ts, s.effective_end_ts IS NULL
 # MAGIC )
 
 # COMMAND ----------
