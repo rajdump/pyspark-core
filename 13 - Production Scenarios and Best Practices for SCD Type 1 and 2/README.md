@@ -45,8 +45,6 @@ illustrations. The course files do not contain them.
   with Notebook 06's conflict check and SCD processing
 - `08 - Detect and Quarantine Late-Arriving Records.py` — quarantine incoming
   rows older than the current Type 2 version, then continue SCD for the rest
-- `09 - SCD Type 2 with a Single MERGE.py` — extend the Type 2 pipeline with
-  `vehicle_model`, no-change skipping, and one atomic close/insert `MERGE`
 
 ## What you'll have at the end
 
