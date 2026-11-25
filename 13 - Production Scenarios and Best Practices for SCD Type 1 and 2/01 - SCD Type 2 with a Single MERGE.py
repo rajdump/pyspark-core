@@ -12,9 +12,10 @@
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
+# MAGIC - Identify new drivers and changes to existing driver records.
+# MAGIC - Prepare close rows and insert rows using `merge_key`.
 # MAGIC - Implement SCD Type 2 using a single `MERGE`.
-# MAGIC - Create new versions only when tracked attributes change or new drivers arrive.
-# MAGIC - Ensure rerunning the same batch does not create duplicate versions.
+# MAGIC - Verify that rerunning the same batch does not create duplicate versions.
 # MAGIC
 # MAGIC Running this notebook recreates only the Module 13 SCD Type 2 lab table.
 
@@ -96,32 +97,9 @@ display(incoming_df.orderBy("driver_id"))  # noqa: F821
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Identify new drivers and newer incoming records
+# MAGIC ## Identify new drivers and changed records
 # MAGIC
-# MAGIC Match incoming records with current target versions. Keep new drivers and records with a newer `updated_at`.
-# MAGIC
-# MAGIC Expected: D006, D010 and D011.
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC SELECT
-# MAGIC   s.driver_id,
-# MAGIC   t.driver_id IS NOT NULL AS existing_driver,
-# MAGIC   s.home_zone_id AS incoming_home_zone_id,
-# MAGIC   t.home_zone_id AS current_home_zone_id,
-# MAGIC   s.updated_at AS incoming_updated_at
-# MAGIC FROM incoming_batch AS s
-# MAGIC LEFT JOIN rideshare_dev.processed.dim_driver_scd2_m13 AS t
-# MAGIC   ON s.driver_id = t.driver_id AND t.is_current
-# MAGIC WHERE t.driver_id IS NULL OR s.updated_at > t.updated_at
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## Identify changes to the tracked column
-# MAGIC
-# MAGIC Keep new drivers and newer records whose home zone has changed.
+# MAGIC Select new drivers and existing drivers with a newer `updated_at` and a change to `home_zone_id`.
 # MAGIC
 # MAGIC Expected: D006 and D011.
 
@@ -152,10 +130,10 @@ display(incoming_df.orderBy("driver_id"))  # noqa: F821
 # MAGIC %md
 # MAGIC ## Prepare the MERGE source
 # MAGIC
-# MAGIC - **Close rows:** Set `merge_key` to `driver_id` to match and close existing current versions.
-# MAGIC - **Insert rows:** Set `merge_key` to `NULL` to insert new versions for existing drivers and first versions for new drivers.
+# MAGIC - **Close rows:** Select only existing drivers from `changed_batch` and set `merge_key` to `driver_id`.
+# MAGIC - **Insert rows:** Select all records from `changed_batch` and set `merge_key` to NULL.
 # MAGIC
-# MAGIC Expected: one close row for D006 and two insert rows for D006 and D011.
+# MAGIC Expected: 1 close row and 2 insert rows.
 
 # COMMAND ----------
 
@@ -237,27 +215,22 @@ display(incoming_df.orderBy("driver_id"))  # noqa: F821
 # MAGIC %md
 # MAGIC ## Rerun check
 # MAGIC
-# MAGIC Temporary views do not store query results. When queried again, they read the updated target table.
+# MAGIC The temporary views evaluate the incoming batch against the updated target table.
 # MAGIC
-# MAGIC - D006 and D011 already have current versions with the same `updated_at` as their incoming records.
-# MAGIC - D010 has no change in `home_zone_id`.
-# MAGIC
-# MAGIC The MERGE source is now empty.
+# MAGIC - **D006 and D011:** The incoming timestamps are not newer.
+# MAGIC - **D010:** The home zone remains unchanged.
 # MAGIC
 # MAGIC Expected: 0 staged rows.
+# MAGIC
+# MAGIC After checking the staged row count below, run the `MERGE` cell again without resetting the target.
+# MAGIC
+# MAGIC Expected: 0 rows updated and 0 rows inserted.
 
 # COMMAND ----------
 
 # MAGIC %sql
 # MAGIC -- Expected: 0
 # MAGIC SELECT COUNT(*) AS staged_rows FROM staged_scd2
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC Run the `MERGE` cell again without resetting the target.
-# MAGIC
-# MAGIC Expected: 0 rows updated and 0 rows inserted.
 
 # COMMAND ----------
 
