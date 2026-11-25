@@ -4,9 +4,9 @@
 # environment_version = "6"
 # ///
 # MAGIC %md
-# MAGIC # 06 - Quarantine Conflicting Records and Continue Processing
+# MAGIC # 05 - Quarantine Conflicting Records and Continue Processing
 # MAGIC
-# MAGIC Notebook 04 rejected the entire batch because D006 had different `home_zone_id` values with the same `updated_at`.
+# MAGIC Notebook 03 rejected the entire batch because D006 had different `home_zone_id` values with the same `updated_at`.
 # MAGIC
 # MAGIC In this notebook, we quarantine conflicting drivers from SCD Type 2 to protect their history. SCD Type 1 can still use a driver's latest change when that latest timestamp is unambiguous.
 # MAGIC

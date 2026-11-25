@@ -4,20 +4,22 @@
 # environment_version = "6"
 # ///
 # MAGIC %md
-# MAGIC # 07 - Missing Required Source Values
+# MAGIC # 07 - Detect and Quarantine Late-Arriving Records
 # MAGIC
-# MAGIC Some incoming records have missing fields needed for SCD processing. Validate them before checking timestamp conflicts.
+# MAGIC In Notebook 06, we validated required fields and quarantined conflicting records before SCD processing.
 # MAGIC
-# MAGIC - **Missing or blank `driver_id`:** Quarantine that record because we cannot identify its driver.
-# MAGIC - **Missing `updated_at`:** Quarantine every incoming record for that driver, including records with timestamps. We cannot know which change is latest or build a complete Type 2 history.
-# MAGIC - **After validation:** Type 1 uses the latest unambiguous change per driver. Type 2 holds all incoming records for a driver if any timestamp conflict remains.
+# MAGIC This notebook introduces a new problem: an incoming record can be older than the driver's current record in the target table.
+# MAGIC
+# MAGIC D010 already has zone 6 dated February 20. The incoming batch contains an older change to zone 5 dated February 19, along with a newer change to zone 9 dated March 5.
+# MAGIC
+# MAGIC We will detect and quarantine the late-arriving record before continuing with the existing SCD processing logic.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
-# MAGIC - Find records with missing or blank `driver_id` and missing `updated_at`.
-# MAGIC - Quarantine affected records before conflict detection.
-# MAGIC - Apply the separate SCD Type 1 and Type 2 conflict rules from Notebook 06.
-# MAGIC - Verify that rerunning the SCD operations leaves the targets unchanged.
+# MAGIC - Identify incoming records older than the current SCD Type 2 version.
+# MAGIC - Quarantine late-arriving records without blocking newer changes.
+# MAGIC - Reuse the existing validation and SCD processing logic.
+# MAGIC - Verify the results and rerun behavior.
 
 # COMMAND ----------
 
@@ -112,12 +114,18 @@
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Incoming batch — 8 records
+# MAGIC ## Incoming batch — 9 records
 # MAGIC
-# MAGIC - **D006 (3 rows):** Two conflicting zone values at 12:00 and a later change to zone 8 at 15:00.
-# MAGIC - **D010 (1 row):** One valid change to zone 9.
-# MAGIC - **Missing or blank `driver_id` (2 rows):** Quarantine each row.
-# MAGIC - **D012 (2 rows):** One row has no `updated_at`. Hold both D012 rows because its latest change cannot be determined.
+# MAGIC The batch contains the original eight records from Notebook 06 and one additional late-arriving record.
+# MAGIC
+# MAGIC - **D006 (3 rows):** Zones 17 and 10 conflict at 12:00, followed by zone 8 at 15:00.
+# MAGIC - **D010 (2 rows):** Zone 5 dated February 19 and zone 9 dated March 5.
+# MAGIC - **Missing or blank `driver_id` (2 rows):** Records requiring validation.
+# MAGIC - **D012 (2 rows):** One record has no `updated_at`.
+# MAGIC
+# MAGIC D010's existing target record is zone 6, dated February 20.
+# MAGIC
+# MAGIC The February 19 record is older than the target and must be quarantined. The March 5 record is newer and should continue through SCD processing.
 
 # COMMAND ----------
 
@@ -136,6 +144,7 @@ incoming_df = (
             ("   ", 14, "2026-03-05 11:00:00"),
             ("D012", 11, None),
             ("D012", 15, "2026-03-05 15:00:00"),
+            ("D010", 5, "2026-02-19 09:00:00"),
         ],
         schema=incoming_schema,
     )
@@ -145,6 +154,81 @@ incoming_df = (
 incoming_df.createOrReplaceTempView("incoming_batch")
 
 display(incoming_df.orderBy("driver_id", "updated_at", "home_zone_id"))  # noqa: F821
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Detect late-arriving records
+# MAGIC
+# MAGIC Compare each incoming record's `updated_at` with the matching driver's current SCD Type 2 `updated_at`.
+# MAGIC
+# MAGIC If the incoming timestamp is older, classify that record as late-arriving.
+# MAGIC
+# MAGIC For D010:
+# MAGIC
+# MAGIC - **Zone 5 — February 19:** Older than the target's February 20 timestamp. Quarantine.
+# MAGIC - **Zone 9 — March 5:** Newer than the target. Keep for processing.
+# MAGIC
+# MAGIC Store the older record in `late_records_df` with its quarantine reason.
+
+# COMMAND ----------
+
+# Current versions from the SCD Type 2 target
+current_df = (
+    spark.table("rideshare_dev.processed.dim_driver_scd2_m13")
+    .filter(F.col("is_current") == True)
+    .select(
+        "driver_id",
+        F.col("updated_at").alias("target_updated_at")
+    )
+)
+
+# Identify incoming records older than the current target version
+late_records_df = (
+    incoming_df.alias("s")
+    .join(
+        current_df.alias("t"),
+        F.col("s.driver_id") == F.col("t.driver_id"),
+        "inner"
+    )
+    .filter(F.col("s.updated_at") < F.col("t.target_updated_at"))
+    .select(
+        "s.driver_id",
+        "s.home_zone_id",
+        "s.updated_at"
+    )
+    .withColumn(
+        "quarantine_reason",
+        F.lit("Late-arriving record")
+    )
+)
+
+display(late_records_df)
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Remove late records from the incoming batch
+# MAGIC
+# MAGIC Use a `left_anti` join to exclude records identified in `late_records_df`.
+# MAGIC
+# MAGIC The original 9 records become 8 records.
+# MAGIC
+# MAGIC D010's February 19 record is excluded, while its March 5 record remains.
+# MAGIC
+# MAGIC The existing required-field validation, conflict detection, and SCD processing will continue using the filtered `incoming_df`.
+
+# COMMAND ----------
+
+incoming_df = incoming_df.join(
+    late_records_df,
+    on=["driver_id", "updated_at"],
+    how="left_anti"
+)
+
+incoming_df.createOrReplaceTempView("incoming_batch")
+
+display(incoming_df.orderBy("driver_id", "updated_at", "home_zone_id"))
 
 # COMMAND ----------
 
@@ -239,11 +323,19 @@ display(conflicts_df)  # noqa: F821
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Quarantine conflicting drivers and keep Type 2 records
+# MAGIC ## Quarantine invalid, conflicting, and late-arriving records
 # MAGIC
-# MAGIC Hold all incoming records for drivers with timestamp conflicts so Type 2 does not create incomplete history. Combine them with required-field failures and write to the quarantine table once.
+# MAGIC The existing validation and conflict checks identify 7 records:
 # MAGIC
-# MAGIC `valid_batch` contains only D010 for **SCD Type 2**. Type 1 will separately select the latest unambiguous change from `validated_df`.
+# MAGIC - 2 records with missing or blank `driver_id`.
+# MAGIC - 2 D012 records held because one has no `updated_at`.
+# MAGIC - 3 D006 records held because of unresolved timestamp conflicts.
+# MAGIC
+# MAGIC The new late-arrival check identifies one additional record: D010 zone 5, dated February 19.
+# MAGIC
+# MAGIC Use `unionByName()` to combine all three quarantine categories and write **8 records** to `driver_quarantine_m13`.
+# MAGIC
+# MAGIC After filtering, `valid_batch` contains only D010 zone 9 for SCD Type 2. Type 1 continues using `validated_df`.
 
 # COMMAND ----------
 
@@ -261,7 +353,7 @@ quarantined_df = (
 )
 
 (
-    invalid_records_df.unionByName(quarantined_df)
+    invalid_records_df.unionByName(quarantined_df).unionByName(late_records_df)
     .select("driver_id", "home_zone_id", "updated_at", "quarantine_reason")
     .write.mode("overwrite")
     .saveAsTable("rideshare_dev.processed.driver_quarantine_m13")
@@ -355,7 +447,7 @@ display(latest_df)  # noqa: F821
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### SCD Type 2 — Solution: Apply every change in order
+# MAGIC ### SCD Type 2 — Process valid changes in order
 # MAGIC
 # MAGIC - **`first_change_batch`:** Selects the earliest incoming change per driver, whether the driver already exists in the target or is new. It is used to close the driver's current version, if one exists.
 # MAGIC - **`ordered_versions`:** Prepares every incoming change in order. `LEAD()` determines when each version ends; the last version for each driver has no end and is marked as current.
@@ -401,7 +493,15 @@ display(latest_df)  # noqa: F821
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### SCD Type 2 — close with `first_change_batch`
+# MAGIC ### SCD Type 2 — Process the accepted changes
+# MAGIC
+# MAGIC The late D010 zone 5 record has already been removed.
+# MAGIC
+# MAGIC `first_change_batch` now selects D010 zone 9 dated March 5.
+# MAGIC
+# MAGIC The close `MERGE` ends D010's existing zone 6 version at March 5. The `INSERT` then adds zone 9 as the current version.
+# MAGIC
+# MAGIC The existing Type 2 processing logic is unchanged.
 
 # COMMAND ----------
 
@@ -459,7 +559,10 @@ display(latest_df)  # noqa: F821
 # MAGIC %md
 # MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC - **Missing `driver_id`:** Quarantine the individual record.
-# MAGIC - **Missing `updated_at`:** Hold every incoming record for that driver; the latest change is uncertain and Type 2 history could be incomplete.
-# MAGIC - **Different conflict rules:** Type 1 can process D006's clear 15:00 change; Type 2 holds all three D006 records because the earlier 12:00 conflict is unresolved.
-# MAGIC - **Continue with unaffected drivers:** D010 proceeds through both SCD types. All seven held records are written to one quarantine table.
+# MAGIC - Compare incoming timestamps with the driver's current SCD Type 2 record to identify late-arriving changes.
+# MAGIC - Quarantine late records before regular SCD processing so they do not block valid newer changes.
+# MAGIC - In this lab, D010's February 19 record is quarantined, while its March 5 change updates both SCD targets to zone 9.
+# MAGIC - The quarantine table contains 8 records: 7 from the existing checks and 1 late-arriving record.
+# MAGIC - Rerunning the SCD operations produces 0 updates and 0 inserts.
+# MAGIC
+# MAGIC Late-arriving historical records require separate investigation and, where necessary, history repair. Quarantining them does not automatically correct missing history.

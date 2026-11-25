@@ -4,9 +4,9 @@
 # environment_version = "6"
 # ///
 # MAGIC %md
-# MAGIC # 04 - Conflicting Timestamps Without Event Sequence
+# MAGIC # 03 - Conflicting Timestamps Without Event Sequence
 # MAGIC
-# MAGIC Notebooks 02 and 03 handled multiple changes and exact duplicates. This
+# MAGIC Notebook 02 handled multiple changes and exact duplicates. This
 # MAGIC notebook sends two D006 rows with the same `updated_at` but different
 # MAGIC `home_zone_id` values. Timestamp order alone cannot tell which change is
 # MAGIC later, so the batch must be rejected before any SCD write.
