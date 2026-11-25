@@ -2,8 +2,7 @@
 
 ## Purpose
 
-Show how the SCD Type 1 `MERGE` and the SCD Type 2 `MERGE` followed by
-`INSERT` from Module 12 behave when a daily driver batch is messier than the
+Show how SCD Type 2 behaves when a daily driver batch is messier than the
 course files. Each course batch has one change per driver. These cases are
 illustrations. The course files do not contain them.
 
@@ -11,10 +10,9 @@ illustrations. The course files do not contain them.
 
 - Close and insert Type 2 versions in one `MERGE`, skipping unchanged rows
 - Deduplicate and apply multiple changes for one driver in a single batch
-  with SCD Type 1 and Type 2
+- Quarantine missing required values, late-arriving rows, and same-timestamp
+  conflicts, then continue SCD Type 2 for valid records
 - Resolve same-timestamp conflicts with a source `event_sequence`
-- Quarantine conflicting drivers, missing required values, and late-arriving
-  rows, then continue SCD for the rest of the batch
 
 ## Before you start
 
@@ -27,27 +25,20 @@ illustrations. The course files do not contain them.
 - `01 - SCD Type 2 with a Single MERGE.py` — close and insert Type 2 versions
   in one `MERGE`, skipping unchanged home zones
 - `02 - Multiple Records for the Same Driver in One Batch.py` — remove exact
-  duplicates, apply Type 1 latest state, and preserve Type 2 versions for
-  multiple changes in one batch
-- `03 - Conflicting Timestamps Without Event Sequence.py` — two D006 rows with
-  the same `updated_at` and different `home_zone_id` values; detect the
-  conflict and reject the batch before any SCD write
-- `04 - Resolving Timestamp Conflicts with Event Sequence.py` — same conflict
-  with a source `event_sequence`; apply Type 1 latest state and preserve
-  every sequenced Type 2 version
-- `05 - Quarantine Conflicting Records and Continue Processing.py` — quarantine
-  all incoming rows for conflicting drivers and continue SCD for the rest
-- `06 - Missing Required Source Values.py` — quarantine missing or blank
-  `driver_id` rows and drivers with a missing `updated_at`, then continue
-  with Notebook 05's conflict check and SCD processing
-- `07 - Detect and Quarantine Late-Arriving Records.py` — quarantine incoming
-  rows older than the current Type 2 version, then continue SCD for the rest
+  duplicates and preserve Type 2 versions for multiple changes in one batch
+- `03 - Handling Data Quality Issues with Quarantine.py` — validate required
+  fields, quarantine late and conflicting records, then continue Type 2 for
+  valid rows
+- `04 - Resolving Timestamp Conflicts with Event Sequence.py` — same-timestamp
+  conflict with a source `event_sequence` (rewrite pending)
+
+Superseded notebooks from earlier drafts are under `archive/` until Module 13
+is locked.
 
 ## What you'll have at the end
 
 In `rideshare_dev.processed`:
 
-- `dim_driver_scd1_m13`
 - `dim_driver_scd2_m13`
 - `driver_quarantine_m13`
 
