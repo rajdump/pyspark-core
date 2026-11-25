@@ -96,9 +96,33 @@ display(incoming_df.orderBy("driver_id"))  # noqa: F821
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Select new drivers and changed records
+# MAGIC ## Identify new drivers and newer incoming records
+# MAGIC
+# MAGIC Match incoming records with current target versions. Keep new drivers and records with a newer `updated_at`.
+# MAGIC
+# MAGIC Expected: D006, D010 and D011.
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC SELECT
+# MAGIC   s.driver_id,
+# MAGIC   t.driver_id IS NOT NULL AS existing_driver,
+# MAGIC   s.home_zone_id AS incoming_home_zone_id,
+# MAGIC   t.home_zone_id AS current_home_zone_id,
+# MAGIC   s.updated_at AS incoming_updated_at
+# MAGIC FROM incoming_batch AS s
+# MAGIC LEFT JOIN rideshare_dev.processed.dim_driver_scd2_m13 AS t
+# MAGIC   ON s.driver_id = t.driver_id AND t.is_current
+# MAGIC WHERE t.driver_id IS NULL OR s.updated_at > t.updated_at
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Identify changes to the tracked column
 # MAGIC
 # MAGIC Keep new drivers and newer records whose home zone has changed.
+# MAGIC
 # MAGIC Expected: D006 and D011.
 
 # COMMAND ----------
@@ -107,9 +131,10 @@ display(incoming_df.orderBy("driver_id"))  # noqa: F821
 # MAGIC CREATE OR REPLACE TEMPORARY VIEW changed_batch AS
 # MAGIC SELECT
 # MAGIC   s.driver_id,
-# MAGIC   s.home_zone_id,
-# MAGIC   s.updated_at,
-# MAGIC   t.driver_id IS NOT NULL AS existing_driver
+# MAGIC   t.driver_id IS NOT NULL AS existing_driver,
+# MAGIC   s.updated_at AS incoming_updated_at,
+# MAGIC   s.home_zone_id AS incoming_home_zone_id,
+# MAGIC   t.home_zone_id AS current_home_zone_id
 # MAGIC FROM incoming_batch AS s
 # MAGIC LEFT JOIN rideshare_dev.processed.dim_driver_scd2_m13 AS t
 # MAGIC   ON s.driver_id = t.driver_id AND t.is_current
@@ -137,14 +162,14 @@ display(incoming_df.orderBy("driver_id"))  # noqa: F821
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TEMPORARY VIEW staged_scd2 AS
 # MAGIC -- close rows: match the current version
-# MAGIC SELECT driver_id AS merge_key, driver_id, home_zone_id, updated_at
+# MAGIC SELECT driver_id AS merge_key, driver_id, incoming_home_zone_id, incoming_updated_at
 # MAGIC FROM changed_batch
 # MAGIC WHERE existing_driver
 # MAGIC
 # MAGIC UNION ALL
 # MAGIC
 # MAGIC -- insert rows: NULL key never matches
-# MAGIC SELECT CAST(NULL AS STRING) AS merge_key, driver_id, home_zone_id, updated_at
+# MAGIC SELECT CAST(NULL AS STRING) AS merge_key, driver_id, incoming_home_zone_id, incoming_updated_at
 # MAGIC FROM changed_batch
 
 # COMMAND ----------
@@ -168,15 +193,15 @@ display(incoming_df.orderBy("driver_id"))  # noqa: F821
 # MAGIC ON t.driver_id = s.merge_key AND t.is_current
 # MAGIC -- close row: end the current version where the new one starts
 # MAGIC WHEN MATCHED THEN UPDATE SET
-# MAGIC   t.effective_end_ts = s.updated_at,
+# MAGIC   t.effective_end_ts = s.incoming_updated_at,
 # MAGIC   t.is_current = false
 # MAGIC -- insert row: add the new version (a close row is never inserted)
 # MAGIC WHEN NOT MATCHED AND s.merge_key IS NULL THEN INSERT (
 # MAGIC   driver_id, home_zone_id, updated_at,
 # MAGIC   effective_start_ts, effective_end_ts, is_current
 # MAGIC ) VALUES (
-# MAGIC   s.driver_id, s.home_zone_id, s.updated_at,
-# MAGIC   s.updated_at, NULL, true
+# MAGIC   s.driver_id, s.incoming_home_zone_id, s.incoming_updated_at,
+# MAGIC   s.incoming_updated_at, NULL, true
 # MAGIC )
 
 # COMMAND ----------
@@ -219,13 +244,20 @@ display(incoming_df.orderBy("driver_id"))  # noqa: F821
 # MAGIC
 # MAGIC The MERGE source is now empty.
 # MAGIC
-# MAGIC Expected: 0 rows updated and 0 rows inserted.
+# MAGIC Expected: 0 staged rows.
 
 # COMMAND ----------
 
 # MAGIC %sql
 # MAGIC -- Expected: 0
 # MAGIC SELECT COUNT(*) AS staged_rows FROM staged_scd2
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC Run the `MERGE` cell again without resetting the target.
+# MAGIC
+# MAGIC Expected: 0 rows updated and 0 rows inserted.
 
 # COMMAND ----------
 
