@@ -60,14 +60,15 @@ See [`LICENSE`](LICENSE). Use is limited to personal learning.
 EOF
 
 shopt -s nullglob
-for dir in "$AUTHOR_ROOT"/[0-9][0-9]\ -\ *; do
+mkdir -p "$STAGING/modules"
+for dir in "$AUTHOR_ROOT"/modules/[0-9][0-9]-*; do
   name="$(basename "$dir")"
-  mkdir -p "$STAGING/$name"
+  mkdir -p "$STAGING/modules/$name"
   rsync -a --delete \
     --include='README.md' \
     --include='*.py' \
     --exclude='*' \
-    "$dir/" "$STAGING/$name/"
+    "$dir/" "$STAGING/modules/$name/"
 done
 
 git -C "$STAGING" add -A
