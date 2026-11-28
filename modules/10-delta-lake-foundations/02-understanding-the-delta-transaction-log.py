@@ -333,4 +333,4 @@ display(history)
 # MAGIC - `ls` shows every file. Delta reads only the active files
 # MAGIC - `DESCRIBE HISTORY` shows every version, newest first
 # MAGIC
-# MAGIC **Next:** `03 - Managed vs External Delta Tables`
+# MAGIC **Next:** `03-managed-vs-external-delta-tables`

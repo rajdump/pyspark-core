@@ -22,14 +22,14 @@ illustrations. The course files do not contain them.
 
 ## Notebooks
 
-- `01 - SCD Type 2 with a Single MERGE.py` — close and insert Type 2 versions
+- `01-scd-type-2-with-a-single-merge.py` — close and insert Type 2 versions
   in one `MERGE`, skipping unchanged home zones
-- `02 - Multiple Records for the Same Driver in One Batch.py` — remove exact
+- `02-multiple-records-for-the-same-driver-in-one-batch.py` — remove exact
   duplicates and preserve Type 2 versions for multiple changes in one batch
-- `03 - Handling Data Quality Issues with Quarantine.py` — validate required
+- `03-handling-data-quality-issues-with-quarantine.py` — validate required
   fields, quarantine late and conflicting records, then continue Type 2 for
   valid rows
-- `04 - Resolving Timestamp Conflicts with Event Sequence.py` — same-timestamp
+- `04-resolving-timestamp-conflicts-with-event-sequence.py` — same-timestamp
   conflict with a source `event_sequence` (rewrite pending)
 
 Superseded notebooks from earlier drafts are under `archive/` until Module 13

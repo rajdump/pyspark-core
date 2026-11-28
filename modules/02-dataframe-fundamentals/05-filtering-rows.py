@@ -269,4 +269,4 @@ print("original df row count: ", df.count())
 # MAGIC - `isNull()` / `isNotNull()` — not `== None`
 # MAGIC - Empty string is not NULL
 # MAGIC
-# MAGIC Next up: `06 - Querying DataFrames with SQL`.
+# MAGIC Next up: `06-querying-dataframes-with-sql`.

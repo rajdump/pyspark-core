@@ -51,7 +51,7 @@ print(f"managed_table = {managed_table}")
 # MAGIC %md
 # MAGIC ## 1. Source path
 # MAGIC
-# MAGIC This notebook reuses **`trip_time.parquet`** from **04 - Reading Parquet**.
+# MAGIC This notebook reuses **`trip_time.parquet`** from **04-reading-parquet**.
 
 # COMMAND ----------
 
@@ -325,6 +325,6 @@ spark.table(managed_table).show(3)
 # MAGIC - **`saveAsTable` vs `insertInto`** — appending with `saveAsTable` matches columns by name; `insertInto` matches by position.
 # MAGIC - **Files vs tables** — files are read by path; tables are read by name.
 # MAGIC
-# MAGIC **Next:** Module 6 **01 - Column Transforms with Built-in Functions**.
+# MAGIC **Next:** Module 6 **06-built-in-functions-and-complex-types/01-column-transforms-with-built-in-functions**.
 # MAGIC
-# MAGIC Use notebook 99 - Rideshare Project Cleanup and Reset when you need to clear the practice/ folder or reset the project.
+# MAGIC Use notebook 99-rideshare-project-cleanup-and-reset when you need to clear the practice/ folder or reset the project.

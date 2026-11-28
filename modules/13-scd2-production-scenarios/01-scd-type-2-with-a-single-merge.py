@@ -241,4 +241,4 @@ display(incoming_df.orderBy("driver_id"))  # noqa: F821
 # MAGIC - The `merge_key` determines whether a source record matches the current target version or is inserted as a new version.
 # MAGIC - Filtering unchanged and already-processed records prevents unnecessary and duplicate versions.
 # MAGIC
-# MAGIC **Next:** `02 - Multiple Records for the Same Driver in One Batch`
+# MAGIC **Next:** `02-multiple-records-for-the-same-driver-in-one-batch`

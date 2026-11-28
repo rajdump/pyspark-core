@@ -167,4 +167,4 @@ print("Temp view registered: trip_tip_band")
 # MAGIC - `spark.sql()` runs SQL and returns a DataFrame.
 # MAGIC - `createOrReplaceTempView()` lets SQL query a DataFrame.
 # MAGIC
-# MAGIC **Next:** `02 - SQL Joins, Aggregations, and Filtering`
+# MAGIC **Next:** `02-sql-joins-aggregations-and-filtering`

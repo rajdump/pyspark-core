@@ -2,7 +2,7 @@
 # MAGIC %md
 # MAGIC # 01 - Deletion Vectors, REORG TABLE, and VACUUM
 # MAGIC
-# MAGIC Run `00 - Copy Fare DV Lab File` first. It creates the Delta folder used in this lab.
+# MAGIC Run `00-copy-fare-dv-lab-file` first. It creates the Delta folder used in this lab.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
@@ -316,4 +316,4 @@ spark.conf.set("spark.databricks.delta.retentionDurationCheck.enabled", "true")
 # MAGIC
 # MAGIC **Deletion vectors let Delta update or delete rows without immediately rewriting the affected Parquet data file. `REORG TABLE ... APPLY (PURGE)` rewrites files containing soft-deleted data without those rows. `VACUUM` removes obsolete files after the applicable retention period.**
 # MAGIC
-# MAGIC **Next:** `02 - Compacting Small Files with OPTIMIZE`
+# MAGIC **Next:** `02-compacting-small-files-with-optimize`

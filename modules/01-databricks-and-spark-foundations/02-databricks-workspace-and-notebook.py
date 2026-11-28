@@ -108,4 +108,4 @@ for f in files[:5]:
 # MAGIC - SQL cannot read a Python local like `base_fare`.
 # MAGIC - `%fs` is a quick look; `dbutils.fs` returns a Python list.
 # MAGIC
-# MAGIC Next up: `03 - Your First DataFrame`.
+# MAGIC Next up: `03-your-first-dataframe`.

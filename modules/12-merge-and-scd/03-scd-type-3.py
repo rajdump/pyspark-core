@@ -99,4 +99,4 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC Each run maintains the current and previous home zone while
 # MAGIC overwriting other changed attributes in `dim_driver_scd3`.
 # MAGIC
-# MAGIC **Next:** `04 - SCD Type 2`
+# MAGIC **Next:** `04-scd-type-2`

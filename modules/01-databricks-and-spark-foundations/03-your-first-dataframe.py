@@ -83,4 +83,4 @@ trips_df.printSchema()
 # MAGIC - `show()` / `display()` show rows; `printSchema()` shows structure.
 # MAGIC - Inferred schema is a demo default, not a production schema.
 # MAGIC
-# MAGIC Next up: Module 2 — DataFrame Fundamentals (`01 - Creating DataFrames`).
+# MAGIC Next up: Module 2 — DataFrame Fundamentals (`02-dataframe-fundamentals/01-creating-dataframes`).

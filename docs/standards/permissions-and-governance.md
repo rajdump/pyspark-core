@@ -52,9 +52,9 @@ object-level grant looks correct.
 
 ### Module 5 parameterization
 
-`01 - Unity Catalog Volumes and Data Landing.py` and
-`99 - Rideshare Project Cleanup and Reset.py` in
-`05 - Reading, Writing, and Schemas` use a Python setup/config cell for the
+`01-unity-catalog-volumes-and-data-landing.py` and
+`99-rideshare-project-cleanup-and-reset.py` in
+`modules/05-reading-writing-schemas` use a Python setup/config cell for the
 learner's Azure storage account, container, storage credential, and ADLS
 folder. They do not use widgets for those values. Committed defaults must
 follow the [[Permitted author defaults]] section in
@@ -89,8 +89,8 @@ Only list what that specific module's examples actually require — do not
 restate the full catalog/schema hierarchy at every level unless it's
 genuinely necessary context. Module 5 lists CREATE privileges and Azure
 RBAC on the learner's storage because
-`01 - Unity Catalog Volumes and Data Landing.py` in
-`05 - Reading, Writing, and Schemas` creates platform objects.
+`01-unity-catalog-volumes-and-data-landing.py` in
+`modules/05-reading-writing-schemas` creates platform objects.
 
 ## Does not cover
 

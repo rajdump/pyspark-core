@@ -42,7 +42,7 @@ print(f"practice_output_path = {practice_output_path}")
 # MAGIC %md
 # MAGIC ## 1. Source path
 # MAGIC
-# MAGIC **`zone_lookup.json`** was copied into the landing volume in **01 - Unity Catalog Volumes and Data Landing**.
+# MAGIC **`zone_lookup.json`** was copied into the landing volume in **01-unity-catalog-volumes-and-data-landing**.
 
 # COMMAND ----------
 
@@ -306,5 +306,5 @@ roundtrip_typed.printSchema()
 # MAGIC - **Multiline JSON** — use **`multiLine=True`** when one JSON object spans multiple lines.
 # MAGIC - **JSON round trip** — Spark writes a folder of **`part-`** files. JSON keeps field names and values but not Spark data types, so provide the schema again when reading it back.
 # MAGIC
-# MAGIC **Next:** **04 - Reading Parquet** — read **`trip_time`** from the landing
+# MAGIC **Next:** **04-reading-parquet** — read **`trip_time`** from the landing
 # MAGIC volume.

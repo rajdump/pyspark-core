@@ -30,7 +30,7 @@
 # MAGIC Attach **all-purpose compute**.
 # MAGIC
 # MAGIC This notebook uses `rideshare_dev.processed.trip_enriched`, created in
-# MAGIC Module 7, **07 - Build Unified Curated Tables**. Each row represents one trip, and the table contains 106 trips.
+# MAGIC Module 7, **07-joins-and-set-operations/07-build-unified-curated-tables**. Each row represents one trip, and the table contains 106 trips.
 
 # COMMAND ----------
 
@@ -131,4 +131,4 @@ print("trip_id distinct:", trip_enriched.select("trip_id").distinct().count())
 # MAGIC - Pass the pivot values explicitly to control the output columns, and avoid pivoting
 # MAGIC   columns with many distinct values.
 # MAGIC
-# MAGIC **Next:** `06 - Window Functions Fundamentals`
+# MAGIC **Next:** `06-window-functions-fundamentals`

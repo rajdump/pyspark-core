@@ -29,7 +29,7 @@
 # MAGIC
 # MAGIC Attach **all-purpose compute**.
 # MAGIC
-# MAGIC This notebook uses the `trip_enriched` table created in Module 7, **07 - Build Unified Curated Tables**, which contains 106 rows, one row per trip.
+# MAGIC This notebook uses the `trip_enriched` table created in Module 7, **07-joins-and-set-operations/07-build-unified-curated-tables**, which contains 106 rows, one row per trip.
 # MAGIC
 # MAGIC Six trips (`101`–`106`) have no `trip_date`. The notebook keeps the 100 dated trips and calculates the total `base_fare_amount` for each day.
 
@@ -115,4 +115,4 @@ daily_with_comparisons.select(
 # MAGIC - `orderBy()` determines the row sequence. Offsets refer to row positions.
 # MAGIC - By default, `lag()` and `lead()` return `NULL` when the requested previous or next row does not exist within the partition.
 # MAGIC
-# MAGIC **Next:** `09 - Top-N per Group and NULL Ordering`
+# MAGIC **Next:** `09-top-n-per-group-and-null-ordering`

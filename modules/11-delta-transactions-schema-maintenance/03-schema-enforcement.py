@@ -214,4 +214,4 @@ try_append(df_type)
 # MAGIC | Accepted differences | A missing column that allows `NULL` (filled with `NULL`), and a different column order (matched by name). |
 # MAGIC | Rejected differences | An extra column, and, in this lab, a `STRING` value for a `DOUBLE` column. |
 # MAGIC
-# MAGIC **Next:** `04 - Schema Evolution`
+# MAGIC **Next:** `04-schema-evolution`

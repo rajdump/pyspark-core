@@ -18,7 +18,7 @@ cell]] — not a prerequisites block:
 ```python
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # NN - Descriptive Title
+# MAGIC # 01 - Apache Spark Architecture
 # MAGIC
 # MAGIC Short business or lesson context.
 # MAGIC
@@ -60,8 +60,9 @@ cell]] — not a prerequisites block:
 
 The first `%md` cell is the opening. It contains only:
 
-1. An H1 that exactly matches the notebook filename stem,
-   `# NN - Descriptive Title` (filename rules: [[Notebook files]] in
+1. An H1 that is a readable human title (spaces and Title Case allowed),
+   for example `# 01 - Apache Spark Architecture`. Do not force kebab-case
+   into the H1; the filename is kebab-case (see [[Notebook files]] in
    `docs/standards/naming-conventions.md`).
 2. A short business or lesson-context introduction.
 3. One Markdown H2 whose heading text is Learning objectives, then 3–6

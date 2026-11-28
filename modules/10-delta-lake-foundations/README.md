@@ -23,11 +23,11 @@ pipeline tables. The rows are a handmade extract built in the notebooks.
 
 ## Notebooks
 
-1. `01 - Parquet Rewrite vs Delta UPDATE.py` — a Parquet rewrite compared with a Delta `UPDATE`
-2. `02 - Understanding the Delta Transaction Log.py` — `_delta_log` and table history
-3. `03 - Managed vs External Delta Tables.py` — who chooses the storage location, and what `DROP TABLE` does
-4. `04 - Delta Time Travel and Restore.py` — query and restore an earlier version
-5. `05 - Delta Retention and VACUUM.py` — why a version cannot be restored after `VACUUM`
+1. `01-parquet-rewrite-vs-delta-update.py` — a Parquet rewrite compared with a Delta `UPDATE`
+2. `02-understanding-the-delta-transaction-log.py` — `_delta_log` and table history
+3. `03-managed-vs-external-delta-tables.py` — who chooses the storage location, and what `DROP TABLE` does
+4. `04-delta-time-travel-and-restore.py` — query and restore an earlier version
+5. `05-delta-retention-and-vacuum.py` — why a version cannot be restored after `VACUUM`
 
 ## What you'll have at the end
 

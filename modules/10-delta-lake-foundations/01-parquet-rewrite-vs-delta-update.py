@@ -261,4 +261,4 @@ display(dbutils.fs.ls(f"{delta_path}_delta_log"))
 # MAGIC - This lab uses Volume folders so you can inspect the files with `ls`. Managed tables, such as `trip_enriched`, also use Delta Lake in this course, but Unity Catalog manages their storage locations.
 # MAGIC - A later lesson explains how an `UPDATE` can change rows without rewriting the entire affected data file.
 # MAGIC
-# MAGIC **Next:** `02 - Understanding the Delta Transaction Log`
+# MAGIC **Next:** `02-understanding-the-delta-transaction-log`

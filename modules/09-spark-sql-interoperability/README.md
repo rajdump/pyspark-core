@@ -22,16 +22,16 @@ Finish Module 8 — Aggregations and Window Functions. This module reads
 `rideshare_dev.processed.kpi_daily_trip_summary`, and
 `rideshare_dev.processed.kpi_zone_performance`.
 
-KPI formulas are in `11 - Build KPI Tables.py` in Module 8.
+KPI formulas are in `11-build-kpi-tables.py` in Module 8.
 
 ## Notebooks
 
-1. `01 - Dual API Foundations and When to Choose.py` — the same query in SQL and in the DataFrame API
-2. `02 - SQL Joins, Aggregations, and Filtering.py` — joins, aggregations, and filters
-3. `03 - SQL Pivot, Unpivot, and Sampling.py` — `PIVOT`, `UNPIVOT`, and sampling
-4. `04 - SQL Windows and QUALIFY.py` — windows and `QUALIFY`
-5. `05 - CTEs and Parameterized SQL.py` — CTEs and named parameters
-6. `06 - End-to-End SQL Pipeline.py` — the three KPI calculations in Spark SQL, queries only
+1. `01-dual-api-foundations-and-when-to-choose.py` — the same query in SQL and in the DataFrame API
+2. `02-sql-joins-aggregations-and-filtering.py` — joins, aggregations, and filters
+3. `03-sql-pivot-unpivot-and-sampling.py` — `PIVOT`, `UNPIVOT`, and sampling
+4. `04-sql-windows-and-qualify.py` — windows and `QUALIFY`
+5. `05-ctes-and-parameterized-sql.py` — CTEs and named parameters
+6. `06-end-to-end-sql-pipeline.py` — the three KPI calculations in Spark SQL, queries only
 
 ## Privileges
 

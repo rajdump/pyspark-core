@@ -25,7 +25,7 @@
 # MAGIC
 # MAGIC Attach **all-purpose compute**.
 # MAGIC
-# MAGIC This notebook uses the `trip_driver_assignment` table built in Module 7, **07 - Build Unified Curated Tables**.
+# MAGIC This notebook uses the `trip_driver_assignment` table built in Module 7, **07-joins-and-set-operations/07-build-unified-curated-tables**.
 # MAGIC Each row represents one driver-trip assignment: 100 assignments across 12 drivers.
 
 # COMMAND ----------
@@ -136,4 +136,4 @@ trip_driver_assignment.agg(
 # MAGIC - `sort_array()` sorts the elements within an array for consistent, readable output.
 # MAGIC - `countDistinct()` counts distinct combinations of values when multiple columns are provided.
 # MAGIC
-# MAGIC **Next:** **`05 - Pivot`** — reshape grouped results with `pivot`.
+# MAGIC **Next:** **`05-pivot`** — reshape grouped results with `pivot`.

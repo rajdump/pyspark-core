@@ -24,9 +24,9 @@ Read the matching page in the course Notion hub before each notebook
 
 ## Notebooks
 
-1. `01 - Apache Spark Architecture.py` — confirm the live Spark session
-2. `02 - Databricks Workspace and Notebook.py` — shared Python state, magics, and `dbutils.fs`
-3. `03 - Your First DataFrame.py` — a first DataFrame from Python rows
+1. `01-apache-spark-architecture.py` — confirm the live Spark session
+2. `02-databricks-workspace-and-notebook.py` — shared Python state, magics, and `dbutils.fs`
+3. `03-your-first-dataframe.py` — a first DataFrame from Python rows
 
 ## Privileges
 

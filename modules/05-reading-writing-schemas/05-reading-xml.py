@@ -42,7 +42,7 @@ print(f"practice_output_path = {practice_output_path}")
 # MAGIC %md
 # MAGIC ## 1. Source path
 # MAGIC
-# MAGIC **`drivers.xml`** was copied into the landing volume in **01 - Unity Catalog Volumes and Data Landing**.
+# MAGIC **`drivers.xml`** was copied into the landing volume in **01-unity-catalog-volumes-and-data-landing**.
 
 # COMMAND ----------
 
@@ -178,4 +178,4 @@ roundtrip.show(3, truncate=False)
 # MAGIC - **Nested columns** — **`vehicle`** is a struct, and **`trips_assigned`** is a struct containing an array of trip IDs.
 # MAGIC - **Nested field selection** — use dot notation such as **`vehicle.make`** to select a field inside a struct.
 # MAGIC
-# MAGIC **Next:** **06 - Reading Avro** — read **`payment`** from the landing volume.
+# MAGIC **Next:** **06-reading-avro** — read **`payment`** from the landing volume.

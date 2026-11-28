@@ -372,4 +372,4 @@ display(incoming_df.orderBy("driver_id", "updated_at"))  # noqa: F821
 # MAGIC   row per new version.
 # MAGIC - Close existing versions and insert new versions using a single `MERGE`.
 # MAGIC
-# MAGIC **Next:** `03 - Handling Data Quality Issues with Quarantine`
+# MAGIC **Next:** `03-handling-data-quality-issues-with-quarantine`

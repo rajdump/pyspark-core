@@ -1,9 +1,9 @@
 # AGENTS.md
 
 A batch-only PySpark data engineering course on Azure Databricks, organized
-into numbered module folders (`NN - Descriptive Title`). Authored locally in
-Cursor, pushed to GitHub, then pulled into an Azure Databricks Git folder to
-run.
+into numbered module folders under `modules/` (`NN-descriptive-kebab-name`).
+Authored locally in Cursor, pushed to GitHub, then pulled into an Azure
+Databricks Git folder to run.
 
 ## Hard constraints
 
@@ -50,7 +50,7 @@ Each kind of fact has one owner. When two files disagree, the owner wins.
   a name, path, grant, or count from it.
 
 For a notebook, also read `docs/standards/notebook-content-standard.md` and
-`docs/standards/coding-standards.md`. `to_dos/` is context only. Outside
+`docs/standards/coding-standards.md`. `planning/` is context only. Outside
 these sources, the root `README.md` owns the learner overview and the
 technical baseline (runtime, Spark and Python versions, governance,
 languages).

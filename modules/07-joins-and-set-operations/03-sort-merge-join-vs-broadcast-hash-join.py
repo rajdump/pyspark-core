@@ -157,4 +157,4 @@ spark.conf.unset("spark.databricks.adaptive.autoBroadcastJoinThreshold")
 # MAGIC - Use `F.broadcast()` to hint that Spark should broadcast a small lookup DataFrame.
 # MAGIC - Compare the physical plans. Both strategies produce the same join results.
 # MAGIC
-# MAGIC **Next:** `04 - Semi Joins and Anti Joins`
+# MAGIC **Next:** `04-semi-joins-and-anti-joins`

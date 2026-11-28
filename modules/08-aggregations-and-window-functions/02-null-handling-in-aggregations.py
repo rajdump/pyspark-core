@@ -28,7 +28,7 @@
 # MAGIC
 # MAGIC Attach **all-purpose compute**.
 # MAGIC
-# MAGIC This notebook uses the `trip_enriched` table created in Module 7, **07 - Build Unified Curated Tables**. It contains **one row per trip**: a total of 106 trips across 16 columns.
+# MAGIC This notebook uses the `trip_enriched` table created in Module 7, **07-joins-and-set-operations/07-build-unified-curated-tables**. It contains **one row per trip**: a total of 106 trips across 16 columns.
 
 # COMMAND ----------
 
@@ -193,5 +193,5 @@ edge_case_df.groupBy("payment_method").agg(
 # MAGIC - `sum()`, `avg()`, `min()`, and `max()` skip NULL values and return NULL when every value in a group is NULL.
 # MAGIC - Replace NULL with zero before averaging only when zero matches the business meaning.
 # MAGIC
-# MAGIC **Next:** **`03 - Filter Placement with WHERE and HAVING`** — how filtering
+# MAGIC **Next:** **`03-filter-placement-with-where-and-having`** — how filtering
 # MAGIC rows before aggregation differs from filtering groups after it.

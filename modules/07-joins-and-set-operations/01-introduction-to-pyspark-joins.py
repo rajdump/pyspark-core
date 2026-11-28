@@ -163,4 +163,4 @@ driver_trips.join(
 # MAGIC - Inner join keeps only matching rows. Left, right, and full joins also keep unmatched rows, with `NULL` in columns from the side without a match.
 # MAGIC - A cross join pairs every row of one DataFrame with every row of the other, without a join key. It is covered in the next lesson.
 # MAGIC
-# MAGIC **Next:** `02 - Join Cardinality, NULL Keys, and Cross Joins`
+# MAGIC **Next:** `02-join-cardinality-null-keys-and-cross-joins`

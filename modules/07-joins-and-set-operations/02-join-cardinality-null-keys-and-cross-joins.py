@@ -6,7 +6,7 @@
 # MAGIC %md
 # MAGIC # 02 - Join Cardinality, NULL Keys, and Cross Joins
 # MAGIC
-# MAGIC **01 - Introduction to PySpark Joins** showed how to write a join. This notebook explains how many
+# MAGIC **01-introduction-to-pyspark-joins** showed how to write a join. This notebook explains how many
 # MAGIC rows a join returns, and why.
 # MAGIC
 # MAGIC ## Learning objectives
@@ -191,4 +191,4 @@ grid.orderBy("driver_id", "service_type").show()
 # MAGIC - Standard equality does not match `NULL` values. `eqNullSafe()` allows two `NULL` values to match.
 # MAGIC - A cross join returns every possible combination of rows from two DataFrames, without using a join key.
 # MAGIC
-# MAGIC **Next:** `03 - Sort-Merge Join vs Broadcast Hash Join`
+# MAGIC **Next:** `03-sort-merge-join-vs-broadcast-hash-join`

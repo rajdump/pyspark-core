@@ -90,4 +90,4 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC Each run updates existing drivers and inserts new drivers,
 # MAGIC maintaining the latest driver information in `dim_driver_scd1`.
 # MAGIC
-# MAGIC **Next:** `03 - SCD Type 3`
+# MAGIC **Next:** `03-scd-type-3`

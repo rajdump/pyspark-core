@@ -24,7 +24,7 @@
 # MAGIC
 # MAGIC Attach **all-purpose compute**.
 # MAGIC
-# MAGIC This notebook uses `rideshare_dev.processed.trip_enriched` created in Module 7, **07 - Build Unified Curated Tables**, which contains 106 rows (one row per trip).
+# MAGIC This notebook uses `rideshare_dev.processed.trip_enriched` created in Module 7, **07-joins-and-set-operations/07-build-unified-curated-tables**, which contains 106 rows (one row per trip).
 # MAGIC
 # MAGIC Three trips (`103`, `105`, and `106`) have a `NULL` `trip_distance_miles`.
 
@@ -259,4 +259,4 @@ desc_nulls_first_window = Window.partitionBy("service_type").orderBy(
 # MAGIC - Add a unique column (like `trip_id.asc()`) to `orderBy()` to break ties consistently with `row_number()`.
 # MAGIC - By default, `asc()` puts `NULL`s first and `desc()` puts `NULL`s last. Use `asc_nulls_last()`, `desc_nulls_first()`, or `desc_nulls_last()` to change where `NULL`s appear.
 # MAGIC
-# MAGIC **Next:** `10 - Sampling`
+# MAGIC **Next:** `10-sampling`

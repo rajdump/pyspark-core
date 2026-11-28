@@ -19,7 +19,7 @@
 # MAGIC
 # MAGIC Attach **all-purpose compute**.
 # MAGIC
-# MAGIC Load the two managed tables created in Module 7, **07 - Build Unified Curated Tables**:
+# MAGIC Load the two managed tables created in Module 7, **07-joins-and-set-operations/07-build-unified-curated-tables**:
 # MAGIC
 # MAGIC - `rideshare_dev.processed.trip_enriched` — 106 rows, one row per trip.
 # MAGIC - `rideshare_dev.processed.trip_driver_assignment` — 100 rows, one row per `driver_id`, `trip_id`.
@@ -296,4 +296,4 @@ print(f"kpi_driver_productivity: {driver_out.count()} rows")  # expect 12
 # MAGIC
 # MAGIC `saveAsTable()` stored all three as managed tables in `rideshare_dev.processed`.
 # MAGIC
-# MAGIC **Next:** Module 9 — Spark SQL and DataFrame Interoperability (`01 - Dual API Foundations and When to Choose`)
+# MAGIC **Next:** Module 9 — Spark SQL and DataFrame Interoperability (`09-spark-sql-interoperability/01-dual-api-foundations-and-when-to-choose`)

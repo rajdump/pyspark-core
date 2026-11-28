@@ -21,13 +21,13 @@ This module reads curated `trip`, `payment`, and `drivers_flat`, plus landing
 
 ## Notebooks
 
-1. `01 - Introduction to PySpark Joins.py` — join types for matched and unmatched keys
-2. `02 - Join Cardinality, NULL Keys, and Cross Joins.py` — grain, cardinality, and NULL keys
-3. `03 - Sort-Merge Join vs Broadcast Hash Join.py` — Sort-Merge vs Broadcast Hash
-4. `04 - Semi Joins and Anti Joins.py` — semi and anti joins
-5. `05 - Union and unionByName.py` — `union` and `unionByName`
-6. `06 - Intersect, subtract, and exceptAll.py` — `intersect`, `subtract`, and `exceptAll`
-7. `07 - Build Unified Curated Tables.py` — write the two managed tables
+1. `01-introduction-to-pyspark-joins.py` — join types for matched and unmatched keys
+2. `02-join-cardinality-null-keys-and-cross-joins.py` — grain, cardinality, and NULL keys
+3. `03-sort-merge-join-vs-broadcast-hash-join.py` — Sort-Merge vs Broadcast Hash
+4. `04-semi-joins-and-anti-joins.py` — semi and anti joins
+5. `05-union-and-unionbyname.py` — `union` and `unionByName`
+6. `06-intersect-subtract-and-exceptall.py` — `intersect`, `subtract`, and `exceptAll`
+7. `07-build-unified-curated-tables.py` — write the two managed tables
 
 ## What you'll have at the end
 
@@ -46,5 +46,5 @@ module's `requirements/` folder.
   `rideshare_dev.landing` and `rideshare_dev.processed`; **`READ VOLUME`** on
   `rideshare_dev.landing.source_files` and
   `rideshare_dev.processed.output_files`; **`CREATE TABLE`** on
-  `rideshare_dev.processed` (`07 - Build Unified Curated Tables.py` only)
+  `rideshare_dev.processed` (`07-build-unified-curated-tables.py` only)
 - Workspace: **`CAN ATTACH TO`** (or **`CAN RESTART`**) on the compute used here

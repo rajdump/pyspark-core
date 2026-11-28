@@ -216,4 +216,4 @@ display(spark.sql(f"DESCRIBE DETAIL {external_table}"))
 # MAGIC - An external Delta table can be registered again over its existing data.
 # MAGIC - `DESCRIBE TABLE` lists columns. `DESCRIBE EXTENDED` adds catalog details. `DESCRIBE DETAIL` returns the current Delta snapshot.
 # MAGIC
-# MAGIC **Next:** `04 - Delta Time Travel and Restore`
+# MAGIC **Next:** `04-delta-time-travel-and-restore`

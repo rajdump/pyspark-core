@@ -157,4 +157,4 @@ print("original df columns:         ", df.columns)
 # MAGIC - `CASE WHEN` — SQL form of `F.when`
 # MAGIC - Reuse named SQL strings
 # MAGIC
-# MAGIC Next up: `05 - Filtering Rows`.
+# MAGIC Next up: `05-filtering-rows`.

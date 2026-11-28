@@ -177,4 +177,4 @@ trip_summary.explain()
 # MAGIC - For this grouped sum, Spark performs partial aggregation before the
 # MAGIC   shuffle and final aggregation after the shuffle.
 # MAGIC
-# MAGIC **Next:** `04 - Jobs, Stages, and Tasks`.
+# MAGIC **Next:** `04-jobs-stages-and-tasks`.

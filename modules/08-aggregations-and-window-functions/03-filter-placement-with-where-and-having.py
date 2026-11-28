@@ -24,7 +24,7 @@
 # MAGIC
 # MAGIC Attach **all-purpose compute**.
 # MAGIC
-# MAGIC This notebook uses the `trip_enriched` table created in Module 7, **07 - Build Unified Curated Tables**.
+# MAGIC This notebook uses the `trip_enriched` table created in Module 7, **07-joins-and-set-operations/07-build-unified-curated-tables**.
 # MAGIC It contains **one row per trip**: a total of 106 trips.
 
 # COMMAND ----------
@@ -117,6 +117,6 @@ trip_enriched.groupBy("pickup_borough").agg(
 # MAGIC - **SQL `HAVING`:** Filters groups after `agg()`, such as boroughs where `total_tip > 90`.
 # MAGIC - **PySpark `.filter()`:** Works both before and after aggregation. Its position determines whether it behaves like SQL `WHERE` or `HAVING`.
 # MAGIC
-# MAGIC **Next:** **`04 - Collections and Distinct Counts`** — collecting a driver's service
+# MAGIC **Next:** **`04-collections-and-distinct-counts`** — collecting a driver's service
 # MAGIC types with `collect_list()` and `collect_set()`, and counting distinct routes with
 # MAGIC `countDistinct()`.

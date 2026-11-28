@@ -8,9 +8,9 @@
 # MAGIC
 # MAGIC Rewrite Module 8 window patterns in Spark SQL, and filter window results with `QUALIFY`.
 # MAGIC
-# MAGIC In this lesson, Part 1 ranks zones within each borough, from Module 8 `06 - Window Functions Fundamentals`.
+# MAGIC In this lesson, Part 1 ranks zones within each borough, from Module 8 `08-aggregations-and-window-functions/06-window-functions-fundamentals`.
 # MAGIC
-# MAGIC Part 2 calculates a running total from `07 - Running Totals and Window Frames` and compares each day with the previous day from `08 - Lag and Lead`.
+# MAGIC Part 2 calculates a running total from `08-aggregations-and-window-functions/07-running-totals-and-window-frames` and compares each day with the previous day from `08-aggregations-and-window-functions/08-lag-and-lead`.
 # MAGIC
 # MAGIC `QUALIFY` is the new piece. The DataFrame API has no `.qualify()` method; in Module 8, you added the rank column, then filtered it with `.filter()`.
 # MAGIC
@@ -226,4 +226,4 @@ print(f"kpi_daily_trip_summary: {kpi_daily.count()} rows")  # expect 14
 # MAGIC - In SQL, each query writes its window inside `OVER (...)`. In PySpark, you define a window once as a variable and reuse it across the notebook with `.over()`.
 # MAGIC - SQL `QUALIFY` filters on a window result, such as a rank, in the same query. Without it, SQL needs a subquery, because `WHERE` runs before window functions. PySpark needs neither: add the rank with `.withColumn()`, then filter it with `.filter()`.
 # MAGIC
-# MAGIC **Next:** `05 - CTEs and Parameterized SQL`
+# MAGIC **Next:** `05-ctes-and-parameterized-sql`

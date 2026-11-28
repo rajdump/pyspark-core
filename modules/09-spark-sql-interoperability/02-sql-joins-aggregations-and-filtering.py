@@ -266,4 +266,4 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # MAGIC - `WHERE` filters rows before grouping; `HAVING` filters groups after.
 # MAGIC - `NOT EXISTS` finds rows with no match in another table.
 # MAGIC
-# MAGIC **Next:** `03 - SQL Pivot, Unpivot, and Sampling`
+# MAGIC **Next:** `03-sql-pivot-unpivot-and-sampling`

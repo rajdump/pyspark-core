@@ -213,4 +213,4 @@ trips_extract.createOrReplaceTempView("trips_extract")
 # MAGIC - After `VACUUM` deletes the old file, `RESTORE` to that version fails.
 # MAGIC - Turn the check back on before you leave the session.
 # MAGIC
-# MAGIC **Next:** Module 11 `00 - Copy Fare DV Lab File`, then `01 - Deletion Vectors, REORG TABLE, and VACUUM`.
+# MAGIC **Next:** Module 11 `11-delta-transactions-schema-maintenance/00-copy-fare-dv-lab-file`, then `11-delta-transactions-schema-maintenance/01-deletion-vectors-reorg-table-and-vacuum`.

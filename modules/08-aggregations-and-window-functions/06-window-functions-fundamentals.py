@@ -23,7 +23,7 @@
 # MAGIC Attach **all-purpose compute**.
 # MAGIC
 # MAGIC This notebook uses the `trip_driver_assignment` table created in Module 7,
-# MAGIC **07 - Build Unified Curated Tables**. Each row represents one driver-trip assignment: 100 assignments
+# MAGIC **07-joins-and-set-operations/07-build-unified-curated-tables**. Each row represents one driver-trip assignment: 100 assignments
 # MAGIC across 12 drivers.
 # MAGIC
 # MAGIC The examples use drivers **D001** and **D010** only: 17 assignments.
@@ -206,4 +206,4 @@ ranked_trips.filter(F.col("distance_dense_rank") <= 4).orderBy(
 # MAGIC - `row_number()` assigns a unique sequential number to each row; `rank()` gives tied rows the same rank and skips the next number; `dense_rank()` gives tied rows the same rank with no gap.
 # MAGIC - Filtering on a ranking column selects the top rows per group: `row_number()` returns at most `N` rows per group, while `rank()` and `dense_rank()` include all rows tied at the cutoff.
 # MAGIC
-# MAGIC **Next:** `07 - Running Totals and Window Frames`
+# MAGIC **Next:** `07-running-totals-and-window-frames`

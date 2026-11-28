@@ -82,7 +82,7 @@ trip_time_from_volume.show(3)
 
 # MAGIC %md
 # MAGIC Now load the same dataset from the managed table created in Module 5,
-# MAGIC **07 - Write Patterns and Table Preview**.
+# MAGIC **05-reading-writing-schemas/07-write-patterns-and-table-preview**.
 
 # COMMAND ----------
 
@@ -337,4 +337,4 @@ payment_amounts.show(10, truncate=False)
 # MAGIC - Reused the same Column expressions across DataFrames loaded from different sources.
 # MAGIC - Created derived columns using arithmetic and conditional expressions.
 # MAGIC
-# MAGIC **Next:** `02 - Complex Types, Structs, Arrays, and explode`
+# MAGIC **Next:** `02-complex-types-structs-arrays-and-explode`

@@ -25,12 +25,12 @@ This module does not read a table or file. The rows are built in the notebooks.
 
 ## Notebooks
 
-1. `01 - Creating DataFrames.py` — four ways to build a DataFrame
-2. `02 - Inspecting DataFrames.py` — contents, structure, size, and summary stats
-3. `03 - Selecting and Transforming Columns.py` — select, add, rename, and drop columns
-4. `04 - SQL Expressions in DataFrame Code.py` — column expressions and `selectExpr`
-5. `05 - Filtering Rows.py` — `filter` / `where`, including NULL and blanks
-6. `06 - Querying DataFrames with SQL.py` — temp views and Spark SQL
+1. `01-creating-dataframes.py` — four ways to build a DataFrame
+2. `02-inspecting-dataframes.py` — contents, structure, size, and summary stats
+3. `03-selecting-and-transforming-columns.py` — select, add, rename, and drop columns
+4. `04-sql-expressions-in-dataframe-code.py` — column expressions and `selectExpr`
+5. `05-filtering-rows.py` — `filter` / `where`, including NULL and blanks
+6. `06-querying-dataframes-with-sql.py` — temp views and Spark SQL
 
 ## Privileges
 

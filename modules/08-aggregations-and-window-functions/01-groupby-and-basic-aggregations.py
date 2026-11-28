@@ -22,7 +22,7 @@
 # MAGIC
 # MAGIC Attach **all-purpose compute**.
 # MAGIC
-# MAGIC This notebook uses the `trip_enriched` table created in Module 7, **07 - Build Unified Curated Tables**. It contains **one row per trip**: a total of 106 trips across 16 columns.
+# MAGIC This notebook uses the `trip_enriched` table created in Module 7, **07-joins-and-set-operations/07-build-unified-curated-tables**. It contains **one row per trip**: a total of 106 trips across 16 columns.
 
 # COMMAND ----------
 
@@ -167,5 +167,5 @@ trip_enriched.groupBy("service_type").agg(
 # MAGIC   non-grouped columns such as `trip_id`.
 # MAGIC - `count("*")` counts rows; `countDistinct(column)` counts different values.
 # MAGIC
-# MAGIC **Next:** **`02 - NULL Handling in Aggregations`** — how NULL values and
+# MAGIC **Next:** **`02-null-handling-in-aggregations`** — how NULL values and
 # MAGIC NULL grouping keys affect counts, sums, and averages.

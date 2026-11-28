@@ -21,10 +21,10 @@ or file. The rows are built in the notebooks.
 
 ## Notebooks
 
-1. `01 - NULL Semantics and Predicate Correctness.py` — three-valued logic and NULL-safe predicates
-2. `02 - Missing, Blank, and Sentinel Values.py` — normalize missing shapes, then drop or fill
-3. `03 - Safe Type Casting.py` — `cast`, `try_cast`, and rejected rows
-4. `04 - Numeric Overflow and Date-Timestamp Parsing.py` — overflow and unparseable dates
+1. `01-null-semantics-and-predicate-correctness.py` — three-valued logic and NULL-safe predicates
+2. `02-missing-blank-and-sentinel-values.py` — normalize missing shapes, then drop or fill
+3. `03-safe-type-casting.py` — `cast`, `try_cast`, and rejected rows
+4. `04-numeric-overflow-and-date-timestamp-parsing.py` — overflow and unparseable dates
 
 ## Privileges
 

@@ -21,7 +21,7 @@
 # MAGIC Attach **all-purpose compute**.
 # MAGIC
 # MAGIC - The notebook reads the curated `payment` Parquet output written in
-# MAGIC   `03 - Cleaning and Curated Outputs`. It has 105 records.
+# MAGIC   `03-cleaning-and-curated-outputs`. It has 105 records.
 # MAGIC - This notebook only reads the curated data. It does not write any output.
 # MAGIC - `demo_trip_ids` selects one record for each `tip_band` label.
 
@@ -172,4 +172,4 @@ payment_tip_band_udf.filter(F.col("trip_id").isin(demo_trip_ids)).orderBy(
 # MAGIC   optimize the Python code.
 # MAGIC - Use a Python UDF only when built-in functions cannot express the rule.
 # MAGIC
-# MAGIC **Next:** Module 7 — `01 - Introduction to PySpark Joins`
+# MAGIC **Next:** Module 7 — `07-joins-and-set-operations/01-introduction-to-pyspark-joins`

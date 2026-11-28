@@ -26,7 +26,7 @@
 # MAGIC
 # MAGIC Attach **all-purpose compute**.
 # MAGIC
-# MAGIC This notebook uses `rideshare_dev.processed.trip_enriched`, created in Module 7, **07 - Build Unified Curated Tables**, filtered to **Brooklyn** and **Manhattan** trips on **`2026-03-01`** and **`2026-03-02`** (9 rows: 2 in Brooklyn and 7 in Manhattan).
+# MAGIC This notebook uses `rideshare_dev.processed.trip_enriched`, created in Module 7, **07-joins-and-set-operations/07-build-unified-curated-tables**, filtered to **Brooklyn** and **Manhattan** trips on **`2026-03-01`** and **`2026-03-02`** (9 rows: 2 in Brooklyn and 7 in Manhattan).
 
 # COMMAND ----------
 
@@ -317,4 +317,4 @@ first_and_last.select(
 # MAGIC - `first_value()` reads the first value in the frame, and `last_value()` reads the last value in the frame.
 # MAGIC - A frame that ends at `Window.currentRow` makes `last_value()` return the current row's value. Extend the frame to `Window.unboundedFollowing` to return the final value in the partition.
 # MAGIC
-# MAGIC **Next:** `08 - Lag and Lead`
+# MAGIC **Next:** `08-lag-and-lead`

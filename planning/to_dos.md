@@ -16,3 +16,7 @@ GitHub Pages, MkDocs, or Docusaurus
 ## October 9th 2026
 
 - Confirm a fresh chat follows `AGENTS.md` and `.cursor/rules/learner-notebooks.mdc` when editing a module notebook.
+
+## November 28th 2026
+
+- Add a `--dry-run` option to `publish_student_repo.sh`.

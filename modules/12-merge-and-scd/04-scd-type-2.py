@@ -139,4 +139,4 @@ dbutils.widgets.text("batch_id", "20260301_2300", "Batch ID")  # noqa: F821
 # MAGIC Each run closes changed driver versions and inserts new versions,
 # MAGIC preserving historical and current driver information in `dim_driver_scd2`.
 # MAGIC
-# MAGIC **Next:** Process the remaining batches using `00 - Run Daily Driver Batch`.
+# MAGIC **Next:** Process the remaining batches using `00-run-daily-driver-batch`.

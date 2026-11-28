@@ -303,4 +303,4 @@ except Exception as e:
 # MAGIC | `rideshare_dev.landing.source_files` | Landing Volume for the course source files |
 # MAGIC | `rideshare_dev.processed.output_files` | Processed Volume for files written by later lessons |
 # MAGIC
-# MAGIC **Next:** `02 - Reading CSV`
+# MAGIC **Next:** `02-reading-csv`

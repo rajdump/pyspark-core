@@ -61,7 +61,7 @@ print(f"practice_output_path = {practice_output_path}")
 # MAGIC %md
 # MAGIC ## 1. Source path
 # MAGIC
-# MAGIC **`payment.avro`** was copied into the landing volume in **01 - Unity Catalog Volumes and Data Landing**.
+# MAGIC **`payment.avro`** was copied into the landing volume in **01-unity-catalog-volumes-and-data-landing**.
 
 # COMMAND ----------
 
@@ -218,4 +218,4 @@ roundtrip_embedded.show(1, vertical=True)
 # MAGIC - **Field matching** — Avro fields are matched by name, not by position.
 # MAGIC - **Avro round trip** — Spark writes a folder of Avro part files. For the data types used in this lesson, the types are available again on read.
 # MAGIC
-# MAGIC **Next:** **07 - Write Patterns and Table Preview**
+# MAGIC **Next:** **07-write-patterns-and-table-preview**

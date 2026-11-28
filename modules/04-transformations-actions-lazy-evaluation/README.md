@@ -23,11 +23,11 @@ module does not read a table or file. The rows are built in the notebooks.
 
 ## Notebooks
 
-1. `01 - Transformations vs Actions.py` — transformations build a plan; actions run it
-2. `02 - Lazy Evaluation and the Query Plan.py` — lazy evaluation and `.explain()`
-3. `03 - Narrow and Wide Transformations — Shuffle.py` — narrow vs wide, and `Exchange`
-4. `04 - Jobs, Stages, and Tasks.py` — jobs, stages, and tasks
-5. `05 - Common DataFrame Actions.py` — common actions, and keeping Driver results small
+1. `01-transformations-vs-actions.py` — transformations build a plan; actions run it
+2. `02-lazy-evaluation-and-the-query-plan.py` — lazy evaluation and `.explain()`
+3. `03-narrow-and-wide-transformations-shuffle.py` — narrow vs wide, and `Exchange`
+4. `04-jobs-stages-and-tasks.py` — jobs, stages, and tasks
+5. `05-common-dataframe-actions.py` — common actions, and keeping Driver results small
 
 ## Privileges
 

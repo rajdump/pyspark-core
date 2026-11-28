@@ -428,6 +428,6 @@ pickup_wait_report.select(
 # MAGIC 5. Validate the cleaned results.
 # MAGIC ```
 # MAGIC
-# MAGIC **Next:** `03 - Safe Type Casting` — convert text to typed columns with
+# MAGIC **Next:** `03-safe-type-casting` — convert text to typed columns with
 # MAGIC `cast` and `try_cast` under Spark 4 / ANSI mode, and detect rows rejected
 # MAGIC by a cast.

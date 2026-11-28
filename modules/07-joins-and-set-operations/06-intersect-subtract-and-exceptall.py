@@ -75,4 +75,4 @@ left_df.exceptAll(right_df).orderBy("trip_id").show()
 # MAGIC - `intersect()` and `subtract()` return distinct rows.
 # MAGIC - `intersectAll()` and `exceptAll()` keep duplicates, based on how many copies appear in each DataFrame.
 # MAGIC
-# MAGIC **Next:** `07 - Build Unified Curated Tables`
+# MAGIC **Next:** `07-build-unified-curated-tables`

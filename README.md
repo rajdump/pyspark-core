@@ -60,9 +60,9 @@ The course runs in five phases, from Spark and Databricks foundations to a
 deployable batch capstone — see the [phase list](COURSE_MODULES.md#phases).
 
 - **Full roadmap and current status:** [`COURSE_MODULES.md`](COURSE_MODULES.md) — module purposes, topics, prerequisites, and planned progression
-- **Start here (learners):** [`01 - Azure Databricks and Spark Foundations`](01%20-%20Azure%20Databricks%20and%20Spark%20Foundations/)
+- **Start here (learners):** [`modules/01-databricks-and-spark-foundations`](modules/01-databricks-and-spark-foundations/)
 - **Modules 1–2:** Read the matching page in the course Notion hub before each Module 1 notebook and Module 2 notebooks **01–05**. The notebooks are labs.
-- **Before Module 5:** Review the [module-specific environment and privilege requirements](05%20-%20Reading%2C%20Writing%2C%20and%20Schemas/README.md#before-you-start).
+- **Before Module 5:** Review the [module-specific environment and privilege requirements](modules/05-reading-writing-schemas/README.md#before-you-start).
 
 ## License
 
@@ -97,7 +97,7 @@ agents.
 
 ### Repository conventions
 
-- Module folders and notebooks: `NN - Descriptive Title` — see
+- Module folders and notebooks: kebab-case under `modules/` — see
   `docs/standards/naming-conventions.md`
 - Coding and notebook content standards: `docs/standards/`
 - Compute selection and validation order:

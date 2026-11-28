@@ -19,7 +19,7 @@
 # MAGIC Attach classic **all-purpose** compute and Access mode
 # MAGIC `Dedicated`
 # MAGIC
-# MAGIC This notebook uses the same trip data as `01 - Transformations vs Actions`.
+# MAGIC This notebook uses the same trip data as `01-transformations-vs-actions`.
 
 # COMMAND ----------
 
@@ -139,4 +139,4 @@ trip_summary.show()
 # MAGIC - Spark can optimize the logical plan before execution while preserving
 # MAGIC   the same result.
 # MAGIC
-# MAGIC **Next:** `03 - Narrow and Wide Transformations — Shuffle`
+# MAGIC **Next:** `03-narrow-and-wide-transformations-shuffle`

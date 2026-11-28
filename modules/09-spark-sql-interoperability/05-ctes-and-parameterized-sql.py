@@ -203,4 +203,4 @@ for borough in ["Manhattan", "Queens"]:
 # MAGIC - SQL uses CTEs to define named query steps, while PySpark uses DataFrame variables. A CTE can be reused within its defining SQL statement, whereas a DataFrame variable can be reused across notebook cells.
 # MAGIC - SQL named parameters `(:borough)` eceive values through args. In PySpark, Python variables can supply values directly to `.filter()` expressions.
 # MAGIC
-# MAGIC **Next:** `06 - End-to-End SQL Pipeline` calculates the same three Module 8 KPIs in Spark SQL.
+# MAGIC **Next:** `06-end-to-end-sql-pipeline` calculates the same three Module 8 KPIs in Spark SQL.

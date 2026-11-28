@@ -166,4 +166,4 @@ df = (
 # MAGIC it into the staging Delta table `stg_fleet_drivers` without duplicating
 # MAGIC records on rerun.
 # MAGIC
-# MAGIC **Next:** `02 - MERGE and SCD Type 1`
+# MAGIC **Next:** `02-merge-and-scd-type-1`

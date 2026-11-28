@@ -375,4 +375,4 @@ print("original df columns:         ", df.columns)
 # MAGIC - `withColumn` / `withColumns` add or recalculate. Rename and `drop` shape output.
 # MAGIC - Chain into one new DataFrame. Source `df` stays unchanged.
 # MAGIC
-# MAGIC Next up: `04 - SQL Expressions in DataFrame Code`.
+# MAGIC Next up: `04-sql-expressions-in-dataframe-code`.

@@ -225,7 +225,7 @@ ADLS teardown.
 **Reads:** repo `data/raw`. **Writes:** landing Volume; managed
 `trip_time_preview`; teaching-only managed `zone_demo`; practice files under
 `…/practice/` (teaching only — Modules 6–9 do not read them).
-[Module 5 README](../../05%20-%20Reading%2C%20Writing%2C%20and%20Schemas/README.md).
+[Module 5 README](../../modules/05-reading-writing-schemas/README.md).
 
 Notebook **01** copies one folder per dataset and creates the catalog,
 schemas, and volumes in [UC objects](#uc-objects).
@@ -273,7 +273,7 @@ Both files keep the CSV header and all 100 original records.
 **Reads:** landing (including the controlled-bad CSVs in notebook **03**);
 `trip_time_preview` in notebook **01** only. **Writes:** curated Parquet
 under `…/processed/output_files/curated/{name}/`.
-[Module 6 README](../../06%20-%20Built-in%20Functions%2C%20Complex%20Types%2C%20and%20UDF%20Alternatives/README.md).
+[Module 6 README](../../modules/06-built-in-functions-and-complex-types/README.md).
 
 There is **no** curated `trip_time` or `zone_lookup`; Module 7 still reads
 those from landing.
@@ -330,7 +330,7 @@ trip_id bigint
 **Reads:** curated `trip`, `payment`, `drivers_flat`; landing `trip_time`,
 `zone_lookup`. **Writes:** managed Delta in `rideshare_dev.processed`
 (`saveAsTable`).
-[Module 7 README](../../07%20-%20Joins%20and%20Set%20Operations/README.md).
+[Module 7 README](../../modules/07-joins-and-set-operations/README.md).
 
 | Table | Grain / rows | Columns |
 |---|---|---:|
@@ -396,8 +396,8 @@ dropoff_location_id int
 
 **Reads:** `trip_enriched`, `trip_driver_assignment`. **Writes:** three
 managed `kpi_*` tables (`saveAsTable`).
-[Module 8 README](../../08%20-%20Aggregations%20and%20Window%20Functions/README.md).
-Column formulas: `11 - Build KPI Tables.py` in that module.
+[Module 8 README](../../modules/08-aggregations-and-window-functions/README.md).
+Column formulas: `11-build-kpi-tables.py` in that module.
 
 | Table | Grain / rows | Source table |
 |---|---|---|
@@ -410,12 +410,12 @@ Column formulas: `11 - Build KPI Tables.py` in that module.
 **Reads:** `trip_enriched`, `trip_driver_assignment`,
 `kpi_daily_trip_summary`, `kpi_zone_performance`. **Writes:** none
 (session temp views only).
-[Module 9 README](../../09%20-%20Spark%20SQL%20and%20DataFrame%20Interoperability/README.md).
+[Module 9 README](../../modules/09-spark-sql-interoperability/README.md).
 
 ### Module 10 — Delta Lake Foundations
 
 **Reads:** none of the pipeline tables. **Writes:** the lab objects below.
-[Module 10 README](../../10%20-%20Delta%20Lake%20Foundations/README.md).
+[Module 10 README](../../modules/10-delta-lake-foundations/README.md).
 
 | Object | Location |
 |---|---|
@@ -434,7 +434,7 @@ external-table rules are in [Path patterns](#path-patterns).
 ### Module 11 — Delta Lake Transactions, Schema, and Maintenance
 
 **Reads:** none of the pipeline tables. **Writes:** the lab objects below.
-[Module 11 README](../../11%20-%20Delta%20Lake%20Transactions%2C%20Schema%2C%20and%20Maintenance/README.md).
+[Module 11 README](../../modules/11-delta-transactions-schema-maintenance/README.md).
 
 | Object | Location |
 |---|---|
@@ -453,7 +453,7 @@ that one extract to
 `…/landing/source_files/rideease_fleet/drivers/incremental/{yyyy}/{mm}/{dd}/`,
 and loads it into the staging table with `replaceWhere` on `batch_id` (a rerun
 replaces the batch, no duplicates). **Writes:** the lab objects below.
-[Module 12 README](../../12%20-%20MERGE%20and%20Slowly%20Changing%20Dimensions/README.md).
+[Module 12 README](../../modules/12-merge-and-scd/README.md).
 
 | Object | Location |
 |---|---|
@@ -561,7 +561,7 @@ or `data/lab/`. Module 10 notebook **03** creates its external table in
 
 - Why the model looks this way, and why row counts / NULLs change —
   [`dataset-guide.md`](dataset-guide.md)
-- KPI column formulas — `08 - Aggregations and Window Functions/11 - Build KPI Tables.py`
+- KPI column formulas — `modules/08-aggregations-and-window-functions/11-build-kpi-tables.py`
 - Module 10 extract rows and lab DDL — the Module 10 notebooks
 - Module 11 notebook **03** schema lab, notebook **04** evolution labs, and
   notebooks **00–02** DML — those notebooks

@@ -114,6 +114,6 @@ rejected.show()
 # MAGIC * A rejected row has a source value and a `NULL` cast result. An original
 # MAGIC   `NULL` is not a rejected row.
 # MAGIC
-# MAGIC **Next:** `04 - Numeric Overflow and Date-Timestamp Parsing` covers
+# MAGIC **Next:** `04-numeric-overflow-and-date-timestamp-parsing` covers
 # MAGIC overflow and unparseable dates with `try_add`, `try_to_date`, and
 # MAGIC `try_to_timestamp`.

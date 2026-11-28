@@ -28,15 +28,15 @@ Running the 14 batches in order replays two weeks of driver changes.
 
 ## Notebooks
 
-- `00 - Run Daily Driver Batch.py` — run one batch through notebooks `01`–`04`
+- `00-run-daily-driver-batch.py` — run one batch through notebooks `01`–`04`
   and compare the SCD tables
-- `01 - Ingest Driver Incremental Extracts.py` — land one nightly driver
+- `01-ingest-driver-incremental-extracts.py` — land one nightly driver
   extract and load it into `stg_fleet_drivers`
-- `02 - MERGE and SCD Type 1.py` — one `MERGE` per batch with update and
+- `02-merge-and-scd-type-1.py` — one `MERGE` per batch with update and
   insert; rerun check
-- `03 - SCD Type 3.py` — keep the current and previous home zone; rerun check
-- `04 - SCD Type 2.py` — close the current row and insert the new current row
-- `99 - Reset Module 12 Tables.py` — drop the module's tables and landed files
+- `03-scd-type-3.py` — keep the current and previous home zone; rerun check
+- `04-scd-type-2.py` — close the current row and insert the new current row
+- `99-reset-module-12-tables.py` — drop the module's tables and landed files
   to start over
 
 ## What you'll have at the end

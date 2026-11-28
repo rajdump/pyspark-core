@@ -631,4 +631,4 @@ payment_curated.printSchema()
 # MAGIC - Standardized labels and set invalid numeric values to `NULL`.
 # MAGIC - Wrote curated `trip` (106 records) and `payment` (105 records) as Parquet.
 # MAGIC
-# MAGIC **Next:** Module 6 — `04 - Built-ins First, When (Not) to Use UDFs`
+# MAGIC **Next:** Module 6 — `04-built-ins-first-when-not-to-use-udfs`

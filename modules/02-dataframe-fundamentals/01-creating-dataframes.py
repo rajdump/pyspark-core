@@ -160,4 +160,4 @@ df_struct.show(truncate=False)
 # MAGIC - Four create paths: unnamed, named+inferred, DDL, `StructType`.
 # MAGIC - Inferred types follow sample values; explicit schemas follow the model.
 # MAGIC
-# MAGIC Next up: `02 - Inspecting DataFrames`.
+# MAGIC Next up: `02-inspecting-dataframes`.

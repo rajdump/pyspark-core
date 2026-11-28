@@ -126,4 +126,4 @@ print("distinct rows:", doubled.distinct().count())
 # MAGIC - `unionByName()` matches by column name; `allowMissingColumns=True` fills missing columns with `NULL`.
 # MAGIC - `distinct()` removes duplicate rows.
 # MAGIC
-# MAGIC **Next:** `06 - Intersect, subtract, and exceptAll`
+# MAGIC **Next:** `06-intersect-subtract-and-exceptall`

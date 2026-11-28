@@ -179,4 +179,4 @@ drivers_flat.show(10, truncate=False)
 # MAGIC - Compared `F.explode()` and `F.explode_outer()` using a `NULL` array.
 # MAGIC - Wrote the flattened drivers dataset as Parquet.
 # MAGIC
-# MAGIC **Next:** `03 - Cleaning and Curated Outputs`
+# MAGIC **Next:** `03-cleaning-and-curated-outputs`

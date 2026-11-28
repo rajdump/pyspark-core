@@ -131,4 +131,4 @@ subtract_result.show()
 # MAGIC - The combined row counts from `left_semi` and `left_anti` equal the left DataFrame's row count when using the same join condition.
 # MAGIC - `subtract()` returns distinct unmatched rows based on the selected columns, while `left_anti` preserves duplicate left rows.
 # MAGIC
-# MAGIC **Next:** `05 - Union and unionByName`
+# MAGIC **Next:** `05-union-and-unionbyname`

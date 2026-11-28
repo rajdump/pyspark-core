@@ -45,7 +45,7 @@ print(f"practice_output_path = {practice_output_path}")
 # MAGIC %md
 # MAGIC ## 1. Source path
 # MAGIC
-# MAGIC **`trip.csv`** was copied into the landing volume in **01 - Unity Catalog Volumes and Data Landing**.
+# MAGIC **`trip.csv`** was copied into the landing volume in **01-unity-catalog-volumes-and-data-landing**.
 
 # COMMAND ----------
 
@@ -364,5 +364,5 @@ roundtrip_typed.printSchema()
 # MAGIC - **Malformed records** — Spark treats a record as malformed when a value cannot be converted to its schema type or when the number of values does not match the schema. **`FAILFAST`** fails when an action reaches the record, **`PERMISSIVE`** keeps it with `null` values and can store the original line in **`_corrupt_record`**, and **`DROPMALFORMED`** drops it.
 # MAGIC - **CSV round trip** — CSV does not store Spark data types. When the written CSV is read again without a schema, the columns are read as strings. Reapply the schema to restore the expected types.
 # MAGIC
-# MAGIC **Next:** **03 - Reading JSON** — read **`zone_lookup`** (JSON Lines) from
+# MAGIC **Next:** **03-reading-json** — read **`zone_lookup`** (JSON Lines) from
 # MAGIC the landing volume.

@@ -55,4 +55,4 @@ print(f"Spark application id: {spark.conf.get('spark.app.id')}")
 # MAGIC Architecture roles (Driver, SparkContext, cluster manager, workers,
 # MAGIC executors) are on Notion 10. Jobs, stages, and tasks are on Notion 11.
 # MAGIC
-# MAGIC Next up: `02 - Databricks Workspace and Notebook`.
+# MAGIC Next up: `02-databricks-workspace-and-notebook`.

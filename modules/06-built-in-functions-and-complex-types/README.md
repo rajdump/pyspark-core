@@ -21,10 +21,10 @@ and `rideshare_dev.processed.trip_time_preview`.
 
 ## Notebooks
 
-1. `01 - Column Transforms with Built-in Functions.py` — string, numeric, date, and conditional functions
-2. `02 - Complex Types, Structs, Arrays, and explode.py` — nested types, and a flat drivers file
-3. `03 - Cleaning and Curated Outputs.py` — clean the controlled-bad CSVs and write curated Parquet
-4. `04 - Built-ins First, When (Not) to Use UDFs.py` — when a Python UDF is the right choice
+1. `01-column-transforms-with-built-in-functions.py` — string, numeric, date, and conditional functions
+2. `02-complex-types-structs-arrays-and-explode.py` — nested types, and a flat drivers file
+3. `03-cleaning-and-curated-outputs.py` — clean the controlled-bad CSVs and write curated Parquet
+4. `04-built-ins-first-when-not-to-use-udfs.py` — when a Python UDF is the right choice
 
 ## What you'll have at the end
 

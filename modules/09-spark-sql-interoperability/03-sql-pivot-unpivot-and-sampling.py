@@ -173,4 +173,4 @@ print(f"trip_enriched: {trip_enriched.count()} rows")  # expect 106
 # MAGIC - SQL `TABLESAMPLE (25 PERCENT)` and PySpark `.sample(fraction=0.25)` both sample approximately 25% of the rows. Use `REPEATABLE (42)` in SQL or `seed=42` in PySpark for repeatability.
 # MAGIC
 # MAGIC
-# MAGIC **Next:** `04 - SQL Windows and QUALIFY`
+# MAGIC **Next:** `04-sql-windows-and-qualify`

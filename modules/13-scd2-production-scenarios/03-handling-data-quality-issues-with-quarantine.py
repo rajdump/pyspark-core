@@ -406,4 +406,4 @@ display(incoming_df.orderBy("driver_id", "updated_at"))  # noqa: F821
 # MAGIC - Late-arriving records are quarantined individually; newer records can continue.
 # MAGIC - Process valid records using the existing SCD Type 2 implementation.
 # MAGIC
-# MAGIC **Next:** `04 - Resolving Timestamp Conflicts with Event Sequence`
+# MAGIC **Next:** `04-resolving-timestamp-conflicts-with-event-sequence`

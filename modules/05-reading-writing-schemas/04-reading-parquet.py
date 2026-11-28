@@ -39,7 +39,7 @@ print(f"practice_output_path = {practice_output_path}")
 # MAGIC %md
 # MAGIC ## 1. Source path
 # MAGIC
-# MAGIC **`trip_time.parquet`** was copied into the landing volume in **01 - Unity Catalog Volumes and Data Landing**.
+# MAGIC **`trip_time.parquet`** was copied into the landing volume in **01-unity-catalog-volumes-and-data-landing**.
 
 # COMMAND ----------
 
@@ -212,4 +212,4 @@ roundtrip_typed.printSchema()
 # MAGIC - **Explicit schema** — pass either a **DDL string** or a **`StructType`** to **`.schema(...)`**. Parquet columns are matched **by name**.
 # MAGIC - **Parquet round trip** — Spark writes a folder of **`part-`** files. Parquet keeps the Spark data types, unlike CSV and JSON.
 # MAGIC
-# MAGIC **Next:** **05 - Reading XML** — read **`drivers`** from the landing volume.
+# MAGIC **Next:** **05-reading-xml** — read **`drivers`** from the landing volume.

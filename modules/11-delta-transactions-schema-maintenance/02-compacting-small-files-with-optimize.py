@@ -2,7 +2,7 @@
 # MAGIC %md
 # MAGIC # 02 - Compacting Small Files with OPTIMIZE
 # MAGIC
-# MAGIC Run notebooks `00 - Copy Fare DV Lab File` and `01 - Deletion Vectors, REORG TABLE, and VACUUM` before this notebook. This notebook continues on the same table.
+# MAGIC Run notebooks `00-copy-fare-dv-lab-file` and `01-deletion-vectors-reorg-table-and-vacuum` before this notebook. This notebook continues on the same table.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
@@ -210,4 +210,4 @@ display(spark.sql(f"LIST '{lab_path}'"))
 # MAGIC
 # MAGIC **`OPTIMIZE` merges small files into larger files. New inserts add new small files, and the next `OPTIMIZE` merges them. `VACUUM` removes the replaced files after the retention period.**
 # MAGIC
-# MAGIC **Next:** `03 - Schema Enforcement`
+# MAGIC **Next:** `03-schema-enforcement`

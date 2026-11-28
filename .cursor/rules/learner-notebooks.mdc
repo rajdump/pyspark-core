@@ -1,6 +1,6 @@
 ---
 description: Standards for learner-facing module notebooks
-globs: ["[0-9][0-9] - */*.py"]
+globs: ["modules/[0-9][0-9]-*/*.py"]
 alwaysApply: false
 ---
 

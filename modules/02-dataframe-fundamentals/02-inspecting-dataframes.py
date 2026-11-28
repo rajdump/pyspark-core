@@ -128,4 +128,4 @@ df.summary("count", "min", "25%", "50%", "75%", "max").show()
 # MAGIC   `dtypes`. Size: `count` / `isEmpty`. Profile: `describe` / `summary`.
 # MAGIC - `columns` and `dtypes` are cheap. The rest run Spark work.
 # MAGIC
-# MAGIC Next up: `03 - Selecting and Transforming Columns`.
+# MAGIC Next up: `03-selecting-and-transforming-columns`.

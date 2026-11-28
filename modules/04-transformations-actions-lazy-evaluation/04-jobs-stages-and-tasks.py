@@ -160,4 +160,4 @@ trip_summary.show()
 # MAGIC - A **shuffle** creates a boundary between **Stages**.
 # MAGIC - Each stage contains **Tasks** that process its partitions.
 # MAGIC
-# MAGIC **Next:** `05 - Common DataFrame Actions`
+# MAGIC **Next:** `05-common-dataframe-actions`

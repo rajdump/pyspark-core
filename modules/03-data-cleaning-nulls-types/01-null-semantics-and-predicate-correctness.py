@@ -207,5 +207,5 @@ reward_decisions.show()
 # MAGIC * Use `eqNullSafe(...)` or SQL `<=>` when comparing values that may be `NULL`.
 # MAGIC * Name and inspect each rule before combining them. The combined result can also be `NULL`.
 # MAGIC
-# MAGIC **Next:** `02 - Missing, Blank, and Sentinel Values` covers other forms of missing data, such as blank strings, sentinel values, and `NaN`.
+# MAGIC **Next:** `02-missing-blank-and-sentinel-values` covers other forms of missing data, such as blank strings, sentinel values, and `NaN`.
 # MAGIC

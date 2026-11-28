@@ -9,45 +9,52 @@ Direct readers: `.cursor/rules/course-authoring.mdc`,
 
 ## Module folders
 
-Format: `NN - Descriptive Title` — zero-padded two-digit number, space,
-hyphen, space, Title Case words separated by spaces.
+Learner modules live under `modules/`.
+
+Format: `NN-descriptive-kebab-name` — zero-padded two-digit number, hyphen,
+lowercase kebab-case (no spaces).
 
 ```
-01 - Azure Databricks and Spark Foundations/
-02 - DataFrame Fundamentals/
+modules/
+├── 01-databricks-and-spark-foundations/
+├── 02-dataframe-fundamentals/
+└── …
 ```
 
 - Zero-pad to two digits (`01`, not `1`) so folders sort correctly.
-- Preserve product/technology capitalization: **PySpark**, **SQL**,
-  **UDFs**, **Delta Lake**, **Unity Catalog**.
-- No kebab-case or snake_case for learner-facing folder names.
-- Quote paths containing spaces in terminal commands, e.g.
-  `cd "01 - Azure Databricks and Spark Foundations"`.
+- Use short, stable names; do not put commas or special punctuation in
+  folder names.
+- Product words in prose (PySpark, SQL, Delta Lake, Unity Catalog) stay
+  Title Case in docs; folder names stay lowercase kebab-case.
 
 ## Notebook files
 
-Format: `NN - Descriptive Title.py` — numbered per module, same casing
-rules as folders.
+Format: `NN-descriptive-kebab-name.py` — numbered per module, lowercase
+kebab-case (no spaces).
 
 ```
-01 - Azure Databricks and Spark Foundations/
+modules/01-databricks-and-spark-foundations/
 ├── README.md
-├── 01 - Apache Spark Architecture.py
-├── 02 - Databricks Workspace and Notebook.py
-└── 03 - Your First DataFrame.py
+├── 01-apache-spark-architecture.py
+├── 02-databricks-workspace-and-notebook.py
+└── 03-your-first-dataframe.py
 ```
 
-Always identify a notebook by **both** its module and its own title in
-prose and references — never "Notebook 02" alone.
-Example: "`01 - Apache Spark Architecture.py` in
-`01 - Azure Databricks and Spark Foundations`".
+- The **file name** is the Databricks notebook title students see in the
+  workspace sidebar.
+- The **first markdown heading inside the notebook** may stay a readable
+  human title (spaces and Title Case), for example
+  `# 01 - Apache Spark Architecture`. Do not force kebab-case into that
+  heading.
+- Always identify a notebook by **both** its module folder and its file
+  name in prose and references — never "Notebook 02" alone.
+  Example: "`01-apache-spark-architecture.py` in
+  `modules/01-databricks-and-spark-foundations`".
 
 ## Internal documentation files
 
 Files under `docs/standards/` and `docs/data/` use kebab-case, lowercase,
-`.md`: e.g. `coding-standards.md`, `dataset-overview.md`. These are
-author-facing, not learner-facing, so they follow ordinary
-developer-documentation convention rather than the Title Case rule above.
+`.md`: e.g. `coding-standards.md`, `dataset-overview.md`.
 
 ## Cursor configuration files
 
@@ -71,8 +78,8 @@ The rideshare course's fixed catalog, schema, table, and volume names are
 defined in `docs/data/dataset-overview.md`. Learner notebooks must use those
 names rather than inventing alternatives. Azure storage accounts,
 containers, and storage credentials vary per learner;
-`01 - Unity Catalog Volumes and Data Landing.py` in
-`05 - Reading, Writing, and Schemas` owns those inputs, not this naming
+`01-unity-catalog-volumes-and-data-landing.py` in
+`modules/05-reading-writing-schemas` owns those inputs, not this naming
 standard.
 
 ## Does not cover

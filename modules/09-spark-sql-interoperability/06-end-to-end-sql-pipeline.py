@@ -6,7 +6,7 @@
 # MAGIC %md
 # MAGIC # 06 - End-to-End SQL Pipeline
 # MAGIC
-# MAGIC Module 8 `11 - Build KPI Tables` built three KPI tables with the DataFrame API. This notebook calculates the same three KPIs in Spark SQL, with the same formulas. It only runs the queries; it doesn't write any tables.
+# MAGIC Module 8 `08-aggregations-and-window-functions/11-build-kpi-tables` built three KPI tables with the DataFrame API. This notebook calculates the same three KPIs in Spark SQL, with the same formulas. It only runs the queries; it doesn't write any tables.
 # MAGIC
 # MAGIC ## Learning objectives
 # MAGIC
@@ -17,7 +17,7 @@
 # MAGIC %md
 # MAGIC ## Setup
 # MAGIC
-# MAGIC Load the two managed tables created in Module 7, **07 - Build Unified Curated Tables**:
+# MAGIC Load the two managed tables created in Module 7, **07-joins-and-set-operations/07-build-unified-curated-tables**:
 # MAGIC
 # MAGIC - `rideshare_dev.processed.trip_enriched` — 106 rows, one row per trip.
 # MAGIC - `rideshare_dev.processed.trip_driver_assignment` — 100 rows, one row per `driver_id`, `trip_id`.
@@ -249,7 +249,7 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # MAGIC %md
 # MAGIC ## Key Takeaways
 # MAGIC
-# MAGIC This notebook calculated the same three KPIs as Module 8 `11 - Build KPI Tables`, in Spark SQL:
+# MAGIC This notebook calculated the same three KPIs as Module 8 `08-aggregations-and-window-functions/11-build-kpi-tables`, in Spark SQL:
 # MAGIC
 # MAGIC | Module 8 table | Answers | Rows |
 # MAGIC |---|---|---:|
@@ -259,4 +259,4 @@ print(f"trip_driver_assignment: {trip_driver_assignment.count()} rows")  # expec
 # MAGIC
 # MAGIC The formulas match Module 8. Module 8 saved each result with `saveAsTable()`; this notebook only runs the queries.
 # MAGIC
-# MAGIC **Next:** Module 10 — Delta Lake Foundations (`01 - Parquet Rewrite vs Delta UPDATE`)
+# MAGIC **Next:** Module 10 — Delta Lake Foundations (`10-delta-lake-foundations/01-parquet-rewrite-vs-delta-update`)

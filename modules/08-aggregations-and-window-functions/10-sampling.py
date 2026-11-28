@@ -27,7 +27,7 @@
 # MAGIC
 # MAGIC Attach **all-purpose compute**.
 # MAGIC
-# MAGIC This notebook uses `rideshare_dev.processed.trip_enriched` created in Module 7, **07 - Build Unified Curated Tables**, which contains 106 rows (one row per trip).
+# MAGIC This notebook uses `rideshare_dev.processed.trip_enriched` created in Module 7, **07-joins-and-set-operations/07-build-unified-curated-tables**, which contains 106 rows (one row per trip).
 
 # COMMAND ----------
 
@@ -152,4 +152,4 @@ print("30% subset rows:", trips_30.count())
 # MAGIC - All three pick rows by chance, so counts are close to your target but not exact.
 # MAGIC - Add a `seed` to get the same rows every time you rerun, as long as the data hasn't changed.
 # MAGIC
-# MAGIC **Next:** `11 - Build KPI Tables`
+# MAGIC **Next:** `11-build-kpi-tables`

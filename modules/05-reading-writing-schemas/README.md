@@ -39,14 +39,14 @@ Landing files and the practice output folder are described in
 
 ## Notebooks
 
-1. `01 - Unity Catalog Volumes and Data Landing.py` — catalog, volumes, and landing files
-2. `02 - Reading CSV.py` — read and write CSV
-3. `03 - Reading JSON.py` — read and write JSON Lines
-4. `04 - Reading Parquet.py` — read and write Parquet
-5. `05 - Reading XML.py` — read XML and write a flat JSON subset
-6. `06 - Reading Avro.py` — read and write Avro
-7. `07 - Write Patterns and Table Preview.py` — save modes, partitioned writes, and a managed table
-8. `99 - Rideshare Project Cleanup and Reset.py` — optional reset; every level is off by default
+1. `01-unity-catalog-volumes-and-data-landing.py` — catalog, volumes, and landing files
+2. `02-reading-csv.py` — read and write CSV
+3. `03-reading-json.py` — read and write JSON Lines
+4. `04-reading-parquet.py` — read and write Parquet
+5. `05-reading-xml.py` — read XML and write a flat JSON subset
+6. `06-reading-avro.py` — read and write Avro
+7. `07-write-patterns-and-table-preview.py` — save modes, partitioned writes, and a managed table
+8. `99-rideshare-project-cleanup-and-reset.py` — optional reset; every level is off by default
 
 ## What you'll have at the end
 

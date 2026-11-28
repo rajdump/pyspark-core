@@ -84,5 +84,5 @@ trips.show()
 # MAGIC - Actions request a result and trigger Spark to execute the required work.
 # MAGIC - In this lesson, we used filter, withColumn, and groupBy(...).agg(...) as transformations, and show() as the action.
 # MAGIC
-# MAGIC **Next:** `02 - Lazy Evaluation and the Query Plan` — why Spark waits, and
+# MAGIC **Next:** `02-lazy-evaluation-and-the-query-plan` — why Spark waits, and
 # MAGIC how to inspect the plan.
