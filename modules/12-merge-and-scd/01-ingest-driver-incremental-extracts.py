@@ -48,7 +48,7 @@ file_name = f"drivers_{batch_id}.csv"
 
 # Source file in the course Git folder.
 source_file = (
-    Path.cwd().parent
+    Path.cwd().parents[1]
     / "data/raw/rideease_fleet/drivers/incremental"
     / day_folder
     / file_name

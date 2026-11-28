@@ -57,10 +57,10 @@ batch_id = dbutils.widgets.get("batch_id")
 
 # Run the notebooks in sequence using the same batch ID.
 for notebook in [
-    "./01 - Ingest Driver Incremental Extracts",
-    "./02 - MERGE and SCD Type 1",
-    "./03 - SCD Type 3",
-    "./04 - SCD Type 2",
+    "./01-ingest-driver-incremental-extracts",
+    "./02-merge-and-scd-type-1",
+    "./03-scd-type-3",
+    "./04-scd-type-2",
 ]:
     dbutils.notebook.run(notebook, 600, {"batch_id": batch_id})
     print("Completed:", notebook)

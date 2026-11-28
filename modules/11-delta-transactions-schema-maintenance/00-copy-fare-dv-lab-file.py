@@ -43,7 +43,7 @@ from pathlib import Path
 
 dbutils.fs.mkdirs(lab_path)
 dbutils.fs.cp(
-    f"file:{Path.cwd().parent}/data/lab/fare_dv_lab.parquet",
+    f"file:{Path.cwd().parents[1]}/data/lab/fare_dv_lab.parquet",
     dest_file,
 )
 
